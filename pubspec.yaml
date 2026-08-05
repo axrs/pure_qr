@@ -13,3 +13,4 @@ dev_dependencies:
   test: ^1.25.6
   image: ^4.5.2
   benchmark_harness: ^2.4.0
+  very_good_analysis: ^10.3.0
