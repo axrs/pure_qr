@@ -10,6 +10,7 @@ import 'gf.dart';
 enum ImageFormat {
   rgb,
   rgba,
+  grayscale,
 }
 
 /// A simple image structure matching the input requirements.
@@ -26,7 +27,16 @@ class QrImage {
     required this.format,
   });
 
-  int get bytesPerPixel => format == ImageFormat.rgb ? 3 : 4;
+  int get bytesPerPixel {
+    switch (format) {
+      case ImageFormat.rgb:
+        return 3;
+      case ImageFormat.rgba:
+        return 4;
+      case ImageFormat.grayscale:
+        return 1;
+    }
+  }
 }
 
 /// Finder and alignment points returned by the detector.
@@ -136,6 +146,8 @@ class Binarizer {
           brightness[j++] = ((r + 2 * g + b) >> 2) & 0xff;
         }
       }
+    } else if (image.format == ImageFormat.grayscale) {
+      brightness.setAll(0, data);
     } else {
       for (var i = 0, j = 0; i < data.length; i += bytesPerPixel) {
         final r = data[i];

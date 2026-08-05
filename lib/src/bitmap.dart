@@ -289,6 +289,29 @@ class Bitmap {
     return sb.toString();
   }
 
+  /// Returns an ASCII representation of the bitmap using block characters.
+  /// Matches the reference implementation's `toASCII` method.
+  String toASCII() {
+    final sb = StringBuffer();
+    for (var y = 0; y < height; y += 2) {
+      for (var x = 0; x < width; x++) {
+        final first = get(x: x, y: y);
+        final second = y + 1 >= height ? false : get(x: x, y: y + 1);
+        if (!first && !second) {
+          sb.write('█');
+        } else if (!first && second) {
+          sb.write('▀');
+        } else if (first && !second) {
+          sb.write('▄');
+        } else {
+          sb.write(' ');
+        }
+      }
+      sb.write('\n');
+    }
+    return sb.toString();
+  }
+
   void getRuns(int y, void Function(int len) callback) {
     var cur = false;
     var len = 0;
@@ -324,6 +347,19 @@ class Bitmap {
       if (x >= len - 1 && (bits == p1 || bits == p2)) {
         count++;
       }
+    }
+    return count;
+  }
+
+  /// Returns the number of defined dark modules.
+  int popcnt() {
+    var count = 0;
+    for (var i = 0; i < _value.length; i++) {
+      var v = _value[i] & _defined[i];
+      // Fast popcount for 32-bit integer
+      v = v - ((v >> 1) & 0x55555555);
+      v = (v & 0x33333333) + ((v >> 2) & 0x33333333);
+      count += (((v + (v >> 4)) & 0x0F0F0F0F) * 0x01010101) >> 24;
     }
     return count;
   }

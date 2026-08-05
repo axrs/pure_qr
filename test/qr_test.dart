@@ -17,6 +17,23 @@ void main() {
       expect(bitmap.width, 25);
       expect(bitmap.height, 25);
 
+      final expectedAscii =
+          '█████████████████████████\n'
+          '██ ▄▄▄▄▄ ██ ▀ ▄█ ▄▄▄▄▄ ██\n'
+          '██ █   █ █▄ █ ▄█ █   █ ██\n'
+          '██ █▄▄▄█ ███▄█ █ █▄▄▄█ ██\n'
+          '██▄▄▄▄▄▄▄█ ▀▄▀ █▄▄▄▄▄▄▄██\n'
+          '██▄  ▀  ▄   ▄▄█▄ ███▄▀▀██\n'
+          '███▄  ▄▄▄█▄███▄█▀█▄▄▄ ▄██\n'
+          '██████▄█▄▄▀ ▄▀▄▀▄▀▄█▀▀▀██\n'
+          '██ ▄▄▄▄▄ █    ▀ ▄ ▀█▄▄▄██\n'
+          '██ █   █ █▄▄ ▄█▄  ██▀ ▄██\n'
+          '██ █▄▄▄█ █  ▄█▄█▀█ █▄▀▄██\n'
+          '██▄▄▄▄▄▄▄█▄█▄█▄█▄▄███▄▄██\n'
+          '█████████████████████████\n';
+
+      expect(bitmap.toASCII(), equals(expectedAscii));
+
       // Check some fixed modules
       // Finder pattern at top-left (after border 2)
       // The finder pattern itself is 7x7

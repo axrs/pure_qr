@@ -134,5 +134,95 @@ X
       final b = Bitmap.fromString('X?\n X');
       expect(b.toString(), equals('X?\n X'));
     });
+
+    test('toASCII should return block character representation', () {
+      final b = Bitmap(width: 2, height: 2);
+      b.set(x: 0, y: 0, v: true); // dark
+      b.set(x: 1, y: 0, v: false); // light
+      b.set(x: 0, y: 1, v: false); // light
+      b.set(x: 1, y: 1, v: true); // dark
+      
+      // y=0: [dark, light] -> [true, false] -> '▄', '▀' ?
+      // No, toASCII logic:
+      // x=0: first=T, second=F -> '▄'
+      // x=1: first=F, second=T -> '▀'
+      // Result: '▄▀\n'
+      expect(b.toASCII(), equals('▄▀\n'));
+
+      final b2 = Bitmap(width: 1, height: 2);
+      b2.set(x: 0, y: 0, v: false);
+      b2.set(x: 0, y: 1, v: false);
+      expect(b2.toASCII(), equals('█\n'));
+
+      final b3 = Bitmap(width: 1, height: 2);
+      b3.set(x: 0, y: 0, v: true);
+      b3.set(x: 0, y: 1, v: true);
+      expect(b3.toASCII(), equals(' \n'));
+    });
+
+    test('rectSlice should return a sub-bitmap', () {
+      final b = Bitmap.fromString('XXX\nX X\nXXX');
+      final s = b.rectSlice(offset: 1, size: 1);
+      expect(s.width, equals(1));
+      expect(s.height, equals(1));
+      expect(s.get(x: 0, y: 0), isFalse);
+    });
+
+    test('hLine and vLine should draw lines', () {
+      final b = Bitmap(width: 5, height: 5);
+      b.hLine(c: (x: 1, y: 1), len: 3, fn: true);
+      expect(b.get(x: 1, y: 1), isTrue);
+      expect(b.get(x: 2, y: 1), isTrue);
+      expect(b.get(x: 3, y: 1), isTrue);
+      expect(b.get(x: 4, y: 1), isFalse);
+
+      b.vLine(c: (x: 2, y: 2), len: 3, fn: true);
+      expect(b.get(x: 2, y: 2), isTrue);
+      expect(b.get(x: 2, y: 3), isTrue);
+      expect(b.get(x: 2, y: 4), isTrue);
+    });
+
+    test('getRuns and countBoxes should work', () {
+      final b = Bitmap.fromString('XXXXX');
+      final runs = <int>[];
+      b.getRuns(0, (len) => runs.add(len));
+      expect(runs, equals([5]));
+
+      final b2 = Bitmap.fromString('XX\nXX');
+      expect(b2.countBoxes2x2(0), equals(1));
+
+      final b3 = Bitmap.fromString('X X X');
+      // X X X is T F T F T.
+      // 3-bit sliding window:
+      // x=2: bits = (bits << 1 | 1) & 7 = (010 | 1) = 5 (101)
+      // x=3: bits = (bits << 1 | 0) & 7 = (101 << 1 | 0) & 7 = 010 & 7 = 2 (010)
+      // x=4: bits = (bits << 1 | 1) & 7 = (010 << 1 | 1) & 7 = 101 & 7 = 5 (101)
+      // Pattern 5 (101) matches at x=2 and x=4.
+      expect(b3.countPatternInRow(0, 3, 5, 5), equals(2));
+    });
+
+    test('Bitmap fromString should throw on unknown symbol', () {
+      expect(() => Bitmap.fromString('A'), throwsArgumentError);
+    });
+
+    test('Bitmap popcnt should work', () {
+       final b = Bitmap.fromString('X X X');
+       expect(b.popcnt(), equals(3));
+    });
+
+    test('Bitmap set with null should do nothing', () {
+      final b = Bitmap(width: 1, height: 1);
+      b.set(x: 0, y: 0, v: null);
+      expect(b.isDefined(x: 0, y: 0), isFalse);
+    });
+
+    test('Bitmap _mod utility should work', () {
+      // Since _mod is top-level in lib/src/bitmap.dart, it's not exported.
+      // But rect() uses it.
+      final b = Bitmap(width: 5, height: 5);
+      // rect() handles negative c.x by using _mod
+      b.rect(c: (x: -1, y: 0), size: (width: 1, height: 1), fn: true);
+      expect(b.get(x: 4, y: 0), isTrue);
+    });
   });
 }
