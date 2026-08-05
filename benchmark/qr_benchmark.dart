@@ -1,0 +1,82 @@
+import 'dart:typed_data';
+import 'package:benchmark_harness/benchmark_harness.dart';
+import 'package:dart_pmqr/dart_pmqr.dart';
+
+abstract class QrBenchmark extends BenchmarkBase {
+  QrBenchmark(String name) : super(name);
+
+  @override
+  void report() {
+    final runtime = measure();
+    final opsPerSec = 1000000 / runtime;
+    print('$name: ${runtime.toStringAsFixed(2)} us (${opsPerSec.toStringAsFixed(2)} ops/sec)');
+  }
+}
+
+class EncodeBenchmark extends QrBenchmark {
+  final String text;
+  final QrOpts? opts;
+
+  EncodeBenchmark(String name, this.text, [this.opts]) : super('Encode $name');
+
+  @override
+  void run() {
+    encodeQR(text: text, opts: opts);
+  }
+}
+
+class DecodeBenchmark extends QrBenchmark {
+  final QrImage image;
+  final String expected;
+
+  DecodeBenchmark(String name, this.image, this.expected) : super('Decode: $name');
+
+  @override
+  void run() {
+    final result = QrDecoder.decode(image);
+    if (result != expected) {
+      throw StateError('Benchmark mismatch: expected $expected, got $result');
+    }
+  }
+}
+
+QrImage bitmapToQrImage(Bitmap bm) {
+  final data = Uint8List(bm.width * bm.height);
+  for (var y = 0; y < bm.height; y++) {
+    for (var x = 0; x < bm.width; x++) {
+      data[y * bm.width + x] = bm.get(x: x, y: y) == true ? 0 : 255;
+    }
+  }
+  return QrImage(
+    width: bm.width,
+    height: bm.height,
+    data: data,
+    format: ImageFormat.grayscale,
+  );
+}
+
+void main() {
+  const smallText = 'HELLO WORLD';
+  final largeText = 'H' * 768;
+
+  print('# Encoding Benchmarks');
+  EncodeBenchmark('Numeric (V1, Med)', '1234567890', QrOpts(version: 1, ecc: ErrorCorrection.medium)).report();
+  EncodeBenchmark('Alphanum (V1, Med)', 'HELLO WORLD', QrOpts(version: 1, ecc: ErrorCorrection.medium)).report();
+  EncodeBenchmark('Byte (V1, Med)', 'hello world', QrOpts(version: 1, ecc: ErrorCorrection.medium)).report();
+  EncodeBenchmark('Large (V10, Med)', 'H' * 250, QrOpts(version: 10, ecc: ErrorCorrection.medium)).report();
+  EncodeBenchmark('Huge (V40, Med)', 'H' * 2000, QrOpts(version: 40, ecc: ErrorCorrection.medium)).report();
+  EncodeBenchmark('Huge (V40, Med, No Mask Search)', 'H' * 2000, QrOpts(version: 40, ecc: ErrorCorrection.medium, mask: 0)).report();
+
+  print('\n# Decoding Benchmarks');
+  final smallBm = encodeQR(text: 'HELLO WORLD', opts: QrOpts(version: 1, ecc: ErrorCorrection.medium, scale: 4));
+  final smallImg = bitmapToQrImage(smallBm);
+  DecodeBenchmark('Small V1 (scale 4)', smallImg, 'HELLO WORLD').report();
+
+  final midBm = encodeQR(text: 'H' * 250, opts: QrOpts(version: 10, ecc: ErrorCorrection.medium, scale: 2));
+  final midImg = bitmapToQrImage(midBm);
+  DecodeBenchmark('Mid V10 (scale 2)', midImg, 'H' * 250).report();
+
+  final largeBm = encodeQR(text: 'H' * 1000, opts: QrOpts(version: 40, ecc: ErrorCorrection.medium, scale: 1));
+  final largeImg = bitmapToQrImage(largeBm);
+  DecodeBenchmark('Huge V40 (scale 1)', largeImg, 'H' * 1000).report();
+}
