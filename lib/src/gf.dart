@@ -1,0 +1,278 @@
+import 'dart:typed_data';
+
+/// Galois Field (GF(2^8)) arithmetic for QR code encoding and decoding.
+///
+/// Follows ISO/IEC 18004:2024 §7.5.2 / Annex A / Annex B.
+///
+/// This implementation uses a primitive polynomial of 0x11d (x^8 + x^4 + x^3 + x^2 + 1).
+class Gf {
+  static final Uint8List _exp = Uint8List(256);
+  static final Uint8List _log = Uint8List(256);
+
+  static final bool _initialized = (() {
+    const pPoly = 0x11d;
+    var x = 1;
+    for (var i = 0; i < 256; i++) {
+      _exp[i] = x;
+      _log[x] = i;
+      x <<= 1;
+      if ((x & 0x100) != 0) x ^= pPoly;
+    }
+    return true;
+  })();
+
+  /// Ensures the tables are initialized.
+  static void _ensureInitialized() {
+    assert(_initialized);
+  }
+
+  /// Returns α^x in GF(2^8).
+  static int exp({required int x}) {
+    _ensureInitialized();
+    return _exp[x & 0xFF];
+  }
+
+  /// Returns the logarithm of x in GF(2^8).
+  ///
+  /// Throws [ArgumentError] if x is 0.
+  static int log({required int x}) {
+    _ensureInitialized();
+    if (x == 0) {
+      throw ArgumentError('Gf.log: invalid arg=0');
+    }
+    return _log[x & 0xFF] % 255;
+  }
+
+  /// Multiplies two elements in GF(2^8).
+  static int mul({required int x, required int y}) {
+    _ensureInitialized();
+    if (x == 0 || y == 0) return 0;
+    return _exp[(_log[x & 0xFF] + _log[y & 0xFF]) % 255];
+  }
+
+  /// Adds (or subtracts) two elements in GF(2^8).
+  ///
+  /// In GF(2^8), addition and subtraction are both bitwise XOR.
+  static int add({required int x, required int y}) => x ^ y;
+
+  /// Returns x^e in GF(2^8).
+  static int pow({required int x, required int e}) {
+    _ensureInitialized();
+    if (x == 0) return 0;
+    // JS implementation: GF.tables.exp[(GF.tables.log[x] * e) % 255]
+    // Note: JS % operator can return negative values if the left side is negative.
+    // However, e is expected to be non-negative in QR usage.
+    return _exp[(_log[x & 0xFF] * e) % 255];
+  }
+
+  /// Returns the multiplicative inverse of x in GF(2^8).
+  ///
+  /// Throws [ArgumentError] if x is 0.
+  static int inv({required int x}) {
+    _ensureInitialized();
+    if (x == 0) {
+      throw ArgumentError('Gf.inv: invalid arg=0');
+    }
+    return _exp[255 - _log[x & 0xFF]];
+  }
+
+  static List<int> polynomial(List<int> p) {
+    var last = 0;
+    while (last < p.length - 1 && p[last] == 0) {
+      last++;
+    }
+    return last == 0 ? p : p.sublist(last);
+  }
+
+  static int degree(List<int> p) => p.length - 1;
+
+  static int coefficient(List<int> p, int degree) {
+    final idx = p.length - 1 - degree;
+    return idx < 0 ? 0 : p[idx];
+  }
+
+  static List<int> monomial(int degree, int coefficient) {
+    if (coefficient == 0) return [0];
+    final res = List<int>.filled(degree + 1, 0);
+    res[0] = coefficient;
+    return res;
+  }
+
+  static List<int> mulPoly(List<int> a, List<int> b) {
+    if (a.isEmpty || b.isEmpty || a[0] == 0 || b[0] == 0) return [0];
+    final res = List<int>.filled(a.length + b.length - 1, 0);
+    for (var i = 0; i < a.length; i++) {
+      for (var j = 0; j < b.length; j++) {
+        res[i + j] = add(x: res[i + j], y: mul(x: a[i], y: b[j]));
+      }
+    }
+    return res;
+  }
+
+  static List<int> addPoly(List<int> a, List<int> b) {
+    if (a.isEmpty || a[0] == 0) return b;
+    if (b.isEmpty || b[0] == 0) return a;
+    final larger = a.length >= b.length ? a : b;
+    final smaller = a.length >= b.length ? b : a;
+    final res = List<int>.filled(larger.length, 0);
+    final diff = larger.length - smaller.length;
+    for (var i = 0; i < diff; i++) {
+      res[i] = larger[i];
+    }
+    for (var i = diff; i < larger.length; i++) {
+      res[i] = add(x: smaller[i - diff], y: larger[i]);
+    }
+    return polynomial(res);
+  }
+
+  static List<int> mulPolyScalar(List<int> a, int scalar) {
+    if (scalar == 0) return [0];
+    if (scalar == 1) return a;
+    return a.map((i) => mul(x: i, y: scalar)).toList();
+  }
+
+  static List<int> mulPolyMonomial(List<int> p, int degree, int coefficient) {
+    if (coefficient == 0) return [0];
+    final res = List<int>.filled(p.length + degree, 0);
+    for (var i = 0; i < p.length; i++) {
+      res[i] = mul(x: p[i], y: coefficient);
+    }
+    return res;
+  }
+
+  static List<int> divisorPoly({required int degree}) {
+    var g = [1];
+    for (var i = 0; i < degree; i++) {
+      g = mulPoly(g, [1, pow(x: 2, e: i)]);
+    }
+    return g;
+  }
+
+  static List<int> remainderPoly(List<int> data, List<int> divisor) {
+    final out = List<int>.from(data);
+    for (var i = 0; i < data.length - divisor.length + 1; i++) {
+      final elm = out[i];
+      if (elm == 0) continue;
+      for (var j = 1; j < divisor.length; j++) {
+        if (divisor[j] != 0) {
+          out[i + j] = add(x: out[i + j], y: mul(x: divisor[j], y: elm));
+        }
+      }
+    }
+    return out.sublist(data.length - divisor.length + 1);
+  }
+
+  static int evalPoly(List<int> poly, int a) {
+    if (a == 0) return coefficient(poly, 0);
+    var res = poly[0];
+    for (var i = 1; i < poly.length; i++) {
+      res = add(x: mul(x: a, y: res), y: poly[i]);
+    }
+    return res;
+  }
+
+  static List<List<int>> euclidian(List<int> a, List<int> b, int R) {
+    var rLast = a;
+    var r = b;
+    if (degree(rLast) < degree(r)) {
+      final tmp = rLast;
+      rLast = r;
+      r = tmp;
+    }
+    var tLast = [0];
+    var t = [1];
+
+    while (2 * degree(r) >= R) {
+      final rLastLast = rLast;
+      final tLastLast = tLast;
+      rLast = r;
+      tLast = t;
+      if (rLast[0] == 0) throw Exception('rLast[0] === 0');
+      r = rLastLast;
+
+      var q = [0];
+      final dltInverse = inv(x: rLast[0]);
+      while (degree(r) >= degree(rLast) && r[0] != 0) {
+        final degreeDiff = degree(r) - degree(rLast);
+        final scale = mul(x: r[0], y: dltInverse);
+        q = addPoly(q, monomial(degreeDiff, scale));
+        r = addPoly(r, mulPolyMonomial(rLast, degreeDiff, scale));
+      }
+      q = mulPoly(q, tLast);
+      t = addPoly(q, tLastLast);
+      if (degree(r) >= degree(rLast)) {
+        throw Exception('Division failed');
+      }
+    }
+
+    final sigmaTildeAtZero = coefficient(t, 0);
+    if (sigmaTildeAtZero == 0) throw Exception('sigmaTilde(0) was zero');
+    final inverse = inv(x: sigmaTildeAtZero);
+    return [mulPolyScalar(t, inverse), mulPolyScalar(r, inverse)];
+  }
+}
+
+class Rs {
+  final int eccWords;
+  Rs({required this.eccWords});
+
+  Uint8List encode(Uint8List from) {
+    final d = Gf.divisorPoly(degree: eccWords);
+    final pol = List<int>.filled(from.length + d.length - 1, 0);
+    for (var i = 0; i < from.length; i++) {
+      pol[i] = from[i];
+    }
+    return Uint8Array.fromList(Gf.remainderPoly(pol, d));
+  }
+
+  Uint8List decode(Uint8List to) {
+    final res = Uint8List.fromList(to);
+    final poly = Gf.polynomial(List<int>.from(to));
+
+    final syndrome = List<int>.filled(eccWords, 0);
+    var hasError = false;
+    for (var i = 0; i < eccWords; i++) {
+      final evl = Gf.evalPoly(poly, Gf.exp(x: i));
+      syndrome[syndrome.length - 1 - i] = evl;
+      if (evl != 0) hasError = true;
+    }
+
+    if (!hasError) return res;
+
+    final syndromePoly = Gf.polynomial(syndrome);
+    final monomial = Gf.monomial(eccWords, 1);
+    final resEuclidian = Gf.euclidian(monomial, syndromePoly, eccWords);
+    final errorLocator = resEuclidian[0];
+    final errorEvaluator = resEuclidian[1];
+
+    final locations = List<int>.filled(Gf.degree(errorLocator), 0);
+    var e = 0;
+    for (var i = 1; i < 256 && e < locations.length; i++) {
+      if (Gf.evalPoly(errorLocator, i) == 0) {
+        locations[e++] = Gf.inv(x: i);
+      }
+    }
+
+    if (e != locations.length) throw Exception('RS.decode: invalid errors number');
+
+    for (var i = 0; i < locations.length; i++) {
+      final pos = res.length - 1 - Gf.log(x: locations[i]);
+      if (pos < 0) throw Exception('RS.decode: invalid error location');
+      final xiInverse = Gf.inv(x: locations[i]);
+      var denominator = 1;
+      for (var j = 0; j < locations.length; j++) {
+        if (i == j) continue;
+        denominator = Gf.mul(x: denominator, y: Gf.add(x: 1, y: Gf.mul(x: locations[j], y: xiInverse)));
+      }
+      res[pos] = Gf.add(
+        x: res[pos],
+        y: Gf.mul(x: Gf.evalPoly(errorEvaluator, xiInverse), y: Gf.inv(x: denominator)),
+      );
+    }
+    return res;
+  }
+}
+
+extension Uint8Array on Uint8List {
+  static Uint8List fromList(List<int> list) => Uint8List.fromList(list);
+}

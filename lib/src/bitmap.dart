@@ -1,0 +1,330 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+/// Represents a 2D point.
+typedef Point = ({int x, int y});
+
+/// Represents a 2D size.
+typedef Size = ({int width, int height});
+
+/// A boolean or null (undefined in JS) value for a pixel.
+/// true = black (foreground), false = white (background), null = not written.
+typedef DrawValue = bool?;
+
+/// A function that determines a pixel value based on its coordinates and current value.
+typedef DrawFn = DrawValue Function(Point c, DrawValue curr);
+
+/// A function that reads a pixel value.
+typedef ReadFn = void Function(Point c, DrawValue curr);
+
+/// Internal utility functions.
+int _mod(int a, int b) {
+  final result = a % b;
+  return result >= 0 ? result : b + result;
+}
+
+int _bitMask(int x) => (1 << (x & 31)) & 0xFFFFFFFF;
+
+int _rangeMask(int shift, int len) {
+  if (len == 0) return 0;
+  if (len == 32) return 0xFFFFFFFF;
+  return (((1 << len) - 1) << shift) & 0xFFFFFFFF;
+}
+
+void _transpose32(Uint32List a) {
+  if (a.length != 32) throw ArgumentError('expects 32 element matrix');
+  const masks = [0x55555555, 0x33333333, 0x0F0F0F0F, 0x00FF00FF, 0x0000FFFF];
+  for (var stage = 0; stage < 5; stage++) {
+    final m = masks[stage];
+    final s = 1 << stage;
+    final step = s << 1;
+    for (var i = 0; i < 32; i += step) {
+      for (var k = 0; k < s; k++) {
+        final i0 = i + k;
+        final i1 = i0 + s;
+        final x = a[i0];
+        final y = a[i1];
+        final t = ((x >> s) ^ y) & m;
+        a[i0] = (x ^ (t << s)) & 0xFFFFFFFF;
+        a[i1] = (y ^ t) & 0xFFFFFFFF;
+      }
+    }
+  }
+}
+
+/// Mutable monochrome bitmap used as the internal QR representation.
+class Bitmap {
+  final int width;
+  final int height;
+  final Uint32List _defined;
+  final Uint32List _value;
+  final int _words;
+  final int _fullWords;
+  final int _tailMask;
+
+  Bitmap({required int width, required int height, List<List<DrawValue>>? data})
+      : width = width,
+        height = height,
+        _words = (width + 31) ~/ 32,
+        _fullWords = width ~/ 32,
+        _tailMask = _rangeMask(0, (width % 32 == 0) ? 32 : width % 32),
+        _value = Uint32List(((width + 31) ~/ 32) * height),
+        _defined = Uint32List(((width + 31) ~/ 32) * height) {
+    if (width <= 0 || height <= 0) {
+      throw ArgumentError('Bitmap: dimensions must be positive');
+    }
+    if (data != null) {
+      if (data.length != height) {
+        throw ArgumentError('Bitmap: data height mismatch');
+      }
+      for (var y = 0; y < height; y++) {
+        final row = data[y];
+        if (row.length != width) {
+          throw ArgumentError('Bitmap: data width mismatch at y=$y');
+        }
+        for (var x = 0; x < width; x++) {
+          set(x: x, y: y, v: row[x]);
+        }
+      }
+    }
+  }
+
+  static Bitmap fromString(String s) {
+    final trimmed = s.replaceAll(RegExp(r'^\n+|\n+$'), '');
+    final lines = trimmed.split('\n');
+    final height = lines.length;
+    final width = height > 0 ? lines[0].length : 0;
+    final rows = <List<DrawValue>>[];
+    for (final line in lines) {
+      if (line.length != width) {
+        throw ArgumentError('Bitmap.fromString: inconsistent row widths');
+      }
+      rows.add(line.split('').map((c) {
+        if (c == 'X') return true;
+        if (c == ' ') return false;
+        if (c == '?') return null;
+        throw ArgumentError('Bitmap.fromString: unknown symbol=$c');
+      }).toList());
+    }
+    return Bitmap(width: width, height: height, data: rows.isEmpty ? null : rows);
+  }
+
+  bool isInside({required int x, required int y}) {
+    return x >= 0 && x < width && y >= 0 && y < height;
+  }
+
+  int _wordIndex(int x, int y) => y * _words + (x >> 5);
+
+  bool isDefined({required int x, required int y}) {
+    final wi = _wordIndex(x, y);
+    final m = _bitMask(x);
+    return (_defined[wi] & m) != 0;
+  }
+
+  bool get({required int x, required int y}) {
+    final wi = _wordIndex(x, y);
+    final m = _bitMask(x);
+    return (_value[wi] & m) != 0;
+  }
+
+  void _maskWord(int wi, int mask, bool v) {
+    _defined[wi] |= mask;
+    if (v) {
+      _value[wi] |= mask;
+    } else {
+      _value[wi] &= ~mask;
+    }
+  }
+
+  void set({required int x, required int y, required DrawValue v}) {
+    if (v == null) return;
+    _maskWord(_wordIndex(x, y), _bitMask(x), v);
+  }
+
+  void _fillRectConst(int x0, int y0, int w, int h, bool v) {
+    if (w <= 0 || h <= 0) return;
+    final startWord = x0 >> 5;
+    final endWord = (x0 + w - 1) >> 5;
+    final startBit = x0 & 31;
+    final endBit = (x0 + w - 1) & 31;
+    for (var ry = 0; ry < h; ry++) {
+      final rowBase = (y0 + ry) * _words;
+      if (startWord == endWord) {
+        final mask = _rangeMask(startBit, endBit - startBit + 1);
+        _maskWord(rowBase + startWord, mask, v);
+        continue;
+      }
+      _maskWord(rowBase + startWord, _rangeMask(startBit, 32 - startBit), v);
+      for (var i = startWord + 1; i < endWord; i++) {
+        _defined[rowBase + i] = 0xFFFFFFFF;
+        _value[rowBase + i] = v ? 0xFFFFFFFF : 0;
+      }
+      _maskWord(rowBase + endWord, _rangeMask(0, endBit + 1), v);
+    }
+  }
+
+  Bitmap rect({required Point c, required Size size, required dynamic fn}) {
+    final x = _mod(c.x, width);
+    final y = _mod(c.y, height);
+    final w = math.min(size.width, width - x);
+    final h = math.min(size.height, height - y);
+
+    if (fn is! Function) {
+      if (fn is bool) {
+        _fillRectConst(x, y, w, h, fn);
+      }
+      return this;
+    }
+
+    for (var yPos = 0; yPos < h; yPos++) {
+      for (var xPos = 0; xPos < w; xPos++) {
+        final curX = x + xPos;
+        final curY = y + yPos;
+        final p = (x: xPos, y: yPos);
+        final val = fn(p, get(x: curX, y: curY));
+        set(x: curX, y: curY, v: val);
+      }
+    }
+    return this;
+  }
+
+  Bitmap embed({required Point c, required Bitmap src}) {
+    final x = _mod(c.x, width);
+    final y = _mod(c.y, height);
+    final w = math.min(src.width, width - x);
+    final h = math.min(src.height, height - y);
+    if (w <= 0 || h <= 0) return this;
+
+    for (var yPos = 0; yPos < h; yPos++) {
+      for (var xPos = 0; xPos < w; xPos++) {
+        if (src.isDefined(x: xPos, y: yPos)) {
+          set(x: x + xPos, y: y + yPos, v: src.get(x: xPos, y: yPos));
+        }
+      }
+    }
+    return this;
+  }
+
+  Bitmap transpose() {
+    final dst = Bitmap(width: height, height: width);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        if (isDefined(x: x, y: y)) {
+          dst.set(x: y, y: x, v: get(x: x, y: y));
+        }
+      }
+    }
+    return dst;
+  }
+
+  Bitmap scale({required int factor}) {
+    if (factor <= 0) throw ArgumentError('factor must be positive');
+    final res = Bitmap(width: width * factor, height: height * factor);
+    for (var y = 0; y < res.height; y++) {
+      for (var x = 0; x < res.width; x++) {
+        res.set(x: x, y: y, v: get(x: x ~/ factor, y: y ~/ factor));
+      }
+    }
+    return res;
+  }
+
+  Bitmap border({required int size, required DrawValue v}) {
+    final res = Bitmap(width: width + 2 * size, height: height + 2 * size);
+    if (v != null) res.rect(c: (x: 0, y: 0), size: (width: res.width, height: res.height), fn: v);
+    res.embed(c: (x: size, y: size), src: this);
+    return res;
+  }
+
+  Bitmap rectSlice({required int offset, required int size}) {
+    final res = Bitmap(width: size, height: size);
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        if (isDefined(x: x + offset, y: y + offset)) {
+          res.set(x: x, y: y, v: get(x: x + offset, y: y + offset));
+        }
+      }
+    }
+    return res;
+  }
+
+  Bitmap hLine({required Point c, required int len, required dynamic fn}) {
+    final x = _mod(c.x, width);
+    final y = _mod(c.y, height);
+    final actualLen = (len == -1) ? width - x : math.min(len, width - x);
+    for (var i = 0; i < actualLen; i++) {
+      final curX = x + i;
+      final currVal = isDefined(x: curX, y: y) ? get(x: curX, y: y) : null;
+      final val = (fn is Function) ? fn((x: curX, y: y), currVal) : fn;
+      set(x: curX, y: y, v: val);
+    }
+    return this;
+  }
+
+  Bitmap vLine({required Point c, required int len, required dynamic fn}) {
+    final x = _mod(c.x, width);
+    final y = _mod(c.y, height);
+    final actualLen = (len == -1) ? height - y : math.min(len, height - y);
+    for (var i = 0; i < actualLen; i++) {
+      final curY = y + i;
+      final currVal = isDefined(x: x, y: curY) ? get(x: x, y: curY) : null;
+      final val = (fn is Function) ? fn((x: x, y: curY), currVal) : fn;
+      set(x: x, y: curY, v: val);
+    }
+    return this;
+  }
+
+  @override
+  String toString() {
+    final sb = StringBuffer();
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        if (!isDefined(x: x, y: y)) {
+          sb.write('?');
+        } else {
+          sb.write(get(x: x, y: y) ? 'X' : ' ');
+        }
+      }
+      if (y < height - 1) sb.write('\n');
+    }
+    return sb.toString();
+  }
+
+  void getRuns(int y, void Function(int len) callback) {
+    var cur = false;
+    var len = 0;
+    for (var x = 0; x < width; x++) {
+      final val = get(x: x, y: y);
+      if (val == cur) {
+        len++;
+      } else {
+        if (len > 0) callback(len);
+        cur = val;
+        len = 1;
+      }
+    }
+    if (len > 0) callback(len);
+  }
+
+  int countBoxes2x2(int y) {
+    var count = 0;
+    for (var x = 0; x < width - 1; x++) {
+      final v = get(x: x, y: y);
+      if (v == get(x: x + 1, y: y) && v == get(x: x, y: y + 1) && v == get(x: x + 1, y: y + 1)) {
+        count++;
+      }
+    }
+    return count;
+  }
+
+  int countPatternInRow(int y, int len, int p1, int p2) {
+    var count = 0;
+    var bits = 0;
+    for (var x = 0; x < width; x++) {
+      bits = ((bits << 1) | (get(x: x, y: y) ? 1 : 0)) & ((1 << len) - 1);
+      if (x >= len - 1 && (bits == p1 || bits == p2)) {
+        count++;
+      }
+    }
+    return count;
+  }
+}

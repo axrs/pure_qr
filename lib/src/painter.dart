@@ -1,0 +1,220 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+import 'bitmap.dart';
+import 'info.dart';
+
+typedef MaskPattern = bool Function(int x, int y);
+
+final List<MaskPattern> patterns = [
+  (x, y) => (x + y) % 2 == 0,
+  (x, y) => y % 2 == 0,
+  (x, y) => x % 3 == 0,
+  (x, y) => (x + y) % 3 == 0,
+  (x, y) => (y ~/ 2 + x ~/ 3) % 2 == 0,
+  (x, y) => ((x * y) % 2) + ((x * y) % 3) == 0,
+  (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 == 0,
+  (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 == 0,
+];
+
+Bitmap drawTemplate({
+  required int version,
+  required ErrorCorrection ecc,
+  required int maskIdx,
+  bool test = false,
+}) {
+  final size = QrInfo.size(version: version);
+  var b = Bitmap(width: size + 2, height: size + 2);
+  
+  // Finder patterns
+  final finder = Bitmap(width: 3, height: 3)
+      .rect(c: (x: 0, y: 0), size: (width: 3, height: 3), fn: true)
+      .border(size: 1, v: false)
+      .border(size: 1, v: true)
+      .border(size: 1, v: false);
+      
+  b = b
+      .embed(c: (x: 0, y: 0), src: finder) // top left
+      .embed(c: (x: b.width - finder.width, y: 0), src: finder) // top right
+      .embed(c: (x: 0, y: b.height - finder.height), src: finder); // bottom left
+      
+  b = b.rectSlice(offset: 1, size: size);
+  
+  // Alignment patterns
+  final align = Bitmap(width: 1, height: 1)
+      .rect(c: (x: 0, y: 0), size: (width: 1, height: 1), fn: true)
+      .border(size: 1, v: false)
+      .border(size: 1, v: true);
+      
+  final alignPos = QrInfo.alignmentPatterns(version: version);
+  for (final y in alignPos) {
+    for (final x in alignPos) {
+      if (b.isDefined(x: x, y: y)) continue;
+      b.embed(c: (x: x - 2, y: y - 2), src: align);
+    }
+  }
+  
+  // Timing patterns
+  b = b
+      .hLine(c: (x: 0, y: 6), len: -1, fn: (Point p, DrawValue curr) => b.isDefined(x: p.x, y: 6) ? null : p.x % 2 == 0)
+      .vLine(c: (x: 6, y: 0), len: -1, fn: (Point p, DrawValue curr) => b.isDefined(x: 6, y: p.y) ? null : p.y % 2 == 0);
+      
+  // Format information
+  {
+    final bits = QrInfo.formatBits(ecc: ecc, maskIdx: maskIdx);
+    bool getBit(int i) => !test && ((bits >> i) & 1) == 1;
+    
+    // vertical
+    for (var i = 0; i < 6; i++) b.set(x: 8, y: i, v: getBit(i));
+    for (var i = 6; i < 8; i++) b.set(x: 8, y: i + 1, v: getBit(i));
+    for (var i = 8; i < 15; i++) b.set(x: 8, y: size - 15 + i, v: getBit(i));
+    
+    // horizontal
+    for (var i = 0; i < 8; i++) b.set(x: size - i - 1, y: 8, v: getBit(i));
+    for (var i = 8; i < 9; i++) b.set(x: 15 - i, y: 8, v: getBit(i));
+    for (var i = 9; i < 15; i++) b.set(x: 15 - i - 1, y: 8, v: getBit(i));
+    
+    b.set(x: 8, y: size - 8, v: !test);
+  }
+  
+  // Version information
+  if (version >= 7) {
+    final bits = QrInfo.versionBits(version: version);
+    for (var i = 0; i < 18; i++) {
+      final bit = !test && ((bits >> i) & 1) == 1;
+      final x = i ~/ 3;
+      final y = (i % 3) + size - 8 - 3;
+      b.set(x: y, y: x, v: bit);
+      b.set(x: x, y: y, v: bit);
+    }
+  }
+  
+  return b;
+}
+
+void zigzag({
+  required Bitmap tpl,
+  required int maskIdx,
+  required void Function(int x, int y, bool mask) fn,
+}) {
+  final size = tpl.height;
+  final pattern = patterns[maskIdx];
+  var dir = -1;
+  var y = size - 1;
+  
+  for (var xOffset = size - 1; xOffset > 0; xOffset -= 2) {
+    if (xOffset == 6) xOffset = 5;
+    while (y >= 0 && y < size) {
+      for (var j = 0; j < 2; j++) {
+        final x = xOffset - j;
+        if (tpl.isDefined(x: x, y: y)) continue;
+        fn(x, y, pattern(x, y));
+      }
+      if (y + dir < 0 || y + dir >= size) break;
+      y += dir;
+    }
+    dir = -dir;
+  }
+}
+
+Bitmap drawQR({
+  required int version,
+  required ErrorCorrection ecc,
+  required Uint8List data,
+  required int maskIdx,
+  bool test = false,
+}) {
+  final b = drawTemplate(version: version, ecc: ecc, maskIdx: maskIdx, test: test);
+  var i = 0;
+  final need = 8 * data.length;
+  
+  zigzag(
+    tpl: b,
+    maskIdx: maskIdx,
+    fn: (x, y, mask) {
+      var value = false;
+      if (i < need) {
+        value = ((data[i ~/ 8] >> (7 - (i % 8))) & 1) != 0;
+        i++;
+      }
+      b.set(x: x, y: y, v: value != mask);
+    },
+  );
+  
+  if (i != need) throw Exception('QR: bytes left after draw');
+  return b;
+}
+
+int calculatePenalty(Bitmap b) {
+  final width = b.width;
+  final height = b.height;
+  final transposed = b.transpose();
+  
+  var adjacent = 0;
+  for (var y = 0; y < height; y++) {
+    b.getRuns(y, (len) {
+      if (len >= 5) adjacent += 3 + (len - 5);
+    });
+  }
+  for (var y = 0; y < width; y++) {
+    transposed.getRuns(y, (len) {
+      if (len >= 5) adjacent += 3 + (len - 5);
+    });
+  }
+  
+  var box = 0;
+  for (var y = 0; y < height - 1; y++) {
+    box += 3 * b.countBoxes2x2(y);
+  }
+  
+  final finderPattern = [true, false, true, true, true, false, true];
+  final lightPattern = [false, false, false, false];
+  
+  final p1List = [...finderPattern, ...lightPattern];
+  final p2List = [...lightPattern, ...finderPattern];
+  
+  final p1 = int.parse(p1List.map((e) => e ? '1' : '0').join(''), radix: 2);
+  final p2 = int.parse(p2List.map((e) => e ? '1' : '0').join(''), radix: 2);
+  final pLen = p1List.length;
+  
+  var finder = 0;
+  for (var y = 0; y < height; y++) {
+    finder += 40 * b.countPatternInRow(y, pLen, p1, p2);
+  }
+  for (var y = 0; y < width; y++) {
+    finder += 40 * transposed.countPatternInRow(y, pLen, p1, p2);
+  }
+  
+  var darkPixels = 0;
+  for (var y = 0; y < height; y++) {
+    for (var x = 0; x < width; x++) {
+      if (b.get(x: x, y: y)) darkPixels++;
+    }
+  }
+  
+  final total = width * height;
+  final darkSteps = (((darkPixels * 100 - total * 50).abs() - total * 5).toDouble() / (total * 5)).ceil();
+  final darkPenalty = 10 * math.max(0, darkSteps);
+
+  return (adjacent + box + finder + darkPenalty).toInt();
+}
+
+Bitmap drawQRBest({
+  required int version,
+  required ErrorCorrection ecc,
+  required Uint8List data,
+  int? maskIdx,
+}) {
+  if (maskIdx == null) {
+    var bestScore = double.infinity;
+    var bestMask = 0;
+    for (var m = 0; m < 8; m++) {
+      final score = calculatePenalty(drawQR(version: version, ecc: ecc, data: data, maskIdx: m, test: true)).toDouble();
+      if (score < bestScore) {
+        bestScore = score;
+        bestMask = m;
+      }
+    }
+    maskIdx = bestMask;
+  }
+  return drawQR(version: version, ecc: ecc, data: data, maskIdx: maskIdx!);
+}

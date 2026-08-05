@@ -1,0 +1,138 @@
+import 'package:test/test.dart';
+import 'package:dart_pmqr/src/bitmap.dart';
+
+void main() {
+  group('Bitmap', () {
+    test('Constructor should initialize dimensions and data', () {
+      final b = Bitmap(width: 5, height: 10);
+      expect(b.width, equals(5));
+      expect(b.height, equals(10));
+      for (var y = 0; y < 10; y++) {
+        for (var x = 0; x < 5; x++) {
+          expect(b.isDefined(x: x, y: y), isFalse);
+        }
+      }
+    });
+
+    test('Constructor with data should initialize values', () {
+      final data = [
+        [true, false],
+        [null, true],
+      ];
+      final b = Bitmap(width: 2, height: 2, data: data);
+      expect(b.isDefined(x: 0, y: 0), isTrue);
+      expect(b.get(x: 0, y: 0), isTrue);
+      expect(b.isDefined(x: 1, y: 0), isTrue);
+      expect(b.get(x: 1, y: 0), isFalse);
+      expect(b.isDefined(x: 0, y: 1), isFalse);
+      expect(b.isDefined(x: 1, y: 1), isTrue);
+      expect(b.get(x: 1, y: 1), isTrue);
+    });
+
+    test('fromString should create bitmap from ASCII', () {
+      const s = '''
+X  
+ X 
+  X
+''';
+      final b = Bitmap.fromString(s);
+      expect(b.width, equals(3));
+      expect(b.height, equals(3));
+      expect(b.get(x: 0, y: 0), isTrue);
+      expect(b.get(x: 1, y: 1), isTrue);
+      expect(b.get(x: 2, y: 2), isTrue);
+      expect(b.get(x: 1, y: 0), isFalse);
+    });
+
+    test('isInside should work correctly', () {
+      final b = Bitmap(width: 10, height: 10);
+      expect(b.isInside(x: 0, y: 0), isTrue);
+      expect(b.isInside(x: 9, y: 9), isTrue);
+      expect(b.isInside(x: -1, y: 0), isFalse);
+      expect(b.isInside(x: 0, y: 10), isFalse);
+    });
+
+    test('rect with boolean value should fill area', () {
+      final b = Bitmap(width: 10, height: 10);
+      b.rect(c: (x: 2, y: 2), size: (width: 3, height: 3), fn: true);
+      for (var y = 2; y < 5; y++) {
+        for (var x = 2; x < 5; x++) {
+          expect(b.get(x: x, y: y), isTrue);
+        }
+      }
+      expect(b.isDefined(x: 1, y: 2), isFalse);
+    });
+
+    test('rect with wide area should work', () {
+      final b = Bitmap(width: 100, height: 10);
+      b.rect(c: (x: 10, y: 0), size: (width: 80, height: 5), fn: true);
+      for (var x = 10; x < 90; x++) {
+        expect(b.get(x: x, y: 2), isTrue);
+      }
+    });
+
+    test('embed should copy another bitmap', () {
+      final b1 = Bitmap.fromString('X \n X');
+      final b2 = Bitmap(width: 5, height: 5);
+      b2.embed(c: (x: 1, y: 1), src: b1);
+      expect(b2.get(x: 1, y: 1), isTrue);
+      expect(b2.get(x: 2, y: 1), isFalse);
+      expect(b2.get(x: 2, y: 2), isTrue);
+    });
+
+    test('transpose should swap coordinates', () {
+      final b = Bitmap.fromString('X  \n XX');
+      // b:
+      // x=0 y=0 : X
+      // x=1 y=0 :  
+      // x=2 y=0 :  
+      // x=0 y=1 : X
+      // x=1 y=1 : X
+      // x=2 y=1 :  
+      final t = b.transpose();
+      expect(t.width, equals(2));
+      expect(t.height, equals(3));
+      
+      expect(t.get(x: 0, y: 0), equals(b.get(x: 0, y: 0)));
+      expect(t.get(x: 1, y: 0), equals(b.get(x: 0, y: 1)));
+      expect(t.get(x: 0, y: 1), equals(b.get(x: 1, y: 0)));
+      expect(t.get(x: 1, y: 1), equals(b.get(x: 1, y: 1)));
+      expect(t.get(x: 0, y: 2), equals(b.get(x: 2, y: 0)));
+      expect(t.get(x: 1, y: 2), equals(b.get(x: 2, y: 1)));
+    });
+
+    test('scale should multiply pixel size', () {
+      final b = Bitmap.fromString('X ');
+      final s = b.scale(factor: 2);
+      expect(s.width, equals(4));
+      expect(s.height, equals(2));
+      expect(s.get(x: 0, y: 0), isTrue);
+      expect(s.get(x: 1, y: 0), isTrue);
+      expect(s.get(x: 2, y: 0), isFalse);
+      expect(s.get(x: 3, y: 0), isFalse);
+    });
+
+    test('rect with function should work', () {
+      final b = Bitmap(width: 5, height: 5);
+      b.rect(c: (x: 0, y: 0), size: (width: 5, height: 5), fn: (Point p, DrawValue curr) => (p.x + p.y) % 2 == 0);
+      expect(b.get(x: 0, y: 0), isTrue);
+      expect(b.get(x: 1, y: 0), isFalse);
+      expect(b.get(x: 0, y: 1), isFalse);
+      expect(b.get(x: 1, y: 1), isTrue);
+    });
+
+    test('rect with invalid arguments should be handled', () {
+      final b = Bitmap(width: 5, height: 5);
+      expect(() => Bitmap(width: 0, height: 5), throwsArgumentError);
+      expect(() => Bitmap(width: 5, height: 0), throwsArgumentError);
+      expect(() => b.scale(factor: 0), throwsArgumentError);
+      expect(() => Bitmap.fromString('X\nXX'), throwsArgumentError);
+      expect(() => Bitmap(width: 2, height: 2, data: [[true]]), throwsArgumentError);
+      expect(() => Bitmap(width: 2, height: 2, data: [[true, true], [true]]), throwsArgumentError);
+    });
+    test('toString should return ASCII representation', () {
+      final b = Bitmap.fromString('X?\n X');
+      expect(b.toString(), equals('X?\n X'));
+    });
+  });
+}
