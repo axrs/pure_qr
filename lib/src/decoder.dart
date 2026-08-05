@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'bitmap.dart';
+import 'info.dart';
 
 /// Supported image formats for decoding.
 enum ImageFormat {
@@ -23,6 +24,42 @@ class QrImage {
   });
 
   int get bytesPerPixel => format == ImageFormat.rgb ? 3 : 4;
+}
+
+/// Finder and alignment points returned by the detector.
+typedef FinderPoints = (Pattern tl, Pattern tr, Pattern bl);
+
+/// Represents a detected pattern (Finder or Alignment).
+class Pattern {
+  final double x;
+  final double y;
+  final double moduleSize;
+  final int count;
+
+  Pattern({
+    required this.x,
+    required this.y,
+    required this.moduleSize,
+    this.count = 1,
+  });
+
+  Pattern merge(Pattern other) {
+    final combinedCount = count + other.count;
+    return Pattern(
+      x: (count * x + other.count * other.x) / combinedCount,
+      y: (count * y + other.count * other.y) / combinedCount,
+      moduleSize: (count * moduleSize + other.count * other.moduleSize) / combinedCount,
+      count: combinedCount,
+    );
+  }
+
+  bool equals(Pattern other) {
+    if ((other.y - y).abs() <= other.moduleSize && (other.x - x).abs() <= other.moduleSize) {
+      final diff = (other.moduleSize - moduleSize).abs();
+      return diff <= 1.0 || diff <= moduleSize;
+    }
+    return false;
+  }
 }
 
 /// Core binarization and grayscale logic.
@@ -326,6 +363,803 @@ class Binarizer {
       }
     }
     return matrix;
+  }
+}
+
+/// Pattern detection logic.
+class Detector {
+  static const double patternVariance = 2.0;
+  static const double patternVarianceDiagonal = 1.333;
+  static const int patternMinConfirmations = 2;
+  static const int detectMinRowSkip = 3;
+
+  /// Counts trailing zeroes in a 32-bit integer.
+  static int _ctz32(int v) {
+    v = v & 0xFFFFFFFF;
+    if (v == 0) return 32;
+    var count = 0;
+    while ((v & 1) == 0) {
+      v >>= 1;
+      count++;
+    }
+    return count;
+  }
+
+  static double _distance2(double x1, double y1, double x2, double y2) {
+    final dx = x1 - x2;
+    final dy = y1 - y2;
+    return dx * dx + dy * dy;
+  }
+
+  static double _distance(double x1, double y1, double x2, double y2) {
+    return math.sqrt(_distance2(x1, y1, x2, y2));
+  }
+
+  static bool checkPatternSize({
+    required Int32List runs,
+    required List<int> pattern,
+    required double moduleSize,
+    double varianceFactor = patternVariance,
+  }) {
+    final variance = moduleSize / varianceFactor;
+    for (var i = 0; i < runs.length; i++) {
+      if ((pattern[i] * moduleSize - runs[i]).abs() >= pattern[i] * variance) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  static void addPattern({
+    required List<Pattern> out,
+    required double x,
+    required double y,
+    required double totalSize,
+    required int patternTotalSize,
+  }) {
+    final moduleSize = totalSize / patternTotalSize;
+    final cur = Pattern(x: x, y: y, moduleSize: moduleSize);
+    for (var i = 0; i < out.length; i++) {
+      if (out[i].equals(cur)) {
+        out[i] = out[i].merge(cur);
+        return;
+      }
+    }
+    out.add(cur);
+  }
+
+  static double toCenter({
+    required Int32List runs,
+    required int end,
+    required int centerIdx,
+  }) {
+    var res = end.toDouble();
+    for (var i = runs.length - 1; i > centerIdx; i--) {
+      res -= runs[i];
+    }
+    res -= runs[centerIdx] / 2.0;
+    return res;
+  }
+
+  static int checkPattern({
+    required Bitmap bm,
+    required Int32List runs,
+    required int centerX,
+    required int centerY,
+    required int incrX,
+    required int incrY,
+    required List<bool> pattern,
+    int? maxCount,
+  }) {
+    final centerIdx = pattern.length ~/ 2;
+    var j = 0;
+    var curX = centerX;
+    var curY = centerY;
+
+    bool check(int p, int stepX, int stepY) {
+      while (bm.isInside(x: curX, y: curY) && bm.get(x: curX, y: curY) == pattern[p]) {
+        runs[p]++;
+        j++;
+        curX += stepX;
+        curY += stepY;
+      }
+      if (runs[p] == 0) return true;
+      final isCenter = p == centerIdx;
+      // For non-center runs, check if they exceed maxCount (3:1 ratio logic)
+      if (maxCount != null && !isCenter && runs[p] > maxCount) return true;
+      return false;
+    }
+
+    // Check backwards from center
+    for (var p = centerIdx; p >= 0; p--) {
+      if (check(p, -incrX, -incrY)) return 0;
+    }
+
+    // Reset to center for forward check
+    curX = centerX + incrX;
+    curY = centerY + incrY;
+    j = 1; // start from 1 as we already counted center pixel once? Actually TS j starts at 0 then resets to 1.
+    // In TS:
+    // for (let p = res.center; p >= 0; p--) if (check(p, neg)) return false;
+    // i = pointClone(center); pointIncr(i, incr); j = 1;
+    // for (let p = res.center; p < res.length; p++) if (check(p, incr)) return false;
+
+    for (var p = centerIdx; p < pattern.length; p++) {
+      if (check(p, incrX, incrY)) return 0;
+    }
+    return j;
+  }
+
+  static void scanLine({
+    required Bitmap bm,
+    required int y,
+    required int xStart,
+    required int xEnd,
+    required List<bool> pattern,
+    required List<int> patternSize,
+    required bool Function(Int32List runs, int x) fn,
+  }) {
+    final runs = Int32List(pattern.length);
+    final width = bm.width;
+
+    bool bitAt(int x) => bm.get(x: x, y: y);
+
+    int runLen(int x, bool want) {
+      var len = 0;
+      for (var ix = x; ix < xEnd; ix++) {
+        if (bitAt(ix) == want) {
+          len++;
+        } else {
+          break;
+        }
+      }
+      return len;
+    }
+
+    var pos = 0;
+    var x = xStart;
+    if (xStart > 0) x += runLen(x, pattern[0]);
+
+    for (; x < xEnd; x++) {
+      final cur = bitAt(x);
+      if (cur == pattern[pos]) {
+        final n = runLen(x, cur);
+        runs[pos] += n;
+        x += n - 1;
+        if (x != width - 1) continue;
+        x++;
+      }
+
+      if (pos != pattern.length - 1) {
+        runs[++pos]++;
+        continue;
+      }
+
+      final found = fn(runs, x);
+      if (found) {
+        pos = 0;
+        runs.fillRange(0, runs.length, 0);
+      } else {
+        // shift by 2
+        for (var i = 0; i < runs.length - 2; i++) {
+          runs[i] = runs[i + 2];
+        }
+        for (var i = runs.length - 2; i < runs.length; i++) {
+          runs[i] = 0;
+        }
+        pos = runs.length - 2;
+        runs[pos]++;
+      }
+    }
+  }
+
+  static FinderPoints findFinder(Bitmap bm) {
+    final found = <Pattern>[];
+    const finderPattern = [true, false, true, false, true];
+    const finderPatternSize = [1, 1, 3, 1, 1];
+    const finderTotalSize = 7;
+
+    bool checkRuns(Int32List runs, {double variance = patternVariance}) {
+      var total = 0;
+      for (var r in runs) total += r;
+      if (total < finderTotalSize) return false;
+      final moduleSize = total / finderTotalSize;
+      return checkPatternSize(
+        runs: runs,
+        pattern: finderPatternSize,
+        moduleSize: moduleSize,
+        varianceFactor: variance,
+      );
+    }
+
+    double? checkLine({
+      required int centerX,
+      required int centerY,
+      required int maxCount,
+      required int total,
+      required int incrX,
+      required int incrY,
+    }) {
+      final runs = Int32List(5);
+      final j = checkPattern(
+        bm: bm,
+        runs: runs,
+        centerX: centerX,
+        centerY: centerY,
+        incrX: incrX,
+        incrY: incrY,
+        pattern: finderPattern,
+        maxCount: maxCount,
+      );
+      if (j == 0) return null;
+      var runsTotal = 0;
+      for (var r in runs) runsTotal += r;
+      if (5 * (runsTotal - total).abs() >= 2 * total) return null;
+      if (checkRuns(runs)) return toCenter(runs: runs, end: j, centerIdx: 2);
+      return null;
+    }
+
+    bool check(Int32List runs, int y, int xEnd) {
+      if (!checkRuns(runs)) return false;
+      var total = 0;
+      for (var r in runs) total += r;
+      var x = toCenter(runs: runs, end: xEnd, centerIdx: 2);
+
+      // Vertical
+      final vy = checkLine(
+        centerX: x.toInt(),
+        centerY: y,
+        maxCount: runs[2],
+        total: total,
+        incrX: 0,
+        incrY: 1,
+      );
+      if (vy == null) return false;
+      final actualY = vy + y;
+
+      // Horizontal
+      final hx = checkLine(
+        centerX: x.toInt(),
+        centerY: actualY.toInt(),
+        maxCount: runs[2],
+        total: total,
+        incrX: 1,
+        incrY: 0,
+      );
+      if (hx == null) return false;
+      final actualX = hx + x.toInt();
+
+      // Diagonal
+      final dRuns = Int32List(5);
+      final dj = checkPattern(
+        bm: bm,
+        runs: dRuns,
+        centerX: actualX.toInt(),
+        centerY: actualY.toInt(),
+        incrX: 1,
+        incrY: 1,
+        pattern: finderPattern,
+      );
+      if (dj == 0) return false;
+      if (!checkRuns(dRuns, variance: patternVarianceDiagonal)) return false;
+
+      addPattern(
+        out: found,
+        x: actualX,
+        y: actualY,
+        totalSize: total.toDouble(),
+        patternTotalSize: finderTotalSize,
+      );
+      return true;
+    }
+
+    var skipped = false;
+    var ySkip = Binarizer._cap((3 * bm.height) ~/ (4 * 97), min: detectMinRowSkip);
+    var done = false;
+
+    for (var y = ySkip - 1; y < bm.height && !done; y += ySkip) {
+      scanLine(
+        bm: bm,
+        y: y,
+        xStart: 0,
+        xEnd: bm.width,
+        pattern: finderPattern,
+        patternSize: finderPatternSize,
+        fn: (runs, x) {
+          if (!check(runs, y, x)) return false;
+          ySkip = 2;
+          if (skipped) {
+            var count = 0;
+            var totalModuleSize = 0.0;
+            for (var p in found) {
+              if (p.count < patternMinConfirmations) continue;
+              count++;
+              totalModuleSize += p.moduleSize;
+            }
+            if (count < 3) return true;
+            final average = totalModuleSize / found.length;
+            var deviation = 0.0;
+            for (var p in found) deviation += (p.moduleSize - average).abs();
+            if (deviation <= 0.05 * totalModuleSize) {
+              done = true;
+              return true;
+            }
+          } else if (found.length > 1) {
+            final q = found.where((p) => p.count >= patternMinConfirmations).toList();
+            if (q.length < 2) return true;
+            skipped = true;
+            final d = ((q[0].x - q[1].x).abs() - (q[0].y - q[1].y).abs()).abs() ~/ 2;
+            if (d <= runs[2] + ySkip) return true;
+            y += d - runs[2] - ySkip;
+            return true;
+          }
+          return true;
+        },
+      );
+    }
+
+    if (found.length < 3) {
+      throw Exception('Finder: len(found) = ${found.length}');
+    }
+
+    found.sort((i, j) => i.moduleSize.compareTo(j.moduleSize));
+
+    double bestScore = double.infinity;
+    List<Pattern>? bestP;
+
+    for (var i = 0; i < found.length - 2; i++) {
+      final fi = found[i];
+      for (var j = i + 1; j < found.length - 1; j++) {
+        final fj = found[j];
+        final square0 = _distance2(fi.x, fi.y, fj.x, fj.y);
+        for (var k = j + 1; k < found.length; k++) {
+          final fk = found[k];
+          if (fk.moduleSize > fi.moduleSize * 1.4) continue;
+          final arr = [square0, _distance2(fj.x, fj.y, fk.x, fk.y), _distance2(fi.x, fi.y, fk.x, fk.y)];
+          arr.sort();
+          final a = arr[0];
+          final b = arr[1];
+          final c = arr[2];
+          final score = (c - 2 * b).abs() + (c - 2 * a).abs();
+          if (score < bestScore) {
+            bestScore = score;
+            bestP = [fi, fj, fk];
+          }
+        }
+      }
+    }
+
+    if (bestP == null) throw Exception('cannot find finder');
+
+    final p0 = bestP[0];
+    final p1 = bestP[1];
+    final p2 = bestP[2];
+    final d01 = _distance(p0.x, p0.y, p1.x, p1.y);
+    final d12 = _distance(p1.x, p1.y, p2.x, p2.y);
+    final d02 = _distance(p0.x, p0.y, p2.x, p2.y);
+
+    Pattern tl, bl, tr;
+    if (d12 >= d01 && d12 >= d02) {
+      tl = p0;
+      bl = p1;
+      tr = p2;
+    } else if (d02 >= d12 && d02 >= d01) {
+      tl = p1;
+      bl = p0;
+      tr = p2;
+    } else {
+      tl = p2;
+      bl = p0;
+      tr = p1;
+    }
+
+    // If cross product is negative -> flip points
+    if ((tr.x - tl.x) * (bl.y - tl.y) - (tr.y - tl.y) * (bl.x - tl.x) < 0.0) {
+      final temp = bl;
+      bl = tr;
+      tr = temp;
+    }
+
+    return (tl, tr, bl);
+  }
+
+  static Pattern findAlignment({
+    required Bitmap bm,
+    required Pattern est,
+    required double allowanceFactor,
+  }) {
+    final moduleSize = est.moduleSize;
+    final allowance = (allowanceFactor * moduleSize).toInt();
+    final leftX = Binarizer._cap((est.x - allowance).toInt(), min: 0);
+    final rightX = Binarizer._cap((est.x + allowance).toInt(), max: bm.width - 1);
+    final topY = Binarizer._cap((est.y - allowance).toInt(), min: 0);
+    final bottomY = Binarizer._cap((est.y + allowance).toInt(), max: bm.height - 1);
+
+    final xRange = rightX - leftX;
+    final yRange = bottomY - topY;
+
+    if (xRange < moduleSize * 3 || yRange < moduleSize * 3) {
+      throw Exception('Alignment search area too small');
+    }
+
+    final found = <Pattern>[];
+    const alignmentPattern = [false, true, false];
+    const alignmentPatternSize = [1, 1, 1];
+    const alignmentTotalSize = 3;
+
+    final middleY = topY + (bottomY - topY) ~/ 2;
+    final height = bottomY - topY + 1;
+
+    for (var yGen = 0; yGen < height; yGen++) {
+      final diff = (yGen + 1) ~/ 2;
+      final y = middleY + (yGen % 2 != 0 ? -diff : diff);
+
+      scanLine(
+        bm: bm,
+        y: y,
+        xStart: leftX,
+        xEnd: rightX + 1,
+        pattern: alignmentPattern,
+        patternSize: alignmentPatternSize,
+        fn: (runs, x) {
+          if (!checkPatternSize(
+            runs: runs,
+            pattern: alignmentPatternSize,
+            moduleSize: moduleSize,
+          )) return false;
+
+          final total = runs[0] + runs[1] + runs[2];
+          final xx = toCenter(runs: runs, end: x, centerIdx: 1);
+
+          // Vertical check
+          final vRuns = Int32List(3);
+          final vj = checkPattern(
+            bm: bm,
+            runs: vRuns,
+            centerX: xx.toInt(),
+            centerY: y,
+            incrX: 0,
+            incrY: 1,
+            pattern: alignmentPattern,
+            maxCount: 2 * runs[1],
+          );
+          if (vj == 0) return false;
+
+          final vTotal = vRuns[0] + vRuns[1] + vRuns[2];
+          if (5 * (vTotal - total).abs() >= 2 * total) return false;
+          if (!checkPatternSize(
+            runs: vRuns,
+            pattern: alignmentPatternSize,
+            moduleSize: moduleSize,
+          )) return false;
+
+          final yy = toCenter(runs: vRuns, end: vj + y, centerIdx: 1);
+          addPattern(
+            out: found,
+            x: xx,
+            y: yy,
+            totalSize: total.toDouble(),
+            patternTotalSize: alignmentTotalSize,
+          );
+          return true;
+        },
+      );
+      if (found.isNotEmpty) return found[0];
+    }
+    throw Exception('Alignment pattern not found');
+  }
+
+  static double _single({
+    required Bitmap bm,
+    required double fromX,
+    required double fromY,
+    required double toX,
+    required double toY,
+  }) {
+    var steep = false;
+    var dx = (toX - fromX).abs();
+    var dy = (toY - fromY).abs();
+
+    var fx = fromX;
+    var fy = fromY;
+    var tx = toX;
+    var ty = toY;
+
+    if (dy > dx) {
+      steep = true;
+      // swap x and y
+      var temp = fx;
+      fx = fy;
+      fy = temp;
+      temp = tx;
+      tx = ty;
+      ty = temp;
+      temp = dx;
+      dx = dy;
+      dy = temp;
+    }
+
+    var error = -dx / 2.0;
+    var stepX = fx >= tx ? -1 : 1;
+    var stepY = fy >= ty ? -1 : 1;
+    var runPos = 0;
+    var xLimit = tx + stepX;
+
+    for (var x = fx, y = fy; x != xLimit; x += stepX) {
+      var rx = x;
+      var ry = y;
+      if (steep) {
+        var temp = rx;
+        rx = ry;
+        ry = temp;
+      }
+
+      final bit = bm.get(x: rx.toInt(), y: ry.toInt());
+      if ((runPos == 1) == bit) {
+        if (runPos == 2) return _distance(x, y, fx, fy);
+        runPos++;
+      }
+      error += dy;
+      if (error <= 0) continue;
+      if (y == ty) break;
+      y += stepY;
+      error -= dx;
+    }
+    if (runPos == 2) return _distance(tx + stepX, ty, fx, fy);
+    return double.nan;
+  }
+
+  static double bwbRunLength({
+    required Bitmap bm,
+    required double fromX,
+    required double fromY,
+    required double toX,
+    required double toY,
+  }) {
+    var result = _single(bm: bm, fromX: fromX, fromY: fromY, toX: toX, toY: toY);
+    var scaleY = 1.0;
+    var otherToX = fromX - (toX - fromX);
+    if (otherToX < 0) {
+      scaleY = fromX / (fromX - otherToX);
+      otherToX = 0;
+    } else if (otherToX >= bm.width) {
+      scaleY = (bm.width - 1 - fromX) / (otherToX - fromX);
+      otherToX = (bm.width - 1).toDouble();
+    }
+
+    var otherToY = fromY - (toY - fromY) * scaleY;
+    var scaleX = 1.0;
+    if (otherToY < 0) {
+      scaleX = fromY / (fromY - otherToY);
+      otherToY = 0;
+    } else if (otherToY >= bm.height) {
+      scaleX = (bm.height - 1 - fromY) / (otherToY - fromY);
+      otherToY = (bm.height - 1).toDouble();
+    }
+    otherToX = fromX + (otherToX - fromX) * scaleX;
+
+    final res2 = _single(
+      bm: bm,
+      fromX: fromX,
+      fromY: fromY,
+      toX: otherToX,
+      toY: otherToY,
+    );
+    result += res2;
+    return result - 1.0;
+  }
+
+  static double moduleSizeAvg({
+    required Bitmap bm,
+    required Pattern p1,
+    required Pattern p2,
+  }) {
+    final est1 = bwbRunLength(bm: bm, fromX: p1.x, fromY: p1.y, toX: p2.x, toY: p2.y);
+    final est2 = bwbRunLength(bm: bm, fromX: p2.x, fromY: p2.y, toX: p1.x, toY: p1.y);
+    // print('[DEBUG_LOG] moduleSizeAvg est1=$est1 est2=$est2');
+    if (est1.isNaN) return est2 / 7.0;
+    if (est2.isNaN) return est1 / 7.0;
+    return (est1 + est2) / 14.0;
+  }
+
+  static List<List<double>> squareToQuadrilateral(
+    double x0, double y0,
+    double x1, double y1,
+    double x2, double y2,
+    double x3, double y3,
+  ) {
+    final dx3 = x0 - x1 + x2 - x3;
+    final dy3 = y0 - y1 + y2 - y3;
+
+    if (dx3 == 0.0 && dy3 == 0.0) {
+      return [
+        [x1 - x0, x2 - x1, x0],
+        [y1 - y0, y2 - y1, y0],
+        [0.0, 0.0, 1.0],
+      ];
+    } else {
+      final dx1 = x1 - x2;
+      final dx2 = x3 - x2;
+      final dy1 = y1 - y2;
+      final dy2 = y3 - y2;
+      final den = dx1 * dy2 - dx2 * dy1;
+      final p13 = (dx3 * dy2 - dx2 * dy3) / den;
+      final p23 = (dx1 * dy3 - dx3 * dy1) / den;
+      return [
+        [x1 - x0 + p13 * x1, x3 - x0 + p23 * x3, x0],
+        [y1 - y0 + p13 * y1, y3 - y0 + p23 * y3, y0],
+        [p13, p23, 1.0],
+      ];
+    }
+  }
+
+  static Bitmap transform({
+    required Bitmap bm,
+    required int size,
+    required List<Pattern> from,
+    required List<({double x, double y})> to,
+  }) {
+    final p = squareToQuadrilateral(
+      to[0].x, to[0].y,
+      to[1].x, to[1].y,
+      to[2].x, to[2].y,
+      to[3].x, to[3].y,
+    );
+
+    // Inverse (adjugate)
+    final qToS = [
+      [
+        p[1][1] * p[2][2] - p[2][1] * p[1][2],
+        p[2][1] * p[0][2] - p[0][1] * p[2][2],
+        p[0][1] * p[1][2] - p[1][1] * p[0][2],
+      ],
+      [
+        p[2][0] * p[1][2] - p[1][0] * p[2][2],
+        p[0][0] * p[2][2] - p[2][0] * p[0][2],
+        p[1][0] * p[0][2] - p[0][0] * p[1][2],
+      ],
+      [
+        p[1][0] * p[2][1] - p[2][0] * p[1][1],
+        p[2][0] * p[0][1] - p[0][0] * p[2][1],
+        p[0][0] * p[1][1] - p[1][0] * p[0][1],
+      ],
+    ];
+
+    final sToQ = squareToQuadrilateral(
+      from[0].x, from[0].y,
+      from[1].x, from[1].y,
+      from[2].x, from[2].y,
+      from[3].x, from[3].y,
+    );
+
+    final transform = List.generate(3, (i) {
+      return List.generate(3, (qx) {
+        var acc = 0.0;
+        for (var j = 0; j < 3; j++) {
+          acc += sToQ[i][j] * qToS[j][qx];
+        }
+        return acc;
+      });
+    });
+
+    final res = Bitmap(width: size, height: size);
+    for (var y = 0; y < size; y++) {
+      for (var x = 0; x < size; x++) {
+        final xf = x + 0.5;
+        final yf = y + 0.5;
+        final den = transform[2][0] * xf + transform[2][1] * yf + transform[2][2];
+        final px = (transform[0][0] * xf + transform[0][1] * yf + transform[0][2]) / den;
+        final py = (transform[1][0] * xf + transform[1][1] * yf + transform[1][2]) / den;
+
+        final ix = Binarizer._cap(px.toInt(), min: 0, max: bm.width - 1);
+        final iy = Binarizer._cap(py.toInt(), min: 0, max: bm.height - 1);
+
+        if (bm.get(x: ix, y: iy)) {
+          res.set(x: x, y: y, v: true);
+        } else {
+          res.set(x: x, y: y, v: false);
+        }
+      }
+    }
+    return res;
+  }
+
+  static ({Bitmap bits, List<Pattern> points}) detect(Bitmap bm) {
+    Pattern tl, tr, bl;
+    try {
+      final points = findFinder(bm);
+      tl = points.$1;
+      tr = points.$2;
+      bl = points.$3;
+    } catch (e) {
+      // Retrying with negated bitmap for reflectance reversal
+      final neg = Bitmap(width: bm.width, height: bm.height);
+      for (var y = 0; y < bm.height; y++) {
+        for (var x = 0; x < bm.width; x++) {
+          neg.set(x: x, y: y, v: !bm.get(x: x, y: y));
+        }
+      }
+      final points = findFinder(neg);
+      tl = points.$1;
+      tr = points.$2;
+      bl = points.$3;
+      bm = neg; // Use negated bitmap from here on
+    }
+
+    final moduleSize = (moduleSizeAvg(bm: bm, p1: tl, p2: tr) + moduleSizeAvg(bm: bm, p1: tl, p2: bl)) / 2.0;
+    if (moduleSize < 1.0) throw Exception('invalid moduleSize = $moduleSize');
+
+    final tltr = (_distance(tl.x, tl.y, tr.x, tr.y) / moduleSize + 0.5).toInt();
+    final tlbl = (_distance(tl.x, tl.y, bl.x, bl.y) / moduleSize + 0.5).toInt();
+    var size = ((tltr + tlbl) ~/ 2) + 7;
+
+    final rem = size % 4;
+    if (rem == 0) {
+      size++;
+    } else if (rem == 2) {
+      size--;
+    } else if (rem == 3) {
+      size -= 2;
+    }
+
+    final version = (size - 17) ~/ 4;
+    QrInfo.validateVersion(version);
+
+    Pattern? alignmentPattern;
+    if (QrInfo.alignmentPatterns(version: version).isNotEmpty) {
+      final brEstX = tr.x - tl.x + bl.x;
+      final brEstY = tr.y - tl.y + bl.y;
+      final c = 1.0 - 3.0 / (QrInfo.size(version: version) - 7);
+
+      final est = Pattern(
+        x: tl.x + c * (brEstX - tl.x),
+        y: tl.y + c * (brEstY - tl.y),
+        moduleSize: moduleSize,
+      );
+
+      for (var i in [4, 8, 16]) {
+        try {
+          alignmentPattern = findAlignment(bm: bm, est: est, allowanceFactor: i.toDouble());
+          break;
+        } catch (e) {}
+      }
+    }
+
+    final toTL = (x: 3.5, y: 3.5);
+    final toTR = (x: size - 3.5, y: 3.5);
+    final toBL = (x: 3.5, y: size - 3.5);
+
+    Pattern br;
+    ({double x, double y}) toBR;
+    if (alignmentPattern != null) {
+      br = alignmentPattern;
+      toBR = (x: size - 6.5, y: size - 6.5);
+    } else {
+      br = Pattern(
+        x: tr.x - tl.x + bl.x,
+        y: tr.y - tl.y + bl.y,
+        moduleSize: moduleSize,
+      );
+      toBR = (x: size - 3.5, y: size - 3.5);
+    }
+
+    final from = [tl, tr, br, bl];
+    final to = [toTL, toTR, toBR, toBL];
+    final bits = transform(bm: bm, size: size, from: from, to: to);
+
+    return (bits: bits, points: from);
+  }
+}
+
+/// Decodes QR code from an image.
+class QrDecoder {
+  static String decode(QrImage image) {
+    final bmp = Binarizer.toBitmap(image);
+    final detected = Detector.detect(bmp);
+    // For now, we only implemented detection. 
+    // Data extraction and Reed-Solomon are in Phase 4.
+    // But we need to return something or throw to indicate where we are.
+    throw UnimplementedError('Decoding logic (Phase 4) not yet implemented. Detection succeeded.');
   }
 }
 
