@@ -103,14 +103,13 @@ void zigzag({
   
   for (var xOffset = size - 1; xOffset > 0; xOffset -= 2) {
     if (xOffset == 6) xOffset = 5;
-    while (y >= 0 && y < size) {
+    for (; ; y += dir) {
       for (var j = 0; j < 2; j++) {
         final x = xOffset - j;
         if (tpl.isDefined(x: x, y: y)) continue;
         fn(x, y, pattern(x, y));
       }
       if (y + dir < 0 || y + dir >= size) break;
-      y += dir;
     }
     dir = -dir;
   }

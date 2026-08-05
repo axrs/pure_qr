@@ -13,6 +13,8 @@ import 'src/encoder.dart';
 import 'src/painter.dart';
 import 'src/bitmap.dart';
 
+export 'src/decoder.dart' show QrDecoder, QrImage, ImageFormat;
+
 /// QR Code generation options.
 class QrOpts {
   final ErrorCorrection ecc;

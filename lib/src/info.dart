@@ -190,4 +190,18 @@ class QrInfo {
     }
     return type;
   }
+
+  static int popcnt(int n) {
+    var c = 0;
+    var v = n & 0xFFFFFFFF;
+    for (; v != 0; v &= v - 1) c++;
+    return c;
+  }
+
+  static EncodingType? modeFromBits(String bits) {
+    for (final entry in modeBits.entries) {
+      if (entry.value == bits) return entry.key;
+    }
+    return null;
+  }
 }

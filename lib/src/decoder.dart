@@ -1,7 +1,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:convert';
 import 'bitmap.dart';
 import 'info.dart';
+import 'painter.dart';
+import 'gf.dart';
 
 /// Supported image formats for decoding.
 enum ImageFormat {
@@ -1149,6 +1152,120 @@ class Detector {
 
     return (bits: bits, points: from);
   }
+
+  static ({int version, int mask, ErrorCorrection ecc}) parseInfo(Bitmap bm) {
+    final size = bm.height;
+    final infoBits = _readInfoBits(bm);
+
+    ErrorCorrection? ecc;
+    int? mask;
+    var bestFormatScore = 256;
+    ErrorCorrection? bestEcc;
+    int? bestMask;
+
+    for (final e in ErrorCorrection.values) {
+      for (var m = 0; m < 8; m++) {
+        final bits = QrInfo.formatBits(ecc: e, maskIdx: m);
+        if (bits == infoBits.format1 || bits == infoBits.format2) {
+          ecc = e;
+          mask = m;
+          break;
+        }
+        final score1 = QrInfo.popcnt(infoBits.format1 ^ bits);
+        if (score1 < bestFormatScore) {
+          bestFormatScore = score1;
+          bestEcc = e;
+          bestMask = m;
+        }
+        if (infoBits.format1 != infoBits.format2) {
+          final score2 = QrInfo.popcnt(infoBits.format2 ^ bits);
+          if (score2 < bestFormatScore) {
+            bestFormatScore = score2;
+            bestEcc = e;
+            bestMask = m;
+          }
+        }
+      }
+      if (ecc != null) break;
+    }
+
+    if (ecc == null && bestFormatScore <= 3) {
+      ecc = bestEcc;
+      mask = bestMask;
+    }
+    if (ecc == null || mask == null) throw Exception('invalid format pattern');
+
+    int? version = ((size - 17) ~/ 4);
+    if (version < 7) {
+      QrInfo.validateVersion(version);
+    } else {
+      version = null;
+      var bestVerScore = 256;
+      int? bestVer;
+
+      for (var v = 7; v <= 40; v++) {
+        final bits = QrInfo.versionBits(version: v);
+        if (bits == infoBits.version1 || bits == infoBits.version2) {
+          version = v;
+          break;
+        }
+        final score1 = QrInfo.popcnt(infoBits.version1 ^ bits);
+        if (score1 < bestVerScore) {
+          bestVerScore = score1;
+          bestVer = v;
+        }
+        if (infoBits.version1 != infoBits.version2) {
+          final score2 = QrInfo.popcnt(infoBits.version2 ^ bits);
+          if (score2 < bestVerScore) {
+            bestVerScore = score2;
+            bestVer = v;
+          }
+        }
+      }
+
+      if (version == null && bestVerScore <= 3) {
+        version = bestVer;
+      }
+      if (version == null) throw Exception('invalid version pattern');
+      if (QrInfo.size(version: version) != size) throw Exception('invalid version size');
+    }
+
+    return (version: version, mask: mask, ecc: ecc);
+  }
+
+  static ({int version1, int version2, int format1, int format2}) _readInfoBits(Bitmap bm) {
+    final size = bm.height;
+    int readBit(int x, int y, int out) {
+      return (out << 1) | (bm.get(x: x, y: y) ? 1 : 0);
+    }
+
+    var version1 = 0;
+    for (var y = 5; y >= 0; y--) {
+      for (var x = size - 9; x >= size - 11; x--) {
+        version1 = readBit(x, y, version1);
+      }
+    }
+
+    var version2 = 0;
+    for (var x = 5; x >= 0; x--) {
+      for (var y = size - 9; y >= size - 11; y--) {
+        version2 = readBit(x, y, version2);
+      }
+    }
+
+    var format1 = 0;
+    for (var x = 0; x < 6; x++) format1 = readBit(x, 8, format1);
+    format1 = readBit(7, 8, format1);
+    format1 = readBit(8, 8, format1);
+    format1 = readBit(8, 7, format1);
+    for (var y = 5; y >= 0; y--) format1 = readBit(8, y, format1);
+
+    var format2 = 0;
+    for (var y = size - 1; y >= size - 7; y--) format2 = readBit(8, y, format2);
+    for (var x = size - 8; x < size; x++) format2 = readBit(x, 8, format2);
+
+    return (version1: version1, version2: version2, format1: format1, format2: format2);
+  }
 }
 
 /// Decodes QR code from an image.
@@ -1156,10 +1273,205 @@ class QrDecoder {
   static String decode(QrImage image) {
     final bmp = Binarizer.toBitmap(image);
     final detected = Detector.detect(bmp);
-    // For now, we only implemented detection. 
-    // Data extraction and Reed-Solomon are in Phase 4.
-    // But we need to return something or throw to indicate where we are.
-    throw UnimplementedError('Decoding logic (Phase 4) not yet implemented. Detection succeeded.');
+    return decodeBitmap(detected.bits);
+  }
+
+  static String decodeBitmap(Bitmap bm) {
+    // print('[DEBUG_LOG] decodeBitmap size=${bm.width}x${bm.height}');
+    final size = bm.height;
+    if (size < 21 || (size & 0x03) != 1 || size != bm.width) {
+      throw Exception('decode: invalid size=$size');
+    }
+
+    final info = Detector.parseInfo(bm);
+    final version = info.version;
+    final ecc = info.ecc;
+    final mask = info.mask;
+
+    // Use a clean template for bit extraction
+    final tpl = drawTemplate(version: version, ecc: ecc, maskIdx: mask, test: true);
+    final cap = QrInfo.capacity(version: version, ecc: ecc);
+    final bytes = Uint8List(cap.total);
+
+    var pos = 0;
+    var buf = 0;
+    var bitPos = 0;
+
+    final pattern = patterns[mask];
+
+    zigzag(
+      tpl: tpl,
+      maskIdx: mask,
+      fn: (x, y, m) {
+        final val = bm.get(x: x, y: y) ^ pattern(x, y);
+        buf = (buf << 1) | (val ? 1 : 0);
+        bitPos++;
+        if (bitPos == 8) {
+          if (pos < bytes.length) {
+            bytes[pos++] = buf;
+            // print('[DEBUG_LOG] Extracted byte $buf at pos ${pos-1} from bits ending at ($x, $y)');
+          }
+          bitPos = 0;
+          buf = 0;
+        }
+      },
+    );
+
+    if (pos != cap.total) throw Exception('decode: pos=$pos, total=${cap.total}');
+
+    final rs = Rs(eccWords: cap.words);
+    final correctedData = Uint8List(cap.capacity ~/ 8);
+    var cPos = 0;
+
+    // Blocks info
+    final numBlocks = cap.numBlocks;
+    final shortBlocks = cap.shortBlocks;
+    final blockLen = cap.blockLen;
+    final eccWords = cap.words;
+
+    final dataBlocks = List.generate(numBlocks, (j) => Uint8List(j < shortBlocks ? blockLen + eccWords : blockLen + 1 + eccWords));
+
+    // Deinterleave full blocks
+    var readPos = 0;
+    // 1. Data bytes
+    for (var i = 0; i < blockLen; i++) {
+      for (var j = 0; j < numBlocks; j++) {
+        dataBlocks[j][i] = bytes[readPos++];
+      }
+    }
+    // 2. Extra data byte for long blocks
+    for (var j = shortBlocks; j < numBlocks; j++) {
+      dataBlocks[j][blockLen] = bytes[readPos++];
+    }
+    // 3. ECC bytes
+    for (var i = 0; i < eccWords; i++) {
+      for (var j = 0; j < numBlocks; j++) {
+        final bLen = j < shortBlocks ? blockLen : blockLen + 1;
+        dataBlocks[j][bLen + i] = bytes[readPos++];
+      }
+    }
+
+    // DEBUG LOG
+    // print('[DEBUG_LOG] Read all bytes, readPos=$readPos total=${cap.total}');
+    // Check syndrome of one block
+    // final poly = Gf.polynomial(List<int>.from(dataBlocks[0]));
+    // for (var i = 0; i < eccWords; i++) {
+    //   final evl = Gf.evalPoly(poly, Gf.exp(x: i));
+    //   if (evl != 0) print('[DEBUG_LOG] Block 0 has error at syndrome $i (exp $i): $evl');
+    // }
+
+    // RS Decode each block
+    for (var j = 0; j < numBlocks; j++) {
+      final bLen = j < shortBlocks ? blockLen : blockLen + 1;
+      
+      // The Rs.decode implementation in gf.dart expects the block to be in the order:
+      // data bytes, then ecc bytes.
+      // But it looks like my dataBlocks[j] already has [data, ecc] because:
+      // 1. Data bytes are filled into dataBlocks[j][0...bLen-1]
+      // 2. ECC bytes are filled into dataBlocks[j][bLen...bLen+eccWords-1]
+      
+      final corrected = rs.decode(dataBlocks[j]);
+      for (var i = 0; i < bLen; i++) {
+        correctedData[cPos++] = corrected[i];
+      }
+    }
+
+    return _decodePayload(version: version, data: correctedData);
+  }
+
+  static int _getTSBlockOffset(int version, ErrorCorrection ecc, int blockIdx) {
+    final cap = QrInfo.capacity(version: version, ecc: ecc);
+    final shortBlocks = cap.shortBlocks;
+    final blockLen = cap.blockLen;
+    final eccWords = cap.words;
+
+    var offset = 0;
+    for (var i = 0; i < blockIdx; i++) {
+      final len = (i < shortBlocks ? blockLen : blockLen + 1);
+      offset += len + eccWords;
+    }
+    return offset;
+  }
+
+  static String _decodePayload({required int version, required Uint8List data}) {
+    var bits = data.map((b) => QrInfo.bin(b, 8)).join('');
+    String readBits(int n) {
+      if (n > bits.length) throw Exception('Not enough bits');
+      final val = bits.substring(0, n);
+      bits = bits.substring(n);
+      return val;
+    }
+
+    int toNum(String b) => int.parse(b, radix: 2);
+
+    var res = '';
+    // ignore: unused_local_variable
+    var eci = 26; // Default to UTF-8
+
+    while (bits.length >= 4) {
+      final modeBits = readBits(4);
+      final mode = QrInfo.modeFromBits(modeBits);
+      if (mode == null) break; // Terminator or unknown
+
+      if (mode == EncodingType.eci) {
+        final first = toNum(readBits(8));
+        if ((first & 0x80) == 0) {
+          eci = first;
+        } else if ((first & 0xC0) == 0x80) {
+          eci = ((first & 0x3F) << 8) | toNum(readBits(8));
+        } else {
+          eci = ((first & 0x1F) << 16) | toNum(readBits(16));
+        }
+        continue;
+      }
+
+      final countBits = QrInfo.lengthBits(version: version, type: mode);
+      if (bits.length < countBits) break;
+      var count = toNum(readBits(countBits));
+
+      if (mode == EncodingType.numeric) {
+        while (count >= 3) {
+          final v = toNum(readBits(10));
+          res += v.toString().padLeft(3, '0');
+          count -= 3;
+        }
+        if (count == 2) {
+          final v = toNum(readBits(7));
+          res += v.toString().padLeft(2, '0');
+        } else if (count == 1) {
+          final v = toNum(readBits(4));
+          res += v.toString();
+        }
+      } else if (mode == EncodingType.alphanumeric) {
+        while (count >= 2) {
+          final v = toNum(readBits(11));
+          final c1 = v ~/ 45;
+          final c2 = v % 45;
+          res += QrInfo.alphanumericAlphabet[c1];
+          res += QrInfo.alphanumericAlphabet[c2];
+          count -= 2;
+        }
+        if (count == 1) {
+          final v = toNum(readBits(6));
+          res += QrInfo.alphanumericAlphabet[v];
+        }
+      } else if (mode == EncodingType.byte) {
+        final byteList = <int>[];
+        for (var i = 0; i < count; i++) {
+          byteList.add(toNum(readBits(8)));
+        }
+        final bytesFromBits = Uint8List.fromList(byteList);
+        // Use utf8 decoder for byte mode if possible
+        try {
+          res += utf8.decode(bytesFromBits);
+        } catch (e) {
+          res += String.fromCharCodes(bytesFromBits);
+        }
+      } else if (mode == EncodingType.kanji) {
+        throw Exception('Kanji mode not supported');
+      }
+    }
+    return res;
   }
 }
 

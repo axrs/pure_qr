@@ -1,7 +1,9 @@
 import 'dart:typed_data';
 import 'package:test/test.dart';
+import 'package:dart_pmqr/dart_pmqr.dart';
 import 'package:dart_pmqr/src/bitmap.dart';
 import 'package:dart_pmqr/src/decoder.dart';
+import 'package:dart_pmqr/src/info.dart';
 
 void main() {
   group('Binarizer', () {
@@ -219,6 +221,58 @@ void main() {
       final img = QrImage(width: 100, height: 100, data: data, format: ImageFormat.rgb);
       // It should throw because findFinder won't find anything
       expect(() => QrDecoder.decode(img), throwsA(isA<Exception>()));
+    });
+
+    test('decode simple alphanumeric QR', () {
+      // 1. Generate a QR code using our own encoder
+      final text = 'HELLO WORLD 123';
+      final bm = encodeQR(text: text, opts: QrOpts(mask: 0, border: 0));
+
+      // 2. Decode it back
+      final decoded = QrDecoder.decodeBitmap(bm);
+      expect(decoded, equals(text));
+    });
+
+    test('decode numeric QR', () {
+      final text = '0123456789';
+      final bm = encodeQR(text: text, opts: QrOpts(border: 0));
+      final decoded = QrDecoder.decodeBitmap(bm);
+      expect(decoded, equals(text));
+    });
+
+    test('decode byte QR', () {
+      final text = r'hello! @#$%';
+      final bm = encodeQR(text: text, opts: QrOpts(border: 0));
+      final decoded = QrDecoder.decodeBitmap(bm);
+      expect(decoded, equals(text));
+    });
+    test('decode alphanumeric QR with border', () {
+      final text = 'HELLO BORDER';
+      // Default border is 2
+      final bm = encodeQR(text: text);
+      
+      // decodeBitmap should fail if size is not a valid QR size
+      // (because encodeQR adds a border)
+      expect(() => QrDecoder.decodeBitmap(bm), throwsException);
+    });
+
+    test('decode end-to-end with QrDecoder.decode', () {
+      final text = 'END TO END TEST';
+      final bm = encodeQR(text: text, opts: QrOpts(border: 2, scale: 8));
+      
+      // Create a QrImage from the bitmap
+      final data = Uint8List(bm.width * bm.height * 3);
+      for (var y = 0; y < bm.height; y++) {
+        for (var x = 0; x < bm.width; x++) {
+          final idx = (y * bm.width + x) * 3;
+          final color = bm.get(x: x, y: y) ? 0 : 255;
+          data[idx] = data[idx + 1] = data[idx + 2] = color;
+        }
+      }
+      
+      final img = QrImage(width: bm.width, height: bm.height, data: data, format: ImageFormat.rgb);
+      final decoded = QrDecoder.decode(img);
+      expect(decoded, equals(text));
     });
   });
 }
