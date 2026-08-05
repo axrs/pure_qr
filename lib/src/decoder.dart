@@ -268,9 +268,7 @@ class Binarizer {
     final hiRangeFrac = hiRangeCnt / blockLen;
     final veryLowFrac = veryLowCnt / blockLen;
     final spotBias =
-        veryLowFrac > 0.55 && veryLowFrac < 0.66 && hiRangeFrac < 0.02 && spreadMean > 10 && spreadMean < 20
-            ? -1
-            : 0;
+        veryLowFrac > 0.55 && veryLowFrac < 0.66 && hiRangeFrac < 0.02 && spreadMean > 10 && spreadMean < 20 ? -1 : 0;
     final useVarField = veryLowFrac < 0.62 || spreadMean > 30;
     final iWidth = bWidth + 1;
     final iHeight = bHeight + 1;
@@ -821,7 +819,8 @@ class Detector {
             runs: runs,
             pattern: alignmentPatternSize,
             moduleSize: moduleSize,
-          )) return false;
+          ))
+            return false;
 
           final total = runs[0] + runs[1] + runs[2];
           final xx = toCenter(runs: runs, end: x, centerIdx: 1);
@@ -846,7 +845,8 @@ class Detector {
             runs: vRuns,
             pattern: alignmentPatternSize,
             moduleSize: moduleSize,
-          )) return false;
+          ))
+            return false;
 
           final yy = toCenter(runs: vRuns, end: vj + y, centerIdx: 1);
           addPattern(
@@ -978,10 +978,14 @@ class Detector {
   }
 
   static List<List<double>> squareToQuadrilateral(
-    double x0, double y0,
-    double x1, double y1,
-    double x2, double y2,
-    double x3, double y3,
+    double x0,
+    double y0,
+    double x1,
+    double y1,
+    double x2,
+    double y2,
+    double x3,
+    double y3,
   ) {
     final dx3 = x0 - x1 + x2 - x3;
     final dy3 = y0 - y1 + y2 - y3;
@@ -1015,10 +1019,14 @@ class Detector {
     required List<({double x, double y})> to,
   }) {
     final p = squareToQuadrilateral(
-      to[0].x, to[0].y,
-      to[1].x, to[1].y,
-      to[2].x, to[2].y,
-      to[3].x, to[3].y,
+      to[0].x,
+      to[0].y,
+      to[1].x,
+      to[1].y,
+      to[2].x,
+      to[2].y,
+      to[3].x,
+      to[3].y,
     );
 
     // Inverse (adjugate)
@@ -1041,10 +1049,14 @@ class Detector {
     ];
 
     final sToQ = squareToQuadrilateral(
-      from[0].x, from[0].y,
-      from[1].x, from[1].y,
-      from[2].x, from[2].y,
-      from[3].x, from[3].y,
+      from[0].x,
+      from[0].y,
+      from[1].x,
+      from[1].y,
+      from[2].x,
+      from[2].y,
+      from[3].x,
+      from[3].y,
     );
 
     final transform = List.generate(3, (i) {
@@ -1091,7 +1103,11 @@ class Detector {
       final neg = Bitmap(width: bm.width, height: bm.height);
       for (var y = 0; y < bm.height; y++) {
         for (var x = 0; x < bm.width; x++) {
-          neg.set(x: x, y: y, v: !bm.get(x: x, y: y));
+          neg.set(
+            x: x,
+            y: y,
+            v: !bm.get(x: x, y: y),
+          );
         }
       }
       final points = findFinder(neg);
@@ -1341,7 +1357,10 @@ class QrDecoder {
     final blockLen = cap.blockLen;
     final eccWords = cap.words;
 
-    final dataBlocks = List.generate(numBlocks, (j) => Uint8List(j < shortBlocks ? blockLen + eccWords : blockLen + 1 + eccWords));
+    final dataBlocks = List.generate(
+      numBlocks,
+      (j) => Uint8List(j < shortBlocks ? blockLen + eccWords : blockLen + 1 + eccWords),
+    );
 
     // Deinterleave full blocks
     var readPos = 0;
@@ -1375,13 +1394,13 @@ class QrDecoder {
     // RS Decode each block
     for (var j = 0; j < numBlocks; j++) {
       final bLen = j < shortBlocks ? blockLen : blockLen + 1;
-      
+
       // The Rs.decode implementation in gf.dart expects the block to be in the order:
       // data bytes, then ecc bytes.
       // But it looks like my dataBlocks[j] already has [data, ecc] because:
       // 1. Data bytes are filled into dataBlocks[j][0...bLen-1]
       // 2. ECC bytes are filled into dataBlocks[j][bLen...bLen+eccWords-1]
-      
+
       final corrected = rs.decode(dataBlocks[j]);
       for (var i = 0; i < bLen; i++) {
         correctedData[cPos++] = corrected[i];

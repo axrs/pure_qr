@@ -39,10 +39,10 @@ class Interleaver {
   Uint8List encode(Uint8List bytes) {
     final cap = QrInfo.capacity(version: version, ecc: ecc);
     final rs = Rs(eccWords: cap.words);
-    
+
     final blocks = <Uint8List>[];
     final eccBlocks = <Uint8List>[];
-    
+
     var offset = 0;
     for (var i = 0; i < cap.numBlocks; i++) {
       final isShort = i < cap.shortBlocks;
@@ -52,10 +52,10 @@ class Interleaver {
       eccBlocks.add(rs.encode(block));
       offset += len;
     }
-    
+
     final resBlocks = interleaveBytes(blocks);
     final resECC = interleaveBytes(eccBlocks);
-    
+
     final res = Uint8List(resBlocks.length + resECC.length);
     res.setAll(0, resBlocks);
     res.setAll(resBlocks.length, resECC);
@@ -108,7 +108,7 @@ Uint8List encodeBytes({
   final cap = QrInfo.capacity(version: version, ecc: ecc);
   final lenBits = QrInfo.bin(dataLen, QrInfo.lengthBits(version: version, type: type));
   final modeBits = QrInfo.modeBits[type]!;
-  
+
   var bits = modeBits + lenBits + encoded.toString();
   if (bits.length > cap.capacity) {
     throw Exception('Capacity overflow: bits=${bits.length} capacity=${cap.capacity}');
@@ -136,7 +136,7 @@ Uint8List encodeBytes({
   for (var i = 0; i < bits.length; i += 8) {
     byteList.add(int.parse(bits.substring(i, i + 8), radix: 2));
   }
-  
+
   final bytes = Uint8List.fromList(byteList);
   return Interleaver(version: version, ecc: ecc).encode(bytes);
 }

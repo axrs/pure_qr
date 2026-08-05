@@ -103,7 +103,10 @@ class Gf {
     final res = List<int>.filled(a.length + b.length - 1, 0);
     for (var i = 0; i < a.length; i++) {
       for (var j = 0; j < b.length; j++) {
-        res[i + j] = add(x: res[i + j], y: mul(x: a[i], y: b[j]));
+        res[i + j] = add(
+          x: res[i + j],
+          y: mul(x: a[i], y: b[j]),
+        );
       }
     }
     return res;
@@ -155,7 +158,10 @@ class Gf {
       if (elm == 0) continue;
       for (var j = 1; j < divisor.length; j++) {
         if (divisor[j] != 0) {
-          out[i + j] = add(x: out[i + j], y: mul(x: divisor[j], y: elm));
+          out[i + j] = add(
+            x: out[i + j],
+            y: mul(x: divisor[j], y: elm),
+          );
         }
       }
     }
@@ -166,7 +172,10 @@ class Gf {
     if (a == 0) return coefficient(poly, 0);
     var res = poly[0];
     for (var i = 1; i < poly.length; i++) {
-      res = add(x: mul(x: a, y: res), y: poly[i]);
+      res = add(
+        x: mul(x: a, y: res),
+        y: poly[i],
+      );
     }
     return res;
   }
@@ -262,11 +271,20 @@ class Rs {
       var denominator = 1;
       for (var j = 0; j < locations.length; j++) {
         if (i == j) continue;
-        denominator = Gf.mul(x: denominator, y: Gf.add(x: 1, y: Gf.mul(x: locations[j], y: xiInverse)));
+        denominator = Gf.mul(
+          x: denominator,
+          y: Gf.add(
+            x: 1,
+            y: Gf.mul(x: locations[j], y: xiInverse),
+          ),
+        );
       }
       res[pos] = Gf.add(
         x: res[pos],
-        y: Gf.mul(x: Gf.evalPoly(errorEvaluator, xiInverse), y: Gf.inv(x: denominator)),
+        y: Gf.mul(
+          x: Gf.evalPoly(errorEvaluator, xiInverse),
+          y: Gf.inv(x: denominator),
+        ),
       );
     }
     return res;

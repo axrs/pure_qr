@@ -41,10 +41,10 @@ Bitmap encodeQR({
 }) {
   final options = opts ?? QrOpts();
   final encoding = options.encoding ?? QrInfo.detectType(text);
-  
+
   var version = options.version;
   Uint8List? data;
-  
+
   if (version != null) {
     data = encodeBytes(version: version, ecc: options.ecc, data: text, type: encoding);
   } else {
@@ -58,20 +58,20 @@ Bitmap encodeQR({
       }
     }
   }
-  
+
   if (version == null || data == null) {
     throw Exception('Failed to encode QR code');
   }
-  
+
   var res = drawQRBest(version: version, ecc: options.ecc, data: data, maskIdx: options.mask);
-  
+
   if (options.border > 0) {
     res = res.border(size: options.border, v: false);
   }
-  
+
   if (options.scale != null && options.scale! > 1) {
     res = res.scale(factor: options.scale!);
   }
-  
+
   return res;
 }

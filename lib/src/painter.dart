@@ -24,27 +24,27 @@ Bitmap drawTemplate({
 }) {
   final size = QrInfo.size(version: version);
   var b = Bitmap(width: size + 2, height: size + 2);
-  
+
   // Finder patterns
   final finder = Bitmap(width: 3, height: 3)
       .rect(c: (x: 0, y: 0), size: (width: 3, height: 3), fn: true)
       .border(size: 1, v: false)
       .border(size: 1, v: true)
       .border(size: 1, v: false);
-      
+
   b = b
       .embed(c: (x: 0, y: 0), src: finder) // top left
       .embed(c: (x: b.width - finder.width, y: 0), src: finder) // top right
       .embed(c: (x: 0, y: b.height - finder.height), src: finder); // bottom left
-      
+
   b = b.rectSlice(offset: 1, size: size);
-  
+
   // Alignment patterns
-  final align = Bitmap(width: 1, height: 1)
-      .rect(c: (x: 0, y: 0), size: (width: 1, height: 1), fn: true)
-      .border(size: 1, v: false)
-      .border(size: 1, v: true);
-      
+  final align = Bitmap(
+    width: 1,
+    height: 1,
+  ).rect(c: (x: 0, y: 0), size: (width: 1, height: 1), fn: true).border(size: 1, v: false).border(size: 1, v: true);
+
   final alignPos = QrInfo.alignmentPatterns(version: version);
   for (final y in alignPos) {
     for (final x in alignPos) {
@@ -52,30 +52,38 @@ Bitmap drawTemplate({
       b.embed(c: (x: x - 2, y: y - 2), src: align);
     }
   }
-  
+
   // Timing patterns
   b = b
-      .hLine(c: (x: 0, y: 6), len: -1, fn: (Point p, DrawValue curr) => b.isDefined(x: p.x, y: 6) ? null : p.x % 2 == 0)
-      .vLine(c: (x: 6, y: 0), len: -1, fn: (Point p, DrawValue curr) => b.isDefined(x: 6, y: p.y) ? null : p.y % 2 == 0);
-      
+      .hLine(
+        c: (x: 0, y: 6),
+        len: -1,
+        fn: (Point p, DrawValue curr) => b.isDefined(x: p.x, y: 6) ? null : p.x % 2 == 0,
+      )
+      .vLine(
+        c: (x: 6, y: 0),
+        len: -1,
+        fn: (Point p, DrawValue curr) => b.isDefined(x: 6, y: p.y) ? null : p.y % 2 == 0,
+      );
+
   // Format information
   {
     final bits = QrInfo.formatBits(ecc: ecc, maskIdx: maskIdx);
     bool getBit(int i) => !test && ((bits >> i) & 1) == 1;
-    
+
     // vertical
     for (var i = 0; i < 6; i++) b.set(x: 8, y: i, v: getBit(i));
     for (var i = 6; i < 8; i++) b.set(x: 8, y: i + 1, v: getBit(i));
     for (var i = 8; i < 15; i++) b.set(x: 8, y: size - 15 + i, v: getBit(i));
-    
+
     // horizontal
     for (var i = 0; i < 8; i++) b.set(x: size - i - 1, y: 8, v: getBit(i));
     for (var i = 8; i < 9; i++) b.set(x: 15 - i, y: 8, v: getBit(i));
     for (var i = 9; i < 15; i++) b.set(x: 15 - i - 1, y: 8, v: getBit(i));
-    
+
     b.set(x: 8, y: size - 8, v: !test);
   }
-  
+
   // Version information
   if (version >= 7) {
     final bits = QrInfo.versionBits(version: version);
@@ -87,7 +95,7 @@ Bitmap drawTemplate({
       b.set(x: x, y: y, v: bit);
     }
   }
-  
+
   return b;
 }
 
@@ -100,7 +108,7 @@ void zigzag({
   final pattern = patterns[maskIdx];
   var dir = -1;
   var y = size - 1;
-  
+
   for (var xOffset = size - 1; xOffset > 0; xOffset -= 2) {
     if (xOffset == 6) xOffset = 5;
     for (; ; y += dir) {
@@ -125,7 +133,7 @@ Bitmap drawQR({
   final b = drawTemplate(version: version, ecc: ecc, maskIdx: maskIdx, test: test);
   var i = 0;
   final need = 8 * data.length;
-  
+
   zigzag(
     tpl: b,
     maskIdx: maskIdx,
@@ -138,7 +146,7 @@ Bitmap drawQR({
       b.set(x: x, y: y, v: value != mask);
     },
   );
-  
+
   if (i != need) throw Exception('QR: bytes left after draw');
   return b;
 }
@@ -147,7 +155,7 @@ int calculatePenalty(Bitmap b) {
   final width = b.width;
   final height = b.height;
   final transposed = b.transpose();
-  
+
   var adjacent = 0;
   for (var y = 0; y < height; y++) {
     b.getRuns(y, (len) {
@@ -159,22 +167,22 @@ int calculatePenalty(Bitmap b) {
       if (len >= 5) adjacent += 3 + (len - 5);
     });
   }
-  
+
   var box = 0;
   for (var y = 0; y < height - 1; y++) {
     box += 3 * b.countBoxes2x2(y);
   }
-  
+
   final finderPattern = [true, false, true, true, true, false, true];
   final lightPattern = [false, false, false, false];
-  
+
   final p1List = [...finderPattern, ...lightPattern];
   final p2List = [...lightPattern, ...finderPattern];
-  
+
   final p1 = int.parse(p1List.map((e) => e ? '1' : '0').join(''), radix: 2);
   final p2 = int.parse(p2List.map((e) => e ? '1' : '0').join(''), radix: 2);
   final pLen = p1List.length;
-  
+
   var finder = 0;
   for (var y = 0; y < height; y++) {
     finder += 40 * b.countPatternInRow(y, pLen, p1, p2);
@@ -182,14 +190,14 @@ int calculatePenalty(Bitmap b) {
   for (var y = 0; y < width; y++) {
     finder += 40 * transposed.countPatternInRow(y, pLen, p1, p2);
   }
-  
+
   var darkPixels = 0;
   for (var y = 0; y < height; y++) {
     for (var x = 0; x < width; x++) {
       if (b.get(x: x, y: y)) darkPixels++;
     }
   }
-  
+
   final total = width * height;
   final darkSteps = (((darkPixels * 100 - total * 50).abs() - total * 5).toDouble() / (total * 5)).ceil();
   final darkPenalty = 10 * math.max(0, darkSteps);

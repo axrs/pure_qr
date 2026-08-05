@@ -10,9 +10,9 @@ QrImage readJPEG(String path) {
 
   // Convert to RGBA bytes as expected by our decoder if we were following the JS version.
   // lib/src/decoder.dart seems to support multiple formats.
-  
+
   final rgbaBytes = image.getBytes(order: img.ChannelOrder.rgba);
-  
+
   return QrImage(
     width: image.width,
     height: image.height,

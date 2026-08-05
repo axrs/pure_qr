@@ -63,13 +63,13 @@ class Bitmap {
   final int _tailMask;
 
   Bitmap({required int width, required int height, List<List<DrawValue>>? data})
-      : width = width,
-        height = height,
-        _words = (width + 31) ~/ 32,
-        _fullWords = width ~/ 32,
-        _tailMask = _rangeMask(0, (width % 32 == 0) ? 32 : width % 32),
-        _value = Uint32List(((width + 31) ~/ 32) * height),
-        _defined = Uint32List(((width + 31) ~/ 32) * height) {
+    : width = width,
+      height = height,
+      _words = (width + 31) ~/ 32,
+      _fullWords = width ~/ 32,
+      _tailMask = _rangeMask(0, (width % 32 == 0) ? 32 : width % 32),
+      _value = Uint32List(((width + 31) ~/ 32) * height),
+      _defined = Uint32List(((width + 31) ~/ 32) * height) {
     if (width <= 0 || height <= 0) {
       throw ArgumentError('Bitmap: dimensions must be positive');
     }
@@ -99,12 +99,14 @@ class Bitmap {
       if (line.length != width) {
         throw ArgumentError('Bitmap.fromString: inconsistent row widths');
       }
-      rows.add(line.split('').map((c) {
-        if (c == 'X') return true;
-        if (c == ' ') return false;
-        if (c == '?') return null;
-        throw ArgumentError('Bitmap.fromString: unknown symbol=$c');
-      }).toList());
+      rows.add(
+        line.split('').map((c) {
+          if (c == 'X') return true;
+          if (c == ' ') return false;
+          if (c == '?') return null;
+          throw ArgumentError('Bitmap.fromString: unknown symbol=$c');
+        }).toList(),
+      );
     }
     return Bitmap(width: width, height: height, data: rows.isEmpty ? null : rows);
   }
@@ -198,7 +200,11 @@ class Bitmap {
     for (var yPos = 0; yPos < h; yPos++) {
       for (var xPos = 0; xPos < w; xPos++) {
         if (src.isDefined(x: xPos, y: yPos)) {
-          set(x: x + xPos, y: y + yPos, v: src.get(x: xPos, y: yPos));
+          set(
+            x: x + xPos,
+            y: y + yPos,
+            v: src.get(x: xPos, y: yPos),
+          );
         }
       }
     }
@@ -210,7 +216,11 @@ class Bitmap {
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
         if (isDefined(x: x, y: y)) {
-          dst.set(x: y, y: x, v: get(x: x, y: y));
+          dst.set(
+            x: y,
+            y: x,
+            v: get(x: x, y: y),
+          );
         }
       }
     }
@@ -222,7 +232,11 @@ class Bitmap {
     final res = Bitmap(width: width * factor, height: height * factor);
     for (var y = 0; y < res.height; y++) {
       for (var x = 0; x < res.width; x++) {
-        res.set(x: x, y: y, v: get(x: x ~/ factor, y: y ~/ factor));
+        res.set(
+          x: x,
+          y: y,
+          v: get(x: x ~/ factor, y: y ~/ factor),
+        );
       }
     }
     return res;
@@ -240,7 +254,11 @@ class Bitmap {
     for (var y = 0; y < size; y++) {
       for (var x = 0; x < size; x++) {
         if (isDefined(x: x + offset, y: y + offset)) {
-          res.set(x: x, y: y, v: get(x: x + offset, y: y + offset));
+          res.set(
+            x: x,
+            y: y,
+            v: get(x: x + offset, y: y + offset),
+          );
         }
       }
     }

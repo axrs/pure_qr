@@ -28,11 +28,11 @@ void main() {
       final data = Uint8List.fromList([1, 2, 3]);
       final encoded = rs.encode(data);
       expect(encoded.length, 2);
-      
+
       final received = Uint8List.fromList([...data, ...encoded]);
       final decoded = rs.decode(received);
       expect(decoded.sublist(0, 3), data);
-      
+
       // Introduce an error
       received[0] ^= 0xFF;
       final corrected = rs.decode(received);
@@ -40,13 +40,13 @@ void main() {
     });
 
     test('decode with more errors than capacity throws', () {
-        final rs = Rs(eccWords: 2); // can correct 1 error
-        final data = Uint8List.fromList([1, 2, 3]);
-        final encoded = rs.encode(data);
-        final received = Uint8List.fromList([...data, ...encoded]);
-        received[0] ^= 0xFF;
-        received[1] ^= 0xFF; // 2 errors
-        expect(() => rs.decode(received), throwsException);
+      final rs = Rs(eccWords: 2); // can correct 1 error
+      final data = Uint8List.fromList([1, 2, 3]);
+      final encoded = rs.encode(data);
+      final received = Uint8List.fromList([...data, ...encoded]);
+      received[0] ^= 0xFF;
+      received[1] ^= 0xFF; // 2 errors
+      expect(() => rs.decode(received), throwsException);
     });
   });
 }

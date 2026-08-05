@@ -151,7 +151,7 @@ void main() {
 
       final result = Detector.detect(bm);
       expect(result.points.length, equals(4)); // tl, tr, br, bl (br is estimated)
-      
+
       // Points should be approximately at the centers of the 7x7 finders
       // Center of (10,10) is (13.5, 13.5)
       expect(result.points[0].x, closeTo(13.5, 0.5));
@@ -173,7 +173,7 @@ void main() {
 
       final est = Pattern(x: 22.5, y: 22.5, moduleSize: 1.0);
       final result = Detector.findAlignment(bm: bm, est: est, allowanceFactor: 10.0);
-      
+
       expect(result.x, closeTo(22.0, 0.5));
       expect(result.y, closeTo(22.0, 0.5));
     });
@@ -244,7 +244,7 @@ void main() {
       // Add some "noise" finders that are almost right but fail check
       drawFinder(100, 100);
       // Fiddle with it to make it fail check but be found
-      bm.set(x: 103, y: 103, v: false); 
+      bm.set(x: 103, y: 103, v: false);
 
       final result = Detector.findFinder(bm);
       expect(result.$1, isA<Pattern>());
@@ -254,26 +254,23 @@ void main() {
       // Testing the static transform method in lib/src/decoder.dart
       final bm = Bitmap(width: 10, height: 10);
       bm.set(x: 5, y: 5, v: true);
-      
+
       final from = [
         Pattern(x: 0, y: 0, moduleSize: 1),
         Pattern(x: 10, y: 0, moduleSize: 1),
         Pattern(x: 10, y: 10, moduleSize: 1),
         Pattern(x: 0, y: 10, moduleSize: 1),
       ];
-      final to = [
-        (x: 0.0, y: 0.0), (x: 10.0, y: 0.0),
-        (x: 10.0, y: 10.0), (x: 0.0, y: 10.0)
-      ];
-      
+      final to = [(x: 0.0, y: 0.0), (x: 10.0, y: 0.0), (x: 10.0, y: 10.0), (x: 0.0, y: 10.0)];
+
       final result = Detector.transform(bm: bm, size: 10, from: from, to: to);
       expect(result.get(x: 5, y: 5), isTrue);
     });
 
     test('Detector squareToQuadrilateral should handle square case', () {
-       // This is a private static method, but we can hit it via Detector.transform
-       // if we provide a square.
-       // Actually transform already uses it.
+      // This is a private static method, but we can hit it via Detector.transform
+      // if we provide a square.
+      // Actually transform already uses it.
     });
   });
 
@@ -312,7 +309,7 @@ void main() {
       final text = 'HELLO BORDER';
       // Default border is 2
       final bm = encodeQR(text: text);
-      
+
       // decodeBitmap should fail if size is not a valid QR size
       // (because encodeQR adds a border)
       expect(() => QrDecoder.decodeBitmap(bm), throwsException);
@@ -330,8 +327,11 @@ void main() {
 
     test('QrDecoder decode end-to-end with high version and correction', () {
       final text = 'VERSION 7 TEST' * 5;
-      final bm = encodeQR(text: text, opts: QrOpts(version: 7, ecc: ErrorCorrection.high));
-      
+      final bm = encodeQR(
+        text: text,
+        opts: QrOpts(version: 7, ecc: ErrorCorrection.high),
+      );
+
       final imgData = Uint8List(bm.width * bm.height * 3);
       for (var y = 0; y < bm.height; y++) {
         for (var x = 0; x < bm.width; x++) {
@@ -351,32 +351,48 @@ void main() {
       // bm includes border 2, size will be (4*7+17)+4 = 45+4=49.
       // QrDecoder.decodeBitmap expects exact QR size.
       // So let's get the raw bitmap.
-      final raw = drawQRBest(version: 7, ecc: ErrorCorrection.medium, data: encodeBytes(version: 7, ecc: ErrorCorrection.medium, data: text, type: EncodingType.byte));
-      
+      final raw = drawQRBest(
+        version: 7,
+        ecc: ErrorCorrection.medium,
+        data: encodeBytes(version: 7, ecc: ErrorCorrection.medium, data: text, type: EncodingType.byte),
+      );
+
       // Flip a few bits in version info area
       // Version 7 info is at top-right and bottom-left
       // Top-right: x=size-11...size-9, y=0...5
       for (var i = 0; i < 3; i++) {
-        raw.set(x: raw.width - 9, y: i, v: !raw.get(x: raw.width - 9, y: i));
+        raw.set(
+          x: raw.width - 9,
+          y: i,
+          v: !raw.get(x: raw.width - 9, y: i),
+        );
       }
-      
+
       final decoded = QrDecoder.decodeBitmap(raw);
       expect(decoded, equals(text));
-      
+
       // Too many errors should throw (bestVerScore > 3)
       // Version 7 info is 18 bits. We have two copies.
       // Flipped 3 bits in one copy already.
       for (var i = 0; i < 6; i++) {
-         raw.set(x: raw.width - 10, y: i, v: !raw.get(x: raw.width - 10, y: i));
-         // Also flip in second copy to be sure
-         raw.set(x: i, y: raw.height - 10, v: !raw.get(x: i, y: raw.height - 10));
+        raw.set(
+          x: raw.width - 10,
+          y: i,
+          v: !raw.get(x: raw.width - 10, y: i),
+        );
+        // Also flip in second copy to be sure
+        raw.set(
+          x: i,
+          y: raw.height - 10,
+          v: !raw.get(x: i, y: raw.height - 10),
+        );
       }
       expect(() => QrDecoder.decodeBitmap(raw), throwsException);
     });
 
     test('QrDecoder decodeBitmap should fail with invalid size', () {
-       final bm = Bitmap(width: 25, height: 25);
-       expect(() => QrDecoder.decodeBitmap(bm), throwsException);
+      final bm = Bitmap(width: 25, height: 25);
+      expect(() => QrDecoder.decodeBitmap(bm), throwsException);
     });
   });
 }

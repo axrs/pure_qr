@@ -53,7 +53,11 @@ void main() {
       expect(() => Gf.inv(x: 0), throwsArgumentError);
       for (var i = 1; i < 256; i++) {
         final inv = Gf.inv(x: i);
-        expect(Gf.mul(x: i, y: inv), equals(1), reason: 'Inverse of $i is $inv');
+        expect(
+          Gf.mul(x: i, y: inv),
+          equals(1),
+          reason: 'Inverse of $i is $inv',
+        );
       }
     });
   });

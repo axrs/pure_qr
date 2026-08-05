@@ -65,18 +65,31 @@ void main() {
   EncodeBenchmark('Byte (V1, Med)', 'hello world', QrOpts(version: 1, ecc: ErrorCorrection.medium)).report();
   EncodeBenchmark('Large (V10, Med)', 'H' * 250, QrOpts(version: 10, ecc: ErrorCorrection.medium)).report();
   EncodeBenchmark('Huge (V40, Med)', 'H' * 2000, QrOpts(version: 40, ecc: ErrorCorrection.medium)).report();
-  EncodeBenchmark('Huge (V40, Med, No Mask Search)', 'H' * 2000, QrOpts(version: 40, ecc: ErrorCorrection.medium, mask: 0)).report();
+  EncodeBenchmark(
+    'Huge (V40, Med, No Mask Search)',
+    'H' * 2000,
+    QrOpts(version: 40, ecc: ErrorCorrection.medium, mask: 0),
+  ).report();
 
   print('\n# Decoding Benchmarks');
-  final smallBm = encodeQR(text: 'HELLO WORLD', opts: QrOpts(version: 1, ecc: ErrorCorrection.medium, scale: 4));
+  final smallBm = encodeQR(
+    text: 'HELLO WORLD',
+    opts: QrOpts(version: 1, ecc: ErrorCorrection.medium, scale: 4),
+  );
   final smallImg = bitmapToQrImage(smallBm);
   DecodeBenchmark('Small V1 (scale 4)', smallImg, 'HELLO WORLD').report();
 
-  final midBm = encodeQR(text: 'H' * 250, opts: QrOpts(version: 10, ecc: ErrorCorrection.medium, scale: 2));
+  final midBm = encodeQR(
+    text: 'H' * 250,
+    opts: QrOpts(version: 10, ecc: ErrorCorrection.medium, scale: 2),
+  );
   final midImg = bitmapToQrImage(midBm);
   DecodeBenchmark('Mid V10 (scale 2)', midImg, 'H' * 250).report();
 
-  final largeBm = encodeQR(text: 'H' * 1000, opts: QrOpts(version: 40, ecc: ErrorCorrection.medium, scale: 1));
+  final largeBm = encodeQR(
+    text: 'H' * 1000,
+    opts: QrOpts(version: 40, ecc: ErrorCorrection.medium, scale: 1),
+  );
   final largeImg = bitmapToQrImage(largeBm);
   DecodeBenchmark('Huge V40 (scale 1)', largeImg, 'H' * 1000).report();
 }

@@ -47,7 +47,7 @@ void main() {
       expect(cap1L.words, 7);
       expect(cap1L.numBlocks, 1);
       expect(cap1L.capacity, 152); // (26 - 7) * 8 = 19 * 8 = 152
-      
+
       final cap40H = QrInfo.capacity(version: 40, ecc: ErrorCorrection.high);
       expect(cap40H.words, 30);
       expect(cap40H.numBlocks, 81);

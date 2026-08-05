@@ -84,15 +84,15 @@ X
       final b = Bitmap.fromString('X  \n XX');
       // b:
       // x=0 y=0 : X
-      // x=1 y=0 :  
-      // x=2 y=0 :  
+      // x=1 y=0 :
+      // x=2 y=0 :
       // x=0 y=1 : X
       // x=1 y=1 : X
-      // x=2 y=1 :  
+      // x=2 y=1 :
       final t = b.transpose();
       expect(t.width, equals(2));
       expect(t.height, equals(3));
-      
+
       expect(t.get(x: 0, y: 0), equals(b.get(x: 0, y: 0)));
       expect(t.get(x: 1, y: 0), equals(b.get(x: 0, y: 1)));
       expect(t.get(x: 0, y: 1), equals(b.get(x: 1, y: 0)));
@@ -127,8 +127,27 @@ X
       expect(() => Bitmap(width: 5, height: 0), throwsArgumentError);
       expect(() => b.scale(factor: 0), throwsArgumentError);
       expect(() => Bitmap.fromString('X\nXX'), throwsArgumentError);
-      expect(() => Bitmap(width: 2, height: 2, data: [[true]]), throwsArgumentError);
-      expect(() => Bitmap(width: 2, height: 2, data: [[true, true], [true]]), throwsArgumentError);
+      expect(
+        () => Bitmap(
+          width: 2,
+          height: 2,
+          data: [
+            [true],
+          ],
+        ),
+        throwsArgumentError,
+      );
+      expect(
+        () => Bitmap(
+          width: 2,
+          height: 2,
+          data: [
+            [true, true],
+            [true],
+          ],
+        ),
+        throwsArgumentError,
+      );
     });
     test('toString should return ASCII representation', () {
       final b = Bitmap.fromString('X?\n X');
@@ -141,7 +160,7 @@ X
       b.set(x: 1, y: 0, v: false); // light
       b.set(x: 0, y: 1, v: false); // light
       b.set(x: 1, y: 1, v: true); // dark
-      
+
       // y=0: [dark, light] -> [true, false] -> '▄', '▀' ?
       // No, toASCII logic:
       // x=0: first=T, second=F -> '▄'
@@ -206,8 +225,8 @@ X
     });
 
     test('Bitmap popcnt should work', () {
-       final b = Bitmap.fromString('X X X');
-       expect(b.popcnt(), equals(3));
+      final b = Bitmap.fromString('X X X');
+      expect(b.popcnt(), equals(3));
     });
 
     test('Bitmap set with null should do nothing', () {

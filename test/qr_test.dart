@@ -42,7 +42,7 @@ void main() {
       expect(bitmap.get(x: 2, y: 8), true);
       expect(bitmap.get(x: 8, y: 2), true);
       expect(bitmap.get(x: 5, y: 5), true);
-      
+
       // White separator
       expect(bitmap.get(x: 9, y: 2), false);
       expect(bitmap.get(x: 2, y: 9), false);
@@ -58,7 +58,7 @@ void main() {
       final numeric = encodeQR(text: '1234567890');
       final alpha = encodeQR(text: 'ABC 123');
       final byte = encodeQR(text: 'hello world!');
-      
+
       expect(numeric.width, 25); // Should fit in Ver 1
       expect(alpha.width, 25); // Should fit in Ver 1
       expect(byte.width, 25); // Should fit in Ver 1

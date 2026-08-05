@@ -282,11 +282,7 @@ void main() {
           return;
         }
 
-        final files = dir
-            .listSync()
-            .whereType<File>()
-            .where((f) => f.path.endsWith('.jpg'))
-            .toList();
+        final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.jpg')).toList();
 
         for (final file in files) {
           final fileName = file.path.split('/').last;
@@ -308,8 +304,11 @@ void main() {
             // print('Failed to decode $relativePath: $e');
           }
 
-          expect(expectedList.contains(result), isTrue,
-              reason: 'Failed to decode $relativePath. Expected one of $expectedList but got $result');
+          expect(
+            expectedList.contains(result),
+            isTrue,
+            reason: 'Failed to decode $relativePath. Expected one of $expectedList but got $result',
+          );
         }
       });
     }
