@@ -1,10 +1,11 @@
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'dart:convert';
-import 'bitmap.dart';
-import 'info.dart';
-import 'painter.dart';
-import 'gf.dart';
+
+import 'package:dart_pmqr/src/bitmap.dart';
+import 'package:dart_pmqr/src/gf.dart';
+import 'package:dart_pmqr/src/info.dart';
+import 'package:dart_pmqr/src/painter.dart';
 
 /// Supported image formats for decoding.
 enum ImageFormat {
@@ -15,25 +16,25 @@ enum ImageFormat {
 
 /// A simple image structure matching the input requirements.
 class QrImage {
-  final int width;
-  final int height;
-  final Uint8List data;
-  final ImageFormat format;
-
-  QrImage({
+  const QrImage({
     required this.width,
     required this.height,
     required this.data,
     required this.format,
   });
 
+  final int width;
+  final int height;
+  final Uint8List data;
+  final ImageFormat format;
+
   int get bytesPerPixel {
     switch (format) {
-      case ImageFormat.rgb:
+      case .rgb:
         return 3;
-      case ImageFormat.rgba:
+      case .rgba:
         return 4;
-      case ImageFormat.grayscale:
+      case .grayscale:
         return 1;
     }
   }
@@ -44,17 +45,17 @@ typedef FinderPoints = (Pattern tl, Pattern tr, Pattern bl);
 
 /// Represents a detected pattern (Finder or Alignment).
 class Pattern {
-  final double x;
-  final double y;
-  final double moduleSize;
-  final int count;
-
-  Pattern({
+  const Pattern({
     required this.x,
     required this.y,
     required this.moduleSize,
     this.count = 1,
   });
+
+  final double x;
+  final double y;
+  final double moduleSize;
+  final int count;
 
   Pattern merge(Pattern other) {
     final combinedCount = count + other.count;
@@ -115,8 +116,7 @@ class Binarizer {
     final pixLen = height * width;
     final brightness = Uint8List(pixLen);
 
-    if (image.format == ImageFormat.rgba) {
-      final data = image.data;
+    if (image.format == .rgba) {
       if ((data.offsetInBytes & 3) == 0) {
         final pixels = Uint32List.view(data.buffer, data.offsetInBytes, pixLen);
         final bright32 = Uint32List.view(brightness.buffer, brightness.offsetInBytes, brightness.length >> 2);
@@ -146,7 +146,7 @@ class Binarizer {
           brightness[j++] = ((r + 2 * g + b) >> 2) & 0xff;
         }
       }
-    } else if (image.format == ImageFormat.grayscale) {
+    } else if (image.format == .grayscale) {
       brightness.setAll(0, data);
     } else {
       for (var i = 0, j = 0; i < data.length; i += bytesPerPixel) {
@@ -182,11 +182,11 @@ class Binarizer {
 
     var hiRangeCnt = 0;
     var veryLowCnt = 0;
-    final padW = (width + 3) & ~3;
     var statStride = width;
     Uint32List stat32;
 
     if ((width & 3) != 0) {
+      final padW = (width + 3) & ~3;
       final padLen = padW * height;
       final brightPad = Uint8List(padLen);
       for (var y = 0; y < height; y++) {
@@ -381,14 +381,14 @@ class Binarizer {
 
 /// Pattern detection logic.
 class Detector {
-  static const double patternVariance = 2.0;
+  static const double patternVariance = 2;
   static const double patternVarianceDiagonal = 1.333;
   static const int patternMinConfirmations = 2;
   static const int detectMinRowSkip = 3;
 
   /// Counts trailing zeroes in a 32-bit integer.
-  static int _ctz32(int v) {
-    v = v & 0xFFFFFFFF;
+  static int _ctz32(int ov) {
+    var v = ov & 0xFFFFFFFF;
     if (v == 0) return 32;
     var count = 0;
     while ((v & 1) == 0) {
@@ -450,8 +450,7 @@ class Detector {
     for (var i = runs.length - 1; i > centerIdx; i--) {
       res -= runs[i];
     }
-    res -= runs[centerIdx] / 2.0;
-    return res;
+    return res -= runs[centerIdx] / 2.0;
   }
 
   static int checkPattern({
@@ -489,13 +488,12 @@ class Detector {
     }
 
     // Reset to center for forward check
+    // ignore: avoid-unused-assignment
     curX = centerX + incrX;
+    // Reset to center for forward check
+    // ignore: avoid-unused-assignment
     curY = centerY + incrY;
     j = 1; // start from 1 as we already counted center pixel once? Actually TS j starts at 0 then resets to 1.
-    // In TS:
-    // for (let p = res.center; p >= 0; p--) if (check(p, neg)) return false;
-    // i = pointClone(center); pointIncr(i, incr); j = 1;
-    // for (let p = res.center; p < res.length; p++) if (check(p, incr)) return false;
 
     for (var p = centerIdx; p < pattern.length; p++) {
       if (check(p, incrX, incrY)) return 0;
@@ -574,7 +572,9 @@ class Detector {
 
     bool checkRuns(Int32List runs, {double variance = patternVariance}) {
       var total = 0;
-      for (var r in runs) total += r;
+      for (final r in runs) {
+        total += r;
+      }
       if (total < finderTotalSize) return false;
       final moduleSize = total / finderTotalSize;
       return checkPatternSize(
@@ -606,7 +606,9 @@ class Detector {
       );
       if (j == 0) return null;
       var runsTotal = 0;
-      for (var r in runs) runsTotal += r;
+      for (final r in runs) {
+        runsTotal += r;
+      }
       if (5 * (runsTotal - total).abs() >= 2 * total) return null;
       if (checkRuns(runs)) return toCenter(runs: runs, end: j, centerIdx: 2);
       return null;
@@ -615,8 +617,10 @@ class Detector {
     bool check(Int32List runs, int y, int xEnd) {
       if (!checkRuns(runs)) return false;
       var total = 0;
-      for (var r in runs) total += r;
-      var x = toCenter(runs: runs, end: xEnd, centerIdx: 2);
+      for (final r in runs) {
+        total += r;
+      }
+      final x = toCenter(runs: runs, end: xEnd, centerIdx: 2);
 
       // Vertical
       final vy = checkLine(
@@ -684,7 +688,7 @@ class Detector {
           if (skipped) {
             var count = 0;
             var totalModuleSize = 0.0;
-            for (var p in found) {
+            for (final p in found) {
               if (p.count < patternMinConfirmations) continue;
               count++;
               totalModuleSize += p.moduleSize;
@@ -692,7 +696,9 @@ class Detector {
             if (count < 3) return true;
             final average = totalModuleSize / found.length;
             var deviation = 0.0;
-            for (var p in found) deviation += (p.moduleSize - average).abs();
+            for (final p in found) {
+              deviation += (p.moduleSize - average).abs();
+            }
             if (deviation <= 0.05 * totalModuleSize) {
               done = true;
               return true;
@@ -717,7 +723,7 @@ class Detector {
 
     found.sort((i, j) => i.moduleSize.compareTo(j.moduleSize));
 
-    double bestScore = double.infinity;
+    var bestScore = double.infinity;
     List<Pattern>? bestP;
 
     for (var i = 0; i < found.length - 2; i++) {
@@ -728,8 +734,7 @@ class Detector {
         for (var k = j + 1; k < found.length; k++) {
           final fk = found[k];
           if (fk.moduleSize > fi.moduleSize * 1.4) continue;
-          final arr = [square0, _distance2(fj.x, fj.y, fk.x, fk.y), _distance2(fi.x, fi.y, fk.x, fk.y)];
-          arr.sort();
+          final arr = [square0, _distance2(fj.x, fj.y, fk.x, fk.y), _distance2(fi.x, fi.y, fk.x, fk.y)]..sort();
           final a = arr[0];
           final b = arr[1];
           final c = arr[2];
@@ -751,7 +756,9 @@ class Detector {
     final d12 = _distance(p1.x, p1.y, p2.x, p2.y);
     final d02 = _distance(p0.x, p0.y, p2.x, p2.y);
 
-    Pattern tl, bl, tr;
+    Pattern tl;
+    Pattern bl;
+    Pattern tr;
     if (d12 >= d01 && d12 >= d02) {
       tl = p0;
       bl = p1;
@@ -819,8 +826,9 @@ class Detector {
             runs: runs,
             pattern: alignmentPatternSize,
             moduleSize: moduleSize,
-          ))
+          )) {
             return false;
+          }
 
           final total = runs[0] + runs[1] + runs[2];
           final xx = toCenter(runs: runs, end: x, centerIdx: 1);
@@ -845,8 +853,9 @@ class Detector {
             runs: vRuns,
             pattern: alignmentPatternSize,
             moduleSize: moduleSize,
-          ))
+          )) {
             return false;
+          }
 
           final yy = toCenter(runs: vRuns, end: vj + y, centerIdx: 1);
           addPattern(
@@ -895,16 +904,16 @@ class Detector {
     }
 
     var error = -dx / 2.0;
-    var stepX = fx >= tx ? -1 : 1;
-    var stepY = fy >= ty ? -1 : 1;
+    final stepX = fx >= tx ? -1 : 1;
+    final stepY = fy >= ty ? -1 : 1;
     var runPos = 0;
-    var xLimit = tx + stepX;
+    final xLimit = tx + stepX;
 
     for (var x = fx, y = fy; x != xLimit; x += stepX) {
       var rx = x;
       var ry = y;
       if (steep) {
-        var temp = rx;
+        final temp = rx;
         rx = ry;
         ry = temp;
       }
@@ -921,7 +930,7 @@ class Detector {
       error -= dx;
     }
     if (runPos == 2) return _distance(tx + stepX, ty, fx, fy);
-    return double.nan;
+    return .nan;
   }
 
   static double bwbRunLength({
@@ -971,7 +980,6 @@ class Detector {
   }) {
     final est1 = bwbRunLength(bm: bm, fromX: p1.x, fromY: p1.y, toX: p2.x, toY: p2.y);
     final est2 = bwbRunLength(bm: bm, fromX: p2.x, fromY: p2.y, toX: p1.x, toY: p1.y);
-    // print('[DEBUG_LOG] moduleSizeAvg est1=$est1 est2=$est2');
     if (est1.isNaN) return est2 / 7.0;
     if (est2.isNaN) return est1 / 7.0;
     return (est1 + est2) / 14.0;
@@ -996,20 +1004,19 @@ class Detector {
         [y1 - y0, y2 - y1, y0],
         [0.0, 0.0, 1.0],
       ];
-    } else {
-      final dx1 = x1 - x2;
-      final dx2 = x3 - x2;
-      final dy1 = y1 - y2;
-      final dy2 = y3 - y2;
-      final den = dx1 * dy2 - dx2 * dy1;
-      final p13 = (dx3 * dy2 - dx2 * dy3) / den;
-      final p23 = (dx1 * dy3 - dx3 * dy1) / den;
-      return [
-        [x1 - x0 + p13 * x1, x3 - x0 + p23 * x3, x0],
-        [y1 - y0 + p13 * y1, y3 - y0 + p23 * y3, y0],
-        [p13, p23, 1.0],
-      ];
     }
+    final dx1 = x1 - x2;
+    final dx2 = x3 - x2;
+    final dy1 = y1 - y2;
+    final dy2 = y3 - y2;
+    final den = dx1 * dy2 - dx2 * dy1;
+    final p13 = (dx3 * dy2 - dx2 * dy3) / den;
+    final p23 = (dx1 * dy3 - dx3 * dy1) / den;
+    return [
+      [x1 - x0 + p13 * x1, x3 - x0 + p23 * x3, x0],
+      [y1 - y0 + p13 * y1, y3 - y0 + p23 * y3, y0],
+      [p13, p23, 1.0],
+    ];
   }
 
   static Bitmap transform({
@@ -1091,14 +1098,17 @@ class Detector {
     return res;
   }
 
-  static ({Bitmap bits, List<Pattern> points}) detect(Bitmap bm) {
-    Pattern tl, tr, bl;
+  static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm) {
+    Pattern tl;
+    Pattern tr;
+    Pattern bl;
+    var bm = oBm;
     try {
       final points = findFinder(bm);
       tl = points.$1;
       tr = points.$2;
       bl = points.$3;
-    } catch (e) {
+    } on Exception catch (_) {
       // Retrying with negated bitmap for reflectance reversal
       final neg = Bitmap(width: bm.width, height: bm.height);
       for (var y = 0; y < bm.height; y++) {
@@ -1148,15 +1158,15 @@ class Detector {
         moduleSize: moduleSize,
       );
 
-      for (var i in [4, 8, 16]) {
+      for (final i in [4, 8, 16]) {
         try {
           alignmentPattern = findAlignment(bm: bm, est: est, allowanceFactor: i.toDouble());
           break;
-        } catch (e) {}
+        } on Exception catch (_) {}
       }
     }
 
-    final toTL = (x: 3.5, y: 3.5);
+    const toTL = (x: 3.5, y: 3.5);
     final toTR = (x: size - 3.5, y: 3.5);
     final toBL = (x: 3.5, y: size - 3.5);
 
@@ -1223,7 +1233,7 @@ class Detector {
     }
     if (ecc == null || mask == null) throw Exception('invalid format pattern');
 
-    int? version = ((size - 17) ~/ 4);
+    int? version = (size - 17) ~/ 4;
     if (version < 7) {
       QrInfo.validateVersion(version);
     } else {
@@ -1282,15 +1292,23 @@ class Detector {
     }
 
     var format1 = 0;
-    for (var x = 0; x < 6; x++) format1 = readBit(x, 8, format1);
+    for (var x = 0; x < 6; x++) {
+      format1 = readBit(x, 8, format1);
+    }
     format1 = readBit(7, 8, format1);
     format1 = readBit(8, 8, format1);
     format1 = readBit(8, 7, format1);
-    for (var y = 5; y >= 0; y--) format1 = readBit(8, y, format1);
+    for (var y = 5; y >= 0; y--) {
+      format1 = readBit(8, y, format1);
+    }
 
     var format2 = 0;
-    for (var y = size - 1; y >= size - 7; y--) format2 = readBit(8, y, format2);
-    for (var x = size - 8; x < size; x++) format2 = readBit(x, 8, format2);
+    for (var y = size - 1; y >= size - 7; y--) {
+      format2 = readBit(8, y, format2);
+    }
+    for (var x = size - 8; x < size; x++) {
+      format2 = readBit(x, 8, format2);
+    }
 
     return (version1: version1, version2: version2, format1: format1, format2: format2);
   }
@@ -1305,7 +1323,6 @@ class QrDecoder {
   }
 
   static String decodeBitmap(Bitmap bm) {
-    // print('[DEBUG_LOG] decodeBitmap size=${bm.width}x${bm.height}');
     final size = bm.height;
     if (size < 21 || (size & 0x03) != 1 || size != bm.width) {
       throw Exception('decode: invalid size=$size');
@@ -1337,7 +1354,6 @@ class QrDecoder {
         if (bitPos == 8) {
           if (pos < bytes.length) {
             bytes[pos++] = buf;
-            // print('[DEBUG_LOG] Extracted byte $buf at pos ${pos-1} from bits ending at ($x, $y)');
           }
           bitPos = 0;
           buf = 0;
@@ -1382,15 +1398,6 @@ class QrDecoder {
       }
     }
 
-    // DEBUG LOG
-    // print('[DEBUG_LOG] Read all bytes, readPos=$readPos total=${cap.total}');
-    // Check syndrome of one block
-    // final poly = Gf.polynomial(List<int>.from(dataBlocks[0]));
-    // for (var i = 0; i < eccWords; i++) {
-    //   final evl = Gf.evalPoly(poly, Gf.exp(x: i));
-    //   if (evl != 0) print('[DEBUG_LOG] Block 0 has error at syndrome $i (exp $i): $evl');
-    // }
-
     // RS Decode each block
     for (var j = 0; j < numBlocks; j++) {
       final bLen = j < shortBlocks ? blockLen : blockLen + 1;
@@ -1425,7 +1432,7 @@ class QrDecoder {
   }
 
   static String _decodePayload({required int version, required Uint8List data}) {
-    var bits = data.map((b) => QrInfo.bin(b, 8)).join('');
+    var bits = data.map((b) => QrInfo.bin(b, 8)).join();
     String readBits(int n) {
       if (n > bits.length) throw Exception('Not enough bits');
       final val = bits.substring(0, n);
@@ -1435,7 +1442,7 @@ class QrDecoder {
 
     int toNum(String b) => int.parse(b, radix: 2);
 
-    var res = '';
+    final resBuffer = StringBuffer();
     // ignore: unused_local_variable
     var eci = 26; // Default to UTF-8
 
@@ -1444,7 +1451,7 @@ class QrDecoder {
       final mode = QrInfo.modeFromBits(modeBits);
       if (mode == null) break; // Terminator or unknown
 
-      if (mode == EncodingType.eci) {
+      if (mode == .eci) {
         final first = toNum(readBits(8));
         if ((first & 0x80) == 0) {
           eci = first;
@@ -1460,33 +1467,34 @@ class QrDecoder {
       if (bits.length < countBits) break;
       var count = toNum(readBits(countBits));
 
-      if (mode == EncodingType.numeric) {
+      if (mode == .numeric) {
         while (count >= 3) {
           final v = toNum(readBits(10));
-          res += v.toString().padLeft(3, '0');
+          resBuffer.write(v.toString().padLeft(3, '0'));
           count -= 3;
         }
         if (count == 2) {
           final v = toNum(readBits(7));
-          res += v.toString().padLeft(2, '0');
+          resBuffer.write(v.toString().padLeft(2, '0'));
         } else if (count == 1) {
           final v = toNum(readBits(4));
-          res += v.toString();
+          resBuffer.write(v.toString());
         }
-      } else if (mode == EncodingType.alphanumeric) {
+      } else if (mode == .alphanumeric) {
         while (count >= 2) {
           final v = toNum(readBits(11));
           final c1 = v ~/ 45;
           final c2 = v % 45;
-          res += QrInfo.alphanumericAlphabet[c1];
-          res += QrInfo.alphanumericAlphabet[c2];
+          resBuffer
+            ..write(QrInfo.alphanumericAlphabet[c1])
+            ..write(QrInfo.alphanumericAlphabet[c2]);
           count -= 2;
         }
         if (count == 1) {
           final v = toNum(readBits(6));
-          res += QrInfo.alphanumericAlphabet[v];
+          resBuffer.write(QrInfo.alphanumericAlphabet[v]);
         }
-      } else if (mode == EncodingType.byte) {
+      } else if (mode == .byte) {
         final byteList = <int>[];
         for (var i = 0; i < count; i++) {
           byteList.add(toNum(readBits(8)));
@@ -1494,15 +1502,15 @@ class QrDecoder {
         final bytesFromBits = Uint8List.fromList(byteList);
         // Use utf8 decoder for byte mode if possible
         try {
-          res += utf8.decode(bytesFromBits);
-        } catch (e) {
-          res += String.fromCharCodes(bytesFromBits);
+          resBuffer.write(utf8.decode(bytesFromBits));
+        } on Exception catch (_) {
+          resBuffer.write(String.fromCharCodes(bytesFromBits));
         }
-      } else if (mode == EncodingType.kanji) {
+      } else if (mode == .kanji) {
         throw Exception('Kanji mode not supported');
       }
     }
-    return res;
+    return resBuffer.toString();
   }
 }
 

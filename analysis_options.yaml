@@ -13,17 +13,17 @@ dcm:
     - package:dart_code_metrics_presets/recommended.yaml
   rules:
     - always-remove-listener
+    - avoid-accessing-collections-by-constant-index: false
     - avoid-dynamic
+    - avoid-empty-test-groups
     - avoid-nested-conditional-expressions
     - avoid-non-null-assertion
     - avoid-redundant-async
-    - avoid-throw
-    - avoid-throw-in-catch-block
-    - avoid-throw-objects-without-tostring
+    - avoid-redundant-positional-field-name: false
     - avoid-unnecessary-type-assertions
     - avoid-unnecessary-type-casts
-    - avoid-empty-test-groups
     - avoid-unrelated-type-assertions
+    - avoid-unsafe-collection-methods: false
     - dispose-fields
     - prefer-return-await
     - proper-super-calls
@@ -37,4 +37,5 @@ dcm:
 analyzer:
   errors:
     always_put_required_named_parameters_first: ignore
+    avoid_positional_boolean_parameters: ignore
     public_member_api_docs: ignore

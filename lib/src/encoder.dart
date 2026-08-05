@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'gf.dart';
-import 'info.dart';
-import 'bitmap.dart';
+
+import 'package:dart_pmqr/src/gf.dart';
+import 'package:dart_pmqr/src/info.dart';
 
 /// UTF-8 to bytes helper.
-Uint8List utf8ToBytes(String str) => Uint8List.fromList(utf8.encode(str));
+Uint8List utf8ToBytes(String str) => .fromList(utf8.encode(str));
 
 /// Interleaves byte blocks.
 Uint8List interleaveBytes(List<Uint8List> blocks) {
@@ -31,10 +31,9 @@ Uint8List interleaveBytes(List<Uint8List> blocks) {
 
 /// QR block interleaver / deinterleaver.
 class Interleaver {
+  const Interleaver({required this.version, required this.ecc});
   final int version;
   final ErrorCorrection ecc;
-
-  Interleaver({required this.version, required this.ecc});
 
   Uint8List encode(Uint8List bytes) {
     final cap = QrInfo.capacity(version: version, ecc: ecc);
@@ -56,9 +55,9 @@ class Interleaver {
     final resBlocks = interleaveBytes(blocks);
     final resECC = interleaveBytes(eccBlocks);
 
-    final res = Uint8List(resBlocks.length + resECC.length);
-    res.setAll(0, resBlocks);
-    res.setAll(resBlocks.length, resECC);
+    final res = Uint8List(resBlocks.length + resECC.length)
+      ..setAll(0, resBlocks)
+      ..setAll(resBlocks.length, resECC);
     return res;
   }
 }
@@ -72,10 +71,10 @@ Uint8List encodeBytes({
   Uint8List Function(String)? encoder,
 }) {
   final effectiveEncoder = encoder ?? utf8ToBytes;
-  var encoded = StringBuffer();
+  final encoded = StringBuffer();
   var dataLen = data.length;
 
-  if (type == EncodingType.numeric) {
+  if (type == .numeric) {
     final t = QrInfo.decodeAlphabet(alphabet: QrInfo.numericAlphabet, input: data);
     final n = t.length;
     for (var i = 0; i < n - 2; i += 3) {
@@ -86,16 +85,16 @@ Uint8List encodeBytes({
     } else if (n % 3 == 2) {
       encoded.write(QrInfo.bin(t[n - 2] * 10 + t[n - 1], 7));
     }
-  } else if (type == EncodingType.alphanumeric) {
+  } else if (type == .alphanumeric) {
     final t = QrInfo.decodeAlphabet(alphabet: QrInfo.alphanumericAlphabet, input: data);
     final n = t.length;
     for (var i = 0; i < n - 1; i += 2) {
       encoded.write(QrInfo.bin(t[i] * 45 + t[i + 1], 11));
     }
-    if (n % 2 == 1) {
+    if (n.isOdd) {
       encoded.write(QrInfo.bin(t[n - 1], 6));
     }
-  } else if (type == EncodingType.byte) {
+  } else if (type == .byte) {
     final utf8Bytes = effectiveEncoder(data);
     dataLen = utf8Bytes.length;
     for (final b in utf8Bytes) {
@@ -109,31 +108,33 @@ Uint8List encodeBytes({
   final lenBits = QrInfo.bin(dataLen, QrInfo.lengthBits(version: version, type: type));
   final modeBits = QrInfo.modeBits[type]!;
 
-  var bits = modeBits + lenBits + encoded.toString();
-  if (bits.length > cap.capacity) {
-    throw Exception('Capacity overflow: bits=${bits.length} capacity=${cap.capacity}');
+  final bitsBuffer = StringBuffer()..write(modeBits + lenBits + encoded.toString());
+
+  if (bitsBuffer.length > cap.capacity) {
+    throw Exception('Capacity overflow: bits=${bitsBuffer.length} capacity=${cap.capacity}');
   }
 
   // Terminator
-  final terminatorLen = math.min(4, cap.capacity - bits.length);
-  bits += '0' * terminatorLen;
+  final terminatorLen = math.min(4, cap.capacity - bitsBuffer.length);
+  bitsBuffer.write('0' * terminatorLen);
 
   // Pad to byte
-  if (bits.length % 8 != 0) {
-    bits += '0' * (8 - (bits.length % 8));
+  if (bitsBuffer.length % 8 != 0) {
+    bitsBuffer.write('0' * (8 - (bitsBuffer.length % 8)));
   }
 
   // Padding until capacity
   const paddingPattern = '1110110000010001';
   var padIdx = 0;
-  while (bits.length < cap.capacity) {
-    bits += paddingPattern[padIdx % paddingPattern.length];
+  while (bitsBuffer.length < cap.capacity) {
+    bitsBuffer.write(paddingPattern[padIdx % paddingPattern.length]);
     padIdx++;
   }
 
   // Convert bitstring to bytes
   final byteList = <int>[];
-  for (var i = 0; i < bits.length; i += 8) {
+  for (var i = 0; i < bitsBuffer.length; i += 8) {
+    final bits = bitsBuffer.toString();
     byteList.add(int.parse(bits.substring(i, i + 8), radix: 2));
   }
 

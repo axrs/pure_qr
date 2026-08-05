@@ -1,5 +1,5 @@
-import 'package:test/test.dart';
 import 'package:dart_pmqr/src/bitmap.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('Bitmap', () {
@@ -53,8 +53,7 @@ X
     });
 
     test('rect with boolean value should fill area', () {
-      final b = Bitmap(width: 10, height: 10);
-      b.rect(c: (x: 2, y: 2), size: (width: 3, height: 3), fn: true);
+      final b = Bitmap(width: 10, height: 10)..rectV(c: (x: 2, y: 2), size: (width: 3, height: 3), v: true);
       for (var y = 2; y < 5; y++) {
         for (var x = 2; x < 5; x++) {
           expect(b.get(x: x, y: y), isTrue);
@@ -64,8 +63,7 @@ X
     });
 
     test('rect with wide area should work', () {
-      final b = Bitmap(width: 100, height: 10);
-      b.rect(c: (x: 10, y: 0), size: (width: 80, height: 5), fn: true);
+      final b = Bitmap(width: 100, height: 10)..rectV(c: (x: 10, y: 0), size: (width: 80, height: 5), v: true);
       for (var x = 10; x < 90; x++) {
         expect(b.get(x: x, y: 2), isTrue);
       }
@@ -73,8 +71,7 @@ X
 
     test('embed should copy another bitmap', () {
       final b1 = Bitmap.fromString('X \n X');
-      final b2 = Bitmap(width: 5, height: 5);
-      b2.embed(c: (x: 1, y: 1), src: b1);
+      final b2 = Bitmap(width: 5, height: 5)..embed(c: (x: 1, y: 1), src: b1);
       expect(b2.get(x: 1, y: 1), isTrue);
       expect(b2.get(x: 2, y: 1), isFalse);
       expect(b2.get(x: 2, y: 2), isTrue);
@@ -113,8 +110,8 @@ X
     });
 
     test('rect with function should work', () {
-      final b = Bitmap(width: 5, height: 5);
-      b.rect(c: (x: 0, y: 0), size: (width: 5, height: 5), fn: (Point p, DrawValue curr) => (p.x + p.y) % 2 == 0);
+      final b = Bitmap(width: 5, height: 5)
+        ..rectFn(c: (x: 0, y: 0), size: (width: 5, height: 5), fn: (p, curr) => (p.x + p.y).isEven);
       expect(b.get(x: 0, y: 0), isTrue);
       expect(b.get(x: 1, y: 0), isFalse);
       expect(b.get(x: 0, y: 1), isFalse);
@@ -155,11 +152,11 @@ X
     });
 
     test('toASCII should return block character representation', () {
-      final b = Bitmap(width: 2, height: 2);
-      b.set(x: 0, y: 0, v: true); // dark
-      b.set(x: 1, y: 0, v: false); // light
-      b.set(x: 0, y: 1, v: false); // light
-      b.set(x: 1, y: 1, v: true); // dark
+      final b = Bitmap(width: 2, height: 2)
+        ..set(x: 0, y: 0, v: true) // dark
+        ..set(x: 1, y: 0, v: false) // light
+        ..set(x: 0, y: 1, v: false) // light
+        ..set(x: 1, y: 1, v: true); // dark
 
       // y=0: [dark, light] -> [true, false] -> '▄', '▀' ?
       // No, toASCII logic:
@@ -168,14 +165,14 @@ X
       // Result: '▄▀\n'
       expect(b.toASCII(), equals('▄▀\n'));
 
-      final b2 = Bitmap(width: 1, height: 2);
-      b2.set(x: 0, y: 0, v: false);
-      b2.set(x: 0, y: 1, v: false);
+      final b2 = Bitmap(width: 1, height: 2)
+        ..set(x: 0, y: 0, v: false)
+        ..set(x: 0, y: 1, v: false);
       expect(b2.toASCII(), equals('█\n'));
 
-      final b3 = Bitmap(width: 1, height: 2);
-      b3.set(x: 0, y: 0, v: true);
-      b3.set(x: 0, y: 1, v: true);
+      final b3 = Bitmap(width: 1, height: 2)
+        ..set(x: 0, y: 0, v: true)
+        ..set(x: 0, y: 1, v: true);
       expect(b3.toASCII(), equals(' \n'));
     });
 
@@ -188,14 +185,13 @@ X
     });
 
     test('hLine and vLine should draw lines', () {
-      final b = Bitmap(width: 5, height: 5);
-      b.hLine(c: (x: 1, y: 1), len: 3, fn: true);
+      final b = Bitmap(width: 5, height: 5)..hLineV(c: (x: 1, y: 1), len: 3, v: true);
       expect(b.get(x: 1, y: 1), isTrue);
       expect(b.get(x: 2, y: 1), isTrue);
       expect(b.get(x: 3, y: 1), isTrue);
       expect(b.get(x: 4, y: 1), isFalse);
 
-      b.vLine(c: (x: 2, y: 2), len: 3, fn: true);
+      b.vLineV(c: (x: 2, y: 2), len: 3, v: true);
       expect(b.get(x: 2, y: 2), isTrue);
       expect(b.get(x: 2, y: 3), isTrue);
       expect(b.get(x: 2, y: 4), isTrue);
@@ -204,7 +200,7 @@ X
     test('getRuns and countBoxes should work', () {
       final b = Bitmap.fromString('XXXXX');
       final runs = <int>[];
-      b.getRuns(0, (len) => runs.add(len));
+      b.getRuns(0, runs.add);
       expect(runs, equals([5]));
 
       final b2 = Bitmap.fromString('XX\nXX');
@@ -230,17 +226,16 @@ X
     });
 
     test('Bitmap set with null should do nothing', () {
-      final b = Bitmap(width: 1, height: 1);
-      b.set(x: 0, y: 0, v: null);
+      final b = Bitmap(width: 1, height: 1)..set(x: 0, y: 0, v: null);
       expect(b.isDefined(x: 0, y: 0), isFalse);
     });
 
     test('Bitmap _mod utility should work', () {
       // Since _mod is top-level in lib/src/bitmap.dart, it's not exported.
       // But rect() uses it.
-      final b = Bitmap(width: 5, height: 5);
-      // rect() handles negative c.x by using _mod
-      b.rect(c: (x: -1, y: 0), size: (width: 1, height: 1), fn: true);
+      final b = Bitmap(width: 5, height: 5)
+        // rect() handles negative c.x by using _mod
+        ..rectV(c: (x: -1, y: 0), size: (width: 1, height: 1), v: true);
       expect(b.get(x: 4, y: 0), isTrue);
     });
   });

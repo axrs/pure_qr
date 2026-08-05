@@ -21,7 +21,7 @@ void main() {
     });
 
     test('alignmentPatterns', () {
-      expect(QrInfo.alignmentPatterns(version: 1), []);
+      expect(QrInfo.alignmentPatterns(version: 1), <int>[]);
       expect(QrInfo.alignmentPatterns(version: 2), [6, 18]);
       expect(QrInfo.alignmentPatterns(version: 7), [6, 22, 38]);
       expect(QrInfo.alignmentPatterns(version: 40), [6, 30, 58, 86, 114, 142, 170]);
@@ -32,7 +32,7 @@ void main() {
       // ecc low = 01, mask 0 = 000. data = 01000 = 8.
       // Expected result can be checked against known QR values or TS implementation.
       // For now, we'll verify consistency.
-      final bits = QrInfo.formatBits(ecc: ErrorCorrection.low, maskIdx: 0);
+      final bits = QrInfo.formatBits(ecc: .low, maskIdx: 0);
       expect(bits, isNonNegative);
       expect(bits, lessThan(1 << 15));
     });
@@ -43,20 +43,20 @@ void main() {
     });
 
     test('capacity', () {
-      final cap1L = QrInfo.capacity(version: 1, ecc: ErrorCorrection.low);
+      final cap1L = QrInfo.capacity(version: 1, ecc: .low);
       expect(cap1L.words, 7);
       expect(cap1L.numBlocks, 1);
       expect(cap1L.capacity, 152); // (26 - 7) * 8 = 19 * 8 = 152
 
-      final cap40H = QrInfo.capacity(version: 40, ecc: ErrorCorrection.high);
+      final cap40H = QrInfo.capacity(version: 40, ecc: .high);
       expect(cap40H.words, 30);
       expect(cap40H.numBlocks, 81);
     });
 
     test('lengthBits', () {
-      expect(QrInfo.lengthBits(version: 1, type: EncodingType.numeric), 10);
-      expect(QrInfo.lengthBits(version: 10, type: EncodingType.numeric), 12);
-      expect(QrInfo.lengthBits(version: 27, type: EncodingType.numeric), 14);
+      expect(QrInfo.lengthBits(version: 1, type: .numeric), 10);
+      expect(QrInfo.lengthBits(version: 10, type: .numeric), 12);
+      expect(QrInfo.lengthBits(version: 27, type: .numeric), 14);
     });
 
     test('detectType', () {

@@ -54,14 +54,6 @@ void _transpose32(Uint32List a) {
 
 /// Mutable monochrome bitmap used as the internal QR representation.
 class Bitmap {
-  final int width;
-  final int height;
-  final Uint32List _defined;
-  final Uint32List _value;
-  final int _words;
-  final int _fullWords;
-  final int _tailMask;
-
   Bitmap({required int width, required int height, List<List<DrawValue>>? data})
     : width = width,
       height = height,
@@ -89,7 +81,7 @@ class Bitmap {
     }
   }
 
-  static Bitmap fromString(String s) {
+  factory Bitmap.fromString(String s) {
     final trimmed = s.replaceAll(RegExp(r'^\n+|\n+$'), '');
     final lines = trimmed.split('\n');
     final height = lines.length;
@@ -110,6 +102,13 @@ class Bitmap {
     }
     return Bitmap(width: width, height: height, data: rows.isEmpty ? null : rows);
   }
+  final int width;
+  final int height;
+  final Uint32List _defined;
+  final Uint32List _value;
+  final int _words;
+  final int _fullWords;
+  final int _tailMask;
 
   bool isInside({required int x, required int y}) {
     return x >= 0 && x < width && y >= 0 && y < height;
@@ -165,37 +164,44 @@ class Bitmap {
     }
   }
 
-  Bitmap rect({required Point c, required Size size, required dynamic fn}) {
+  void rectFn({required Point c, required Size size, required DrawFn? fn}) {
+    _rect(c: c, size: size, fn: fn, v: null);
+  }
+
+  void rectV({required Point c, required Size size, required DrawValue? v}) {
+    _rect(c: c, size: size, fn: null, v: v);
+  }
+
+  void _rect({required Point c, required Size size, required DrawFn? fn, required DrawValue? v}) {
+    assert(fn != null || v != null, 'A DrawFn OR DrawValue IS required');
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
     final w = math.min(size.width, width - x);
     final h = math.min(size.height, height - y);
 
-    if (fn is! Function) {
-      if (fn is bool) {
-        _fillRectConst(x, y, w, h, fn);
-      }
-      return this;
+    if (v != null) {
+      _fillRectConst(x, y, w, h, v);
     }
 
-    for (var yPos = 0; yPos < h; yPos++) {
-      for (var xPos = 0; xPos < w; xPos++) {
-        final curX = x + xPos;
-        final curY = y + yPos;
-        final p = (x: xPos, y: yPos);
-        final val = fn(p, get(x: curX, y: curY));
-        set(x: curX, y: curY, v: val);
+    if (fn != null) {
+      for (var yPos = 0; yPos < h; yPos++) {
+        for (var xPos = 0; xPos < w; xPos++) {
+          final curX = x + xPos;
+          final curY = y + yPos;
+          final p = (x: xPos, y: yPos);
+          final val = fn(p, get(x: curX, y: curY));
+          set(x: curX, y: curY, v: val);
+        }
       }
     }
-    return this;
   }
 
-  Bitmap embed({required Point c, required Bitmap src}) {
+  void embed({required Point c, required Bitmap src}) {
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
     final w = math.min(src.width, width - x);
     final h = math.min(src.height, height - y);
-    if (w <= 0 || h <= 0) return this;
+    if (w <= 0 || h <= 0) return;
 
     for (var yPos = 0; yPos < h; yPos++) {
       for (var xPos = 0; xPos < w; xPos++) {
@@ -208,7 +214,6 @@ class Bitmap {
         }
       }
     }
-    return this;
   }
 
   Bitmap transpose() {
@@ -244,7 +249,7 @@ class Bitmap {
 
   Bitmap border({required int size, required DrawValue v}) {
     final res = Bitmap(width: width + 2 * size, height: height + 2 * size);
-    if (v != null) res.rect(c: (x: 0, y: 0), size: (width: res.width, height: res.height), fn: v);
+    if (v != null) res.rectV(c: (x: 0, y: 0), size: (width: res.width, height: res.height), v: v);
     res.embed(c: (x: size, y: size), src: this);
     return res;
   }
@@ -265,30 +270,56 @@ class Bitmap {
     return res;
   }
 
-  Bitmap hLine({required Point c, required int len, required dynamic fn}) {
+  void hLineFn({required Point c, required int len, required DrawFn fn}) {
+    _hLine(c: c, len: len, fn: fn, v: null);
+  }
+
+  void hLineV({required Point c, required int len, required DrawValue v}) {
+    _hLine(c: c, len: len, fn: null, v: v);
+  }
+
+  void _hLine({required Point c, required int len, required DrawFn? fn, required DrawValue? v}) {
+    assert(fn != null || v != null, 'DrawFn OR a DrawValue is required');
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
     final actualLen = (len == -1) ? width - x : math.min(len, width - x);
     for (var i = 0; i < actualLen; i++) {
       final curX = x + i;
-      final currVal = isDefined(x: curX, y: y) ? get(x: curX, y: y) : null;
-      final val = (fn is Function) ? fn((x: curX, y: y), currVal) : fn;
+      DrawValue val;
+      if (fn != null) {
+        final currVal = isDefined(x: curX, y: y) ? get(x: curX, y: y) : null;
+        val = fn((x: curX, y: y), currVal);
+      } else {
+        val = v;
+      }
       set(x: curX, y: y, v: val);
     }
-    return this;
   }
 
-  Bitmap vLine({required Point c, required int len, required dynamic fn}) {
+  void vLineFn({required Point c, required int len, required DrawFn fn}) {
+    vLine(c: c, len: len, fn: fn, v: null);
+  }
+
+  void vLineV({required Point c, required int len, required DrawValue v}) {
+    vLine(c: c, len: len, fn: null, v: v);
+  }
+
+  void vLine({required Point c, required int len, required DrawFn? fn, required DrawValue? v}) {
+    assert(fn != null || v != null, 'DrawFn OR DrawValue is required');
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
     final actualLen = (len == -1) ? height - y : math.min(len, height - y);
     for (var i = 0; i < actualLen; i++) {
       final curY = y + i;
-      final currVal = isDefined(x: x, y: curY) ? get(x: x, y: curY) : null;
-      final val = (fn is Function) ? fn((x: x, y: curY), currVal) : fn;
+      DrawValue val;
+      if (fn != null) {
+        final currVal = isDefined(x: x, y: curY) ? get(x: x, y: curY) : null;
+        val = fn((x: x, y: curY), currVal);
+      } else {
+        val = v;
+      }
       set(x: x, y: curY, v: val);
     }
-    return this;
   }
 
   @override
@@ -314,7 +345,7 @@ class Bitmap {
     for (var y = 0; y < height; y += 2) {
       for (var x = 0; x < width; x++) {
         final first = get(x: x, y: y);
-        final second = y + 1 >= height ? false : get(x: x, y: y + 1);
+        final second = !(y + 1 >= height) && get(x: x, y: y + 1);
         if (!first && !second) {
           sb.write('█');
         } else if (!first && second) {

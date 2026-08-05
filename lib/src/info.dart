@@ -1,6 +1,3 @@
-import 'dart:typed_data';
-import 'gf.dart';
-
 /// Error correction level.
 enum ErrorCorrection {
   low,
@@ -21,7 +18,7 @@ enum EncodingType {
 /// Metadata and helper methods for QR code generation.
 /// Reference: ISO/IEC 18004:2024
 class QrInfo {
-  QrInfo._();
+  const QrInfo._();
 
   /// ISO/IEC 18004:2024 Table 1: QR symbol codeword capacity by version (data plus error correction).
   static const List<int> bytes = [
@@ -417,7 +414,7 @@ class QrInfo {
   static List<int> alignmentPatterns({required int version}) {
     validateVersion(version);
     if (version == 1) return [];
-    final first = 6;
+    const first = 6;
     final last = size(version: version) - first - 1;
     final distance = last - first;
     final count = (distance / 28.0).ceil();
@@ -512,7 +509,7 @@ class QrInfo {
   }
 
   static const String numericAlphabet = '0123456789';
-  static const String alphanumericAlphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ \$\%*+-./:';
+  static const String alphanumericAlphabet = r'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
   static List<int> decodeAlphabet({required String alphabet, required String input}) {
     return input.split('').map((letter) {
@@ -533,8 +530,8 @@ class QrInfo {
     for (var i = 0; i < str.length; i++) {
       final char = str[i];
       if (numericAlphabet.contains(char)) continue;
-      type = EncodingType.alphanumeric;
-      if (!alphanumericAlphabet.contains(char)) return EncodingType.byte;
+      type = .alphanumeric;
+      if (!alphanumericAlphabet.contains(char)) return .byte;
     }
     return type;
   }
@@ -542,7 +539,9 @@ class QrInfo {
   static int popcnt(int n) {
     var c = 0;
     var v = n & 0xFFFFFFFF;
-    for (; v != 0; v &= v - 1) c++;
+    for (; v != 0; v &= v - 1) {
+      c++;
+    }
     return c;
   }
 

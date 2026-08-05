@@ -23,7 +23,7 @@ class Gf {
 
   /// Ensures the tables are initialized.
   static void _ensureInitialized() {
-    assert(_initialized);
+    assert(_initialized, 'The tables should be initialized before use');
   }
 
   /// Returns α^x in GF(2^8).
@@ -93,14 +93,14 @@ class Gf {
 
   static List<int> monomial(int degree, int coefficient) {
     if (coefficient == 0) return [0];
-    final res = List<int>.filled(degree + 1, 0);
+    final res = List.filled(degree + 1, 0);
     res[0] = coefficient;
     return res;
   }
 
   static List<int> mulPoly(List<int> a, List<int> b) {
     if (a.isEmpty || b.isEmpty || a[0] == 0 || b[0] == 0) return [0];
-    final res = List<int>.filled(a.length + b.length - 1, 0);
+    final res = List.filled(a.length + b.length - 1, 0);
     for (var i = 0; i < a.length; i++) {
       for (var j = 0; j < b.length; j++) {
         res[i + j] = add(
@@ -117,7 +117,7 @@ class Gf {
     if (b.isEmpty || b[0] == 0) return a;
     final larger = a.length >= b.length ? a : b;
     final smaller = a.length >= b.length ? b : a;
-    final res = List<int>.filled(larger.length, 0);
+    final res = List.filled(larger.length, 0);
     final diff = larger.length - smaller.length;
     for (var i = 0; i < diff; i++) {
       res[i] = larger[i];
@@ -136,7 +136,7 @@ class Gf {
 
   static List<int> mulPolyMonomial(List<int> p, int degree, int coefficient) {
     if (coefficient == 0) return [0];
-    final res = List<int>.filled(p.length + degree, 0);
+    final res = List.filled(p.length + degree, 0);
     for (var i = 0; i < p.length; i++) {
       res[i] = mul(x: p[i], y: coefficient);
     }
@@ -152,7 +152,7 @@ class Gf {
   }
 
   static List<int> remainderPoly(List<int> data, List<int> divisor) {
-    final out = List<int>.from(data);
+    final out = List.of(data);
     for (var i = 0; i < data.length - divisor.length + 1; i++) {
       final elm = out[i];
       if (elm == 0) continue;
@@ -222,12 +222,12 @@ class Gf {
 }
 
 class Rs {
+  const Rs({required this.eccWords});
   final int eccWords;
-  Rs({required this.eccWords});
 
   Uint8List encode(Uint8List from) {
     final d = Gf.divisorPoly(degree: eccWords);
-    final pol = List<int>.filled(from.length + d.length - 1, 0);
+    final pol = List.filled(from.length + d.length - 1, 0);
     for (var i = 0; i < from.length; i++) {
       pol[i] = from[i];
     }
@@ -236,9 +236,9 @@ class Rs {
 
   Uint8List decode(Uint8List to) {
     final res = Uint8List.fromList(to);
-    final poly = Gf.polynomial(List<int>.from(to));
+    final poly = Gf.polynomial(List.of(to));
 
-    final syndrome = List<int>.filled(eccWords, 0);
+    final syndrome = List.filled(eccWords, 0);
     var hasError = false;
     for (var i = 0; i < eccWords; i++) {
       final evl = Gf.evalPoly(poly, Gf.exp(x: i));
@@ -254,7 +254,7 @@ class Rs {
     final errorLocator = resEuclidian[0];
     final errorEvaluator = resEuclidian[1];
 
-    final locations = List<int>.filled(Gf.degree(errorLocator), 0);
+    final locations = List.filled(Gf.degree(errorLocator), 0);
     var e = 0;
     for (var i = 1; i < 256 && e < locations.length; i++) {
       if (Gf.evalPoly(errorLocator, i) == 0) {
@@ -292,5 +292,5 @@ class Rs {
 }
 
 extension Uint8Array on Uint8List {
-  static Uint8List fromList(List<int> list) => Uint8List.fromList(list);
+  static Uint8List fromList(List<int> list) => .fromList(list);
 }

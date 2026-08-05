@@ -1,5 +1,5 @@
-import 'package:test/test.dart';
 import 'package:dart_pmqr/src/gf.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('Gf', () {

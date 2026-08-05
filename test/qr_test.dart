@@ -8,7 +8,7 @@ void main() {
         text: 'hello',
         opts: QrOpts(
           version: 1,
-          ecc: ErrorCorrection.low,
+          ecc: .low,
           mask: 0,
         ),
       );
@@ -17,7 +17,7 @@ void main() {
       expect(bitmap.width, 25);
       expect(bitmap.height, 25);
 
-      final expectedAscii =
+      const expectedAscii =
           '█████████████████████████\n'
           '██ ▄▄▄▄▄ ██ ▀ ▄█ ▄▄▄▄▄ ██\n'
           '██ █   █ █▄ █ ▄█ █   █ ██\n'

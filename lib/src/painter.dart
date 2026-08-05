@@ -1,19 +1,19 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'bitmap.dart';
-import 'info.dart';
+import 'package:dart_pmqr/src/bitmap.dart';
+import 'package:dart_pmqr/src/info.dart';
 
 typedef MaskPattern = bool Function(int x, int y);
 
 final List<MaskPattern> patterns = [
-  (x, y) => (x + y) % 2 == 0,
-  (x, y) => y % 2 == 0,
+  (x, y) => (x + y).isEven,
+  (x, y) => y.isEven,
   (x, y) => x % 3 == 0,
   (x, y) => (x + y) % 3 == 0,
-  (x, y) => (y ~/ 2 + x ~/ 3) % 2 == 0,
+  (x, y) => (y ~/ 2 + x ~/ 3).isEven,
   (x, y) => ((x * y) % 2) + ((x * y) % 3) == 0,
-  (x, y) => (((x * y) % 2) + ((x * y) % 3)) % 2 == 0,
-  (x, y) => (((x + y) % 2) + ((x * y) % 3)) % 2 == 0,
+  (x, y) => (((x * y) % 2) + ((x * y) % 3)).isEven,
+  (x, y) => (((x + y) % 2) + ((x * y) % 3)).isEven,
 ];
 
 Bitmap drawTemplate({
@@ -26,24 +26,23 @@ Bitmap drawTemplate({
   var b = Bitmap(width: size + 2, height: size + 2);
 
   // Finder patterns
-  final finder = Bitmap(width: 3, height: 3)
-      .rect(c: (x: 0, y: 0), size: (width: 3, height: 3), fn: true)
+  final finder = (Bitmap(width: 3, height: 3)..rectV(c: (x: 0, y: 0), size: (width: 3, height: 3), v: true))
       .border(size: 1, v: false)
       .border(size: 1, v: true)
       .border(size: 1, v: false);
 
   b = b
-      .embed(c: (x: 0, y: 0), src: finder) // top left
-      .embed(c: (x: b.width - finder.width, y: 0), src: finder) // top right
-      .embed(c: (x: 0, y: b.height - finder.height), src: finder); // bottom left
+    ..embed(c: (x: 0, y: 0), src: finder) // top left
+    ..embed(c: (x: b.width - finder.width, y: 0), src: finder) // top right
+    ..embed(c: (x: 0, y: b.height - finder.height), src: finder); // bottom left
 
   b = b.rectSlice(offset: 1, size: size);
 
   // Alignment patterns
-  final align = Bitmap(
+  final align = (Bitmap(
     width: 1,
     height: 1,
-  ).rect(c: (x: 0, y: 0), size: (width: 1, height: 1), fn: true).border(size: 1, v: false).border(size: 1, v: true);
+  )..rectV(c: (x: 0, y: 0), size: (width: 1, height: 1), v: true)).border(size: 1, v: false).border(size: 1, v: true);
 
   final alignPos = QrInfo.alignmentPatterns(version: version);
   for (final y in alignPos) {
@@ -55,16 +54,16 @@ Bitmap drawTemplate({
 
   // Timing patterns
   b = b
-      .hLine(
-        c: (x: 0, y: 6),
-        len: -1,
-        fn: (Point p, DrawValue curr) => b.isDefined(x: p.x, y: 6) ? null : p.x % 2 == 0,
-      )
-      .vLine(
-        c: (x: 6, y: 0),
-        len: -1,
-        fn: (Point p, DrawValue curr) => b.isDefined(x: 6, y: p.y) ? null : p.y % 2 == 0,
-      );
+    ..hLineFn(
+      c: (x: 0, y: 6),
+      len: -1,
+      fn: (p, curr) => b.isDefined(x: p.x, y: 6) ? null : p.x.isEven,
+    )
+    ..vLineFn(
+      c: (x: 6, y: 0),
+      len: -1,
+      fn: (p, curr) => b.isDefined(x: 6, y: p.y) ? null : p.y.isEven,
+    );
 
   // Format information
   {
@@ -72,14 +71,26 @@ Bitmap drawTemplate({
     bool getBit(int i) => !test && ((bits >> i) & 1) == 1;
 
     // vertical
-    for (var i = 0; i < 6; i++) b.set(x: 8, y: i, v: getBit(i));
-    for (var i = 6; i < 8; i++) b.set(x: 8, y: i + 1, v: getBit(i));
-    for (var i = 8; i < 15; i++) b.set(x: 8, y: size - 15 + i, v: getBit(i));
+    for (var i = 0; i < 6; i++) {
+      b.set(x: 8, y: i, v: getBit(i));
+    }
+    for (var i = 6; i < 8; i++) {
+      b.set(x: 8, y: i + 1, v: getBit(i));
+    }
+    for (var i = 8; i < 15; i++) {
+      b.set(x: 8, y: size - 15 + i, v: getBit(i));
+    }
 
     // horizontal
-    for (var i = 0; i < 8; i++) b.set(x: size - i - 1, y: 8, v: getBit(i));
-    for (var i = 8; i < 9; i++) b.set(x: 15 - i, y: 8, v: getBit(i));
-    for (var i = 9; i < 15; i++) b.set(x: 15 - i - 1, y: 8, v: getBit(i));
+    for (var i = 0; i < 8; i++) {
+      b.set(x: size - i - 1, y: 8, v: getBit(i));
+    }
+    for (var i = 8; i < 9; i++) {
+      b.set(x: 15 - i, y: 8, v: getBit(i));
+    }
+    for (var i = 9; i < 15; i++) {
+      b.set(x: 15 - i - 1, y: 8, v: getBit(i));
+    }
 
     b.set(x: 8, y: size - 8, v: !test);
   }
@@ -91,8 +102,9 @@ Bitmap drawTemplate({
       final bit = !test && ((bits >> i) & 1) == 1;
       final x = i ~/ 3;
       final y = (i % 3) + size - 8 - 3;
-      b.set(x: y, y: x, v: bit);
-      b.set(x: x, y: y, v: bit);
+      b
+        ..set(x: y, y: x, v: bit)
+        ..set(x: x, y: y, v: bit);
     }
   }
 
@@ -179,8 +191,8 @@ int calculatePenalty(Bitmap b) {
   final p1List = [...finderPattern, ...lightPattern];
   final p2List = [...lightPattern, ...finderPattern];
 
-  final p1 = int.parse(p1List.map((e) => e ? '1' : '0').join(''), radix: 2);
-  final p2 = int.parse(p2List.map((e) => e ? '1' : '0').join(''), radix: 2);
+  final p1 = int.parse(p1List.map((e) => e ? '1' : '0').join(), radix: 2);
+  final p2 = int.parse(p2List.map((e) => e ? '1' : '0').join(), radix: 2);
   final pLen = p1List.length;
 
   var finder = 0;
@@ -211,7 +223,8 @@ Bitmap drawQRBest({
   required Uint8List data,
   int? maskIdx,
 }) {
-  if (maskIdx == null) {
+  var newMaskIdx = maskIdx;
+  if (newMaskIdx == null) {
     var bestScore = double.infinity;
     var bestMask = 0;
     for (var m = 0; m < 8; m++) {
@@ -221,7 +234,7 @@ Bitmap drawQRBest({
         bestMask = m;
       }
     }
-    maskIdx = bestMask;
+    newMaskIdx = bestMask;
   }
-  return drawQR(version: version, ecc: ecc, data: data, maskIdx: maskIdx!);
+  return drawQR(version: version, ecc: ecc, data: data, maskIdx: newMaskIdx);
 }

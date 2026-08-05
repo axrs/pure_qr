@@ -1,30 +1,23 @@
 /// Pure Dart port of Paul Miller's QR code generator & reader.
 library;
 
-export 'src/gf.dart';
-export 'src/bitmap.dart';
-export 'src/info.dart';
-export 'src/encoder.dart';
-export 'src/painter.dart';
-
 import 'dart:typed_data';
-import 'src/info.dart';
-import 'src/encoder.dart';
-import 'src/painter.dart';
-import 'src/bitmap.dart';
 
-export 'src/decoder.dart' show QrDecoder, QrImage, ImageFormat;
+import 'package:dart_pmqr/src/bitmap.dart';
+import 'package:dart_pmqr/src/encoder.dart';
+import 'package:dart_pmqr/src/info.dart';
+import 'package:dart_pmqr/src/painter.dart';
+
+export 'src/bitmap.dart';
+export 'src/decoder.dart' show ImageFormat, QrDecoder, QrImage;
+export 'src/encoder.dart';
+export 'src/gf.dart';
+export 'src/info.dart';
+export 'src/painter.dart';
 
 /// QR Code generation options.
 class QrOpts {
-  final ErrorCorrection ecc;
-  final EncodingType? encoding;
-  final int? version;
-  final int? mask;
-  final int border;
-  final int? scale;
-
-  QrOpts({
+  const QrOpts({
     this.ecc = ErrorCorrection.medium,
     this.encoding,
     this.version,
@@ -32,6 +25,12 @@ class QrOpts {
     this.border = 2,
     this.scale,
   });
+  final ErrorCorrection ecc;
+  final EncodingType? encoding;
+  final int? version;
+  final int? mask;
+  final int border;
+  final int? scale;
 }
 
 /// Encodes text into a QR code Bitmap.

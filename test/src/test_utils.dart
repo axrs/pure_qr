@@ -1,7 +1,8 @@
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:image/image.dart' as img;
+
 import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:image/image.dart' as img;
 
 QrImage readJPEG(String path) {
   final bytes = File(path).readAsBytesSync();
@@ -17,6 +18,6 @@ QrImage readJPEG(String path) {
     width: image.width,
     height: image.height,
     data: Uint8List.fromList(rgbaBytes),
-    format: ImageFormat.rgba,
+    format: .rgba,
   );
 }

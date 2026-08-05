@@ -1,9 +1,12 @@
+// As a benchmark, we want values explicitly declared
+// ignore_for_file: avoid_print, avoid_redundant_argument_values
+
 import 'dart:typed_data';
 import 'package:benchmark_harness/benchmark_harness.dart';
 import 'package:dart_pmqr/dart_pmqr.dart';
 
 abstract class QrBenchmark extends BenchmarkBase {
-  QrBenchmark(String name) : super(name);
+  const QrBenchmark(super.name);
 
   @override
   void report() {
@@ -14,10 +17,9 @@ abstract class QrBenchmark extends BenchmarkBase {
 }
 
 class EncodeBenchmark extends QrBenchmark {
+  EncodeBenchmark(String name, this.text, [this.opts]) : super('Encode $name');
   final String text;
   final QrOpts? opts;
-
-  EncodeBenchmark(String name, this.text, [this.opts]) : super('Encode $name');
 
   @override
   void run() {
@@ -26,10 +28,9 @@ class EncodeBenchmark extends QrBenchmark {
 }
 
 class DecodeBenchmark extends QrBenchmark {
+  DecodeBenchmark(String name, this.image, this.expected) : super('Decode: $name');
   final QrImage image;
   final String expected;
-
-  DecodeBenchmark(String name, this.image, this.expected) : super('Decode: $name');
 
   @override
   void run() {
@@ -44,14 +45,14 @@ QrImage bitmapToQrImage(Bitmap bm) {
   final data = Uint8List(bm.width * bm.height);
   for (var y = 0; y < bm.height; y++) {
     for (var x = 0; x < bm.width; x++) {
-      data[y * bm.width + x] = bm.get(x: x, y: y) == true ? 0 : 255;
+      data[y * bm.width + x] = bm.get(x: x, y: y) ? 0 : 255;
     }
   }
   return QrImage(
     width: bm.width,
     height: bm.height,
     data: data,
-    format: ImageFormat.grayscale,
+    format: .grayscale,
   );
 }
 
@@ -60,35 +61,35 @@ void main() {
   final largeText = 'H' * 768;
 
   print('# Encoding Benchmarks');
-  EncodeBenchmark('Numeric (V1, Med)', '1234567890', QrOpts(version: 1, ecc: ErrorCorrection.medium)).report();
-  EncodeBenchmark('Alphanum (V1, Med)', 'HELLO WORLD', QrOpts(version: 1, ecc: ErrorCorrection.medium)).report();
-  EncodeBenchmark('Byte (V1, Med)', 'hello world', QrOpts(version: 1, ecc: ErrorCorrection.medium)).report();
-  EncodeBenchmark('Large (V10, Med)', 'H' * 250, QrOpts(version: 10, ecc: ErrorCorrection.medium)).report();
-  EncodeBenchmark('Huge (V40, Med)', 'H' * 2000, QrOpts(version: 40, ecc: ErrorCorrection.medium)).report();
+  EncodeBenchmark('Numeric (V1, Med)', '1234567890', QrOpts(version: 1, ecc: .medium)).report();
+  EncodeBenchmark('Alphanum (V1, Med)', 'HELLO WORLD', QrOpts(version: 1, ecc: .medium)).report();
+  EncodeBenchmark('Byte (V1, Med)', 'hello world', QrOpts(version: 1, ecc: .medium)).report();
+  EncodeBenchmark('Large (V10, Med)', 'H' * 250, QrOpts(version: 10, ecc: .medium)).report();
+  EncodeBenchmark('Huge (V40, Med)', 'H' * 2000, QrOpts(version: 40, ecc: .medium)).report();
   EncodeBenchmark(
     'Huge (V40, Med, No Mask Search)',
     'H' * 2000,
-    QrOpts(version: 40, ecc: ErrorCorrection.medium, mask: 0),
+    QrOpts(version: 40, ecc: .medium, mask: 0),
   ).report();
 
   print('\n# Decoding Benchmarks');
   final smallBm = encodeQR(
-    text: 'HELLO WORLD',
-    opts: QrOpts(version: 1, ecc: ErrorCorrection.medium, scale: 4),
+    text: smallText,
+    opts: QrOpts(version: 1, ecc: .medium, scale: 4),
   );
   final smallImg = bitmapToQrImage(smallBm);
   DecodeBenchmark('Small V1 (scale 4)', smallImg, 'HELLO WORLD').report();
 
   final midBm = encodeQR(
     text: 'H' * 250,
-    opts: QrOpts(version: 10, ecc: ErrorCorrection.medium, scale: 2),
+    opts: QrOpts(version: 10, ecc: .medium, scale: 2),
   );
   final midImg = bitmapToQrImage(midBm);
   DecodeBenchmark('Mid V10 (scale 2)', midImg, 'H' * 250).report();
 
   final largeBm = encodeQR(
     text: 'H' * 1000,
-    opts: QrOpts(version: 40, ecc: ErrorCorrection.medium, scale: 1),
+    opts: QrOpts(version: 40, ecc: .medium, scale: 1),
   );
   final largeImg = bitmapToQrImage(largeBm);
   DecodeBenchmark('Huge V40 (scale 1)', largeImg, 'H' * 1000).report();

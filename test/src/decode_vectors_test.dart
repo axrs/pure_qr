@@ -1,7 +1,12 @@
-import 'package:test/test.dart';
-import 'test_utils.dart';
-import 'package:dart_pmqr/dart_pmqr.dart';
+// As a test file, we can ignore the use of print
+// ignore_for_file: avoid_print
+
 import 'dart:io';
+
+import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:test/test.dart';
+
+import 'test_utils.dart';
 
 void main() {
   const decoded = {
@@ -126,7 +131,7 @@ void main() {
       'image001.jpg': ['Test 03', 'Enough'],
       'image005.jpg': ['are', 'Test 01'],
     },
-    'monitor': {},
+    'monitor': <String, List<String>>{},
     'nominal': {
       'image005.jpg': ['{"lastNode":"OAK5","cids":{"pkey":"171227103636638907587520201AZ"}}'],
       'image006.jpg': ['{"lastNode":"OAK5","cids":{"pkey":"171227103636638907587520201AZ"}}'],
@@ -184,8 +189,8 @@ void main() {
       ],
       'image065.jpg': ['GH69-28945C'],
     },
-    'noncompliant': {},
-    'pathological': {},
+    'noncompliant': <String, List<String>>{},
+    'pathological': <String, List<String>>{},
     'perspective': {
       'image001.jpg': ['TEST 10 CM'],
       'image002.jpg': ['TEST 10 CM'],
@@ -288,21 +293,18 @@ void main() {
           final fileName = file.path.split('/').last;
           final relativePath = '$category/$fileName';
 
-          if (exclude.any((e) => relativePath.endsWith(e))) {
+          if (exclude.any(relativePath.endsWith)) {
             continue;
           }
 
           final expectedList = categoryData[fileName];
           if (expectedList == null) continue;
 
-          // print('Testing $relativePath');
           final qrImage = readJPEG(file.path);
           String? result;
           try {
             result = QrDecoder.decode(qrImage);
-          } catch (e) {
-            // print('Failed to decode $relativePath: $e');
-          }
+          } on Exception catch (_) {}
 
           expect(
             expectedList.contains(result),
