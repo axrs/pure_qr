@@ -111,8 +111,10 @@ Uint8List encodeBytes({
   final modeBits = QrInfo.modeBits[type]!;
 
   final bitsBuffer = StringBuffer()..write(modeBits + lenBits + encoded.toString());
+  qrLogVerbose('encodeBytes: bitstream length before padding: ${bitsBuffer.length}');
 
   if (bitsBuffer.length > cap.capacity) {
+    qrLog(() => 'encodeBytes: capacity overflow: bits=${bitsBuffer.length} capacity=${cap.capacity}');
     throw Exception('Capacity overflow: bits=${bitsBuffer.length} capacity=${cap.capacity}');
   }
 
@@ -140,6 +142,7 @@ Uint8List encodeBytes({
     byteList.add(int.parse(bits.substring(i, i + 8), radix: 2));
   }
 
+  qrLog(() => 'encodeBytes: total bytes to interleave: ${byteList.length}');
   final bytes = Uint8List.fromList(byteList);
   return Interleaver(version: version, ecc: ecc).encode(bytes);
 }

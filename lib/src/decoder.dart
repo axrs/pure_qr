@@ -725,9 +725,11 @@ class Detector {
     }
 
     if (found.length < 3) {
+      qrLog(() => 'Detector.findFinder: only found ${found.length} finder pattern candidates (need 3)');
       throw Exception('Finder: len(found) = ${found.length}');
     }
 
+    qrLogVerbose('Detector.findFinder: found ${found.length} candidates, searching for best trio');
     found.sort((i, j) => i.moduleSize.compareTo(j.moduleSize));
 
     var bestScore = double.infinity;
@@ -754,7 +756,12 @@ class Detector {
       }
     }
 
-    if (bestP == null) throw Exception('cannot find finder');
+    if (bestP == null) {
+      qrLog(() => 'Detector.findFinder: could not find a valid finder pattern trio among ${found.length} candidates');
+      throw Exception('cannot find finder');
+    }
+
+    qrLog(() => 'Detector.findFinder: identified best trio with score $bestScore');
 
     final p0 = bestP[0];
     final p1 = bestP[1];
@@ -1135,6 +1142,9 @@ class Detector {
     }
 
     final moduleSize = (moduleSizeAvg(bm: bm, p1: tl, p2: tr) + moduleSizeAvg(bm: bm, p1: tl, p2: bl)) / 2.0;
+    qrLog(
+      () => 'Detector.detect: tl=(${tl.x},${tl.y}) tr=(${tr.x},${tr.y}) bl=(${bl.x},${bl.y}) moduleSize=$moduleSize',
+    );
     if (moduleSize < 1.0) throw Exception('invalid moduleSize = $moduleSize');
 
     final tltr = (_distance(tl.x, tl.y, tr.x, tr.y) / moduleSize + 0.5).toInt();
@@ -1151,6 +1161,7 @@ class Detector {
     }
 
     final version = (size - 17) ~/ 4;
+    qrLog(() => 'Detector.detect: estimated size=$size, version=$version');
     QrInfo.validateVersion(version);
 
     Pattern? alignmentPattern;
@@ -1168,8 +1179,12 @@ class Detector {
       for (final i in [4, 8, 16]) {
         try {
           alignmentPattern = findAlignment(bm: bm, est: est, allowanceFactor: i.toDouble());
+          qrLog(() => 'Detector.detect: found alignment pattern at (${alignmentPattern!.x},${alignmentPattern!.y})');
           break;
         } on Exception catch (_) {}
+      }
+      if (alignmentPattern == null) {
+        qrLog(() => 'Detector.detect: alignment pattern not found, using estimated bottom-right');
       }
     }
 
@@ -1341,7 +1356,7 @@ class QrDecoder {
     final version = info.version;
     final ecc = info.ecc;
     final mask = info.mask;
-
+    qrLog(() => 'QrDecoder.decodeBitmap: version=$version, ecc=$ecc, mask=$mask');
     // Use a clean template for bit extraction
     final tpl = drawTemplate(version: version, ecc: ecc, maskIdx: mask, test: true);
     final cap = QrInfo.capacity(version: version, ecc: ecc);
@@ -1381,7 +1396,10 @@ class QrDecoder {
     final shortBlocks = cap.shortBlocks;
     final blockLen = cap.blockLen;
     final eccWords = cap.words;
-
+    qrLog(
+      () =>
+          'QrDecoder.decodeBitmap: deinterleaving $numBlocks blocks (short: $shortBlocks, len: $blockLen, ecc: $eccWords)',
+    );
     final dataBlocks = List.generate(
       numBlocks,
       (j) => Uint8List(j < shortBlocks ? blockLen + eccWords : blockLen + 1 + eccWords),
@@ -1441,6 +1459,7 @@ class QrDecoder {
   }
 
   static String _decodePayload({required int version, required Uint8List data}) {
+    qrLog(() => 'QrDecoder._decodePayload: version=$version, dataLen=${data.length}');
     var bits = data.map((b) => QrInfo.bin(b, 8)).join();
     String readBits(int n) {
       if (n > bits.length) throw Exception('Not enough bits');
@@ -1458,6 +1477,7 @@ class QrDecoder {
     while (bits.length >= 4) {
       final modeBits = readBits(4);
       final mode = QrInfo.modeFromBits(modeBits);
+      qrLogVerbose('QrDecoder._decodePayload: mode=$mode at bitOffset=${data.length * 8 - bits.length - 4}');
       if (mode == null) break; // Terminator or unknown
 
       if (mode == .eci) {

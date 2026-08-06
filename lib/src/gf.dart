@@ -1,5 +1,7 @@
 import 'dart:typed_data';
 
+import 'package:dart_pmqr/src/debug.dart';
+
 /// Galois Field (GF(2^8)) arithmetic for QR code encoding and decoding.
 ///
 /// Follows ISO/IEC 18004:2024 §7.5.2 / Annex A / Annex B.
@@ -235,6 +237,7 @@ class Rs {
   }
 
   Uint8List decode(Uint8List to) {
+    qrLog(() => 'Rs.decode(eccWords: $eccWords, length: ${to.length})');
     final res = Uint8List.fromList(to);
     final poly = Gf.polynomial(List.of(to));
 
@@ -247,6 +250,8 @@ class Rs {
     }
 
     if (!hasError) return res;
+
+    qrLog(() => 'Rs.decode: errors detected, attempting correction');
 
     final syndromePoly = Gf.polynomial(syndrome);
     final monomial = Gf.monomial(eccWords, 1);
@@ -262,7 +267,12 @@ class Rs {
       }
     }
 
-    if (e != locations.length) throw Exception('RS.decode: invalid errors number');
+    if (e != locations.length) {
+      qrLog(() => 'Rs.decode: failed to locate all errors (found $e, expected ${locations.length})');
+      throw Exception('RS.decode: invalid errors number');
+    }
+
+    qrLog(() => 'Rs.decode: correcting ${locations.length} errors');
 
     for (var i = 0; i < locations.length; i++) {
       final pos = res.length - 1 - Gf.log(x: locations[i]);
