@@ -108,12 +108,17 @@ class Binarizer {
 
   /// Converts an image to a monochrome Bitmap.
   static Bitmap toBitmap(QrImage image) {
-    initLuts();
     final width = image.width;
     final height = image.height;
     final data = image.data;
     final bytesPerPixel = image.bytesPerPixel;
     final pixLen = height * width;
+
+    if (data.length < pixLen * bytesPerPixel) {
+      throw Exception('toBitmap: image data length (${data.length}) is less than expected (${pixLen * bytesPerPixel})');
+    }
+
+    initLuts();
     final brightness = Uint8List(pixLen);
 
     if (image.format == .rgba) {
