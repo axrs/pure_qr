@@ -11,6 +11,7 @@ const bool _kDebugMode = !bool.fromEnvironment('dart.vm.product') && !bool.fromE
 /// Prints a debug message if [qrDebugEnabled] is true and we are in debug mode.
 void qrLog(String Function() message) {
   if (_kDebugMode && qrDebugEnabled) {
+    // ignore: avoid_print
     print('[QR] ${message()}');
   }
 }

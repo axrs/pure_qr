@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'package:dart_pmqr/src/bitmap.dart';
+import 'package:dart_pmqr/src/debug.dart';
 import 'package:dart_pmqr/src/info.dart';
 
 typedef MaskPattern = bool Function(int x, int y);
@@ -142,6 +143,7 @@ Bitmap drawQR({
   required int maskIdx,
   bool test = false,
 }) {
+  qrLog(() => 'drawQR(version: $version, ecc: $ecc, mask: $maskIdx)');
   final b = drawTemplate(version: version, ecc: ecc, maskIdx: maskIdx, test: test);
   var i = 0;
   final need = 8 * data.length;
@@ -225,6 +227,7 @@ Bitmap drawQRBest({
 }) {
   var newMaskIdx = maskIdx;
   if (newMaskIdx == null) {
+    qrLog(() => 'drawQRBest: searching for best mask (version: $version, ecc: $ecc)');
     var bestScore = double.infinity;
     var bestMask = 0;
     for (var m = 0; m < 8; m++) {

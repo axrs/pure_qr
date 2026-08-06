@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:dart_pmqr/src/bitmap.dart';
+import 'package:dart_pmqr/src/debug.dart';
 import 'package:dart_pmqr/src/gf.dart';
 import 'package:dart_pmqr/src/info.dart';
 import 'package:dart_pmqr/src/painter.dart';
@@ -108,6 +109,7 @@ class Binarizer {
 
   /// Converts an image to a monochrome Bitmap.
   static Bitmap toBitmap(QrImage image) {
+    qrLog(() => 'Binarizer.toBitmap(size: ${image.width}x${image.height})');
     final width = image.width;
     final height = image.height;
     final data = image.data;
@@ -1322,12 +1324,14 @@ class Detector {
 /// Decodes QR code from an image.
 class QrDecoder {
   static String decode(QrImage image) {
+    qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final bmp = Binarizer.toBitmap(image);
     final detected = Detector.detect(bmp);
     return decodeBitmap(detected.bits);
   }
 
   static String decodeBitmap(Bitmap bm) {
+    qrLog(() => 'QrDecoder.decodeBitmap(size: ${bm.width}x${bm.height})');
     final size = bm.height;
     if (size < 21 || (size & 0x03) != 1 || size != bm.width) {
       throw Exception('decode: invalid size=$size');

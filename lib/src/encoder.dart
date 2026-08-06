@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:dart_pmqr/src/debug.dart';
 import 'package:dart_pmqr/src/gf.dart';
 import 'package:dart_pmqr/src/info.dart';
 
@@ -70,6 +71,7 @@ Uint8List encodeBytes({
   required EncodingType type,
   Uint8List Function(String)? encoder,
 }) {
+  qrLog(() => 'encodeBytes(version: $version, ecc: $ecc, type: $type)');
   final effectiveEncoder = encoder ?? utf8ToBytes;
   final encoded = StringBuffer();
   var dataLen = data.length;

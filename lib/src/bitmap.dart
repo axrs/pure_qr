@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:dart_pmqr/src/debug.dart';
+
 /// Represents a 2D point.
 typedef Point = ({int x, int y});
 
@@ -233,6 +235,7 @@ class Bitmap {
   }
 
   Bitmap scale({required int factor}) {
+    qrLog(() => 'Bitmap.scale(factor: $factor)');
     if (factor <= 0) throw ArgumentError('factor must be positive');
     final res = Bitmap(width: width * factor, height: height * factor);
     for (var y = 0; y < res.height; y++) {
@@ -248,6 +251,7 @@ class Bitmap {
   }
 
   Bitmap border({required int size, required DrawValue v}) {
+    qrLog(() => 'Bitmap.border(size: $size, value: $v)');
     final res = Bitmap(width: width + 2 * size, height: height + 2 * size);
     if (v != null) res.rectV(c: (x: 0, y: 0), size: (width: res.width, height: res.height), v: v);
     res.embed(c: (x: size, y: size), src: this);

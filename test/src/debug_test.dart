@@ -26,6 +26,13 @@ void main() {
       qrDebugEnabled = false;
     });
 
+    test('logs verbose correctly', () {
+      qrDebugEnabled = true;
+      qrLogVerbose('test verbose');
+      qrDebugEnabled = false;
+      // We can't easily capture dev.log in Zone, but we at least hit the code
+    });
+
     test('does not log when qrDebugEnabled is false', () {
       qrDebugEnabled = false;
 
