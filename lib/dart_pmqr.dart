@@ -39,7 +39,7 @@ Bitmap encodeQR({
   required String text,
   QrOpts? opts,
 }) {
-  final options = opts ?? QrOpts();
+  final options = opts ?? const QrOpts();
   final encoding = options.encoding ?? QrInfo.detectType(text);
 
   var version = options.version;

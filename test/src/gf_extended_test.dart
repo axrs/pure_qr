@@ -24,7 +24,7 @@ void main() {
 
   group('Rs', () {
     test('encode/decode cycle', () {
-      final rs = Rs(eccWords: 2);
+      const rs = Rs(eccWords: 2);
       final data = Uint8List.fromList([1, 2, 3]);
       final encoded = rs.encode(data);
       expect(encoded.length, 2);
@@ -40,7 +40,7 @@ void main() {
     });
 
     test('decode with more errors than capacity throws', () {
-      final rs = Rs(eccWords: 2); // can correct 1 error
+      const rs = Rs(eccWords: 2); // can correct 1 error
       final data = Uint8List.fromList([1, 2, 3]);
       final encoded = rs.encode(data);
       final received = Uint8List.fromList([...data, ...encoded]);

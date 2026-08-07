@@ -173,7 +173,7 @@ void main() {
 
       drawAlignment(20, 20);
 
-      final est = Pattern(x: 22.5, y: 22.5, moduleSize: 1);
+      const est = Pattern(x: 22.5, y: 22.5, moduleSize: 1);
       final result = Detector.findAlignment(bm: bm, est: est, allowanceFactor: 10);
 
       expect(result.x, closeTo(22.0, 0.5));
@@ -258,10 +258,10 @@ void main() {
       final bm = Bitmap(width: 10, height: 10)..set(x: 5, y: 5, v: true);
 
       final from = [
-        Pattern(x: 0, y: 0, moduleSize: 1),
-        Pattern(x: 10, y: 0, moduleSize: 1),
-        Pattern(x: 10, y: 10, moduleSize: 1),
-        Pattern(x: 0, y: 10, moduleSize: 1),
+        const Pattern(x: 0, y: 0, moduleSize: 1),
+        const Pattern(x: 10, y: 0, moduleSize: 1),
+        const Pattern(x: 10, y: 10, moduleSize: 1),
+        const Pattern(x: 0, y: 10, moduleSize: 1),
       ];
       final to = [(x: 0.0, y: 0.0), (x: 10.0, y: 0.0), (x: 10.0, y: 10.0), (x: 0.0, y: 10.0)];
 
@@ -281,7 +281,7 @@ void main() {
     test('decode simple alphanumeric QR', () {
       // 1. Generate a QR code using our own encoder
       const text = 'HELLO WORLD 123';
-      final bm = encodeQR(text: text, opts: QrOpts(mask: 0, border: 0));
+      final bm = encodeQR(text: text, opts: const QrOpts(mask: 0, border: 0));
 
       // 2. Decode it back
       final decoded = QrDecoder.decodeBitmap(bm);
@@ -290,14 +290,14 @@ void main() {
 
     test('decode numeric QR', () {
       const text = '0123456789';
-      final bm = encodeQR(text: text, opts: QrOpts(border: 0));
+      final bm = encodeQR(text: text, opts: const QrOpts(border: 0));
       final decoded = QrDecoder.decodeBitmap(bm);
       expect(decoded, equals(text));
     });
 
     test('decode byte QR', () {
       const text = r'hello! @#$%';
-      final bm = encodeQR(text: text, opts: QrOpts(border: 0));
+      final bm = encodeQR(text: text, opts: const QrOpts(border: 0));
       final decoded = QrDecoder.decodeBitmap(bm);
       expect(decoded, equals(text));
     });
@@ -325,7 +325,7 @@ void main() {
       final text = 'VERSION 7 TEST' * 5;
       final bm = encodeQR(
         text: text,
-        opts: QrOpts(version: 7, ecc: .high),
+        opts: const QrOpts(version: 7, ecc: .high),
       );
 
       final imgData = Uint8List(bm.width * bm.height * 3);
@@ -343,7 +343,7 @@ void main() {
 
     test('QrDecoder parseInfo should handle errors and best matches', () {
       const text = 'TEST';
-      final bm = encodeQR(text: text, opts: QrOpts(version: 7));
+      final bm = encodeQR(text: text, opts: const QrOpts(version: 7));
       // bm includes border 2, size will be (4*7+17)+4 = 45+4=49.
       // QrDecoder.decodeBitmap expects exact QR size.
       // So let's get the raw bitmap.

@@ -17,7 +17,7 @@ void main() {
           final expected = item['content'] as String;
 
           test(filename, () {
-            File file = File('${dir.path}/$filename');
+            var file = File('${dir.path}/$filename');
             if (!file.existsSync()) {
               file = File('yomu/fixtures/qr_complex_images/$filename');
             }

@@ -71,7 +71,7 @@ void main() {
       Zone.current.fork(specification: spec).run(() {
         try {
           QrDecoder.decode(qrImage);
-        } catch (_) {
+        } on Exception catch (_) {
           // It might fail to decode but should log the attempt
         }
       });

@@ -731,7 +731,7 @@ class Detector {
     return found;
   }
 
-  static FinderPoints findFinder(Bitmap bm, {bool exhaustive = false}) {
+  static FinderPoints findFinder(Bitmap bm, {bool exhaustive = false, bool strict = true}) {
     final found = collectFinderCandidates(bm, exhaustive: exhaustive);
     if (found.length < 3) {
       qrLog(() => 'Detector.findFinder: only found ${found.length} finder pattern candidates (need 3)');
@@ -752,7 +752,7 @@ class Detector {
         for (var k = j + 1; k < found.length; k++) {
           final fk = found[k];
           if (fk.moduleSize > fi.moduleSize * 1.4) continue;
-          if (!isValidTrio(p0: fi, p1: fj, p2: fk)) continue;
+          if (strict && !isValidTrio(p0: fi, p1: fj, p2: fk)) continue;
           final arr = [square0, _distance2(fj.x, fj.y, fk.x, fk.y), _distance2(fi.x, fi.y, fk.x, fk.y)]..sort();
           final a = arr[0];
           final b = arr[1];
@@ -1341,22 +1341,22 @@ class Detector {
     return out;
   }
 
-  static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm) {
+  static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm, {bool strict = true}) {
     FinderPoints? trio;
     var bm = oBm;
     try {
-      trio = findFinder(bm);
+      trio = findFinder(bm, strict: strict);
     } on Exception catch (_) {
       // Retrying with an exhaustive scan for small codes in large/noisy images
       try {
-        trio = findFinder(bm, exhaustive: true);
+        trio = findFinder(bm, exhaustive: true, strict: strict);
       } on Exception catch (_) {
         // Retrying with negated bitmap for reflectance reversal
         final neg = _negate(bm);
         try {
-          trio = findFinder(neg);
+          trio = findFinder(neg, strict: strict);
         } on Exception catch (_) {
-          trio = findFinder(neg, exhaustive: true);
+          trio = findFinder(neg, exhaustive: true, strict: strict);
         }
         bm = neg; // Use negated bitmap from here on
       }
@@ -1446,7 +1446,7 @@ class Detector {
       for (final i in [4, 8, 16]) {
         try {
           alignmentPattern = findAlignment(bm: bm, est: est, allowanceFactor: i.toDouble());
-          qrLog(() => 'Detector.detect: found alignment pattern at (${alignmentPattern!.x},${alignmentPattern!.y})');
+          qrLog(() => 'Detector.detect: found alignment pattern at (${alignmentPattern!.x},${alignmentPattern.y})');
           break;
         } on Exception catch (_) {}
       }
@@ -1608,8 +1608,15 @@ class QrDecoder {
   static String decode(QrImage image) {
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final bmp = Binarizer.toBitmap(image);
-    final detected = Detector.detect(bmp);
-    return decodeBitmap(detected.bits);
+    try {
+      final detected = Detector.detect(bmp);
+      return decodeBitmap(detected.bits);
+    } on Exception catch (_) {
+      // The strict trio validation can reject heavily distorted codes
+      // (perspective, rotation); retry without it.
+      final detected = Detector.detect(bmp, strict: false);
+      return decodeBitmap(detected.bits);
+    }
   }
 
   /// Decodes every QR code found in the image.

@@ -79,8 +79,7 @@ void main() {
     }
 
     test('undefined pixels become black (defined)', () {
-      final bm = Bitmap(width: 40, height: 2);
-      bm.set(x: 5, y: 0, v: true);
+      final bm = Bitmap(width: 40, height: 2)..set(x: 5, y: 0, v: true);
       final neg = bm.negated();
       expect(neg.isDefined(x: 0, y: 0), isTrue);
       expect(neg.get(x: 0, y: 0), isTrue);
@@ -98,8 +97,7 @@ void main() {
     }
 
     test('removes isolated pixel and keeps solid block', () {
-      final bm = Bitmap(width: 40, height: 12);
-      bm.set(x: 20, y: 2, v: true); // isolated speckle
+      final bm = Bitmap(width: 40, height: 12)..set(x: 20, y: 2, v: true); // isolated speckle
       for (var y = 6; y < 11; y++) {
         for (var x = 6; x < 11; x++) {
           bm.set(x: x, y: y, v: true);

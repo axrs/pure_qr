@@ -61,35 +61,35 @@ void main() {
   final largeText = 'H' * 768;
 
   print('# Encoding Benchmarks');
-  EncodeBenchmark('Numeric (V1, Med)', '1234567890', QrOpts(version: 1, ecc: .medium)).report();
-  EncodeBenchmark('Alphanum (V1, Med)', 'HELLO WORLD', QrOpts(version: 1, ecc: .medium)).report();
-  EncodeBenchmark('Byte (V1, Med)', 'hello world', QrOpts(version: 1, ecc: .medium)).report();
-  EncodeBenchmark('Large (V10, Med)', 'H' * 250, QrOpts(version: 10, ecc: .medium)).report();
-  EncodeBenchmark('Huge (V40, Med)', 'H' * 2000, QrOpts(version: 40, ecc: .medium)).report();
+  EncodeBenchmark('Numeric (V1, Med)', '1234567890', const QrOpts(version: 1, ecc: .medium)).report();
+  EncodeBenchmark('Alphanum (V1, Med)', 'HELLO WORLD', const QrOpts(version: 1, ecc: .medium)).report();
+  EncodeBenchmark('Byte (V1, Med)', 'hello world', const QrOpts(version: 1, ecc: .medium)).report();
+  EncodeBenchmark('Large (V10, Med)', 'H' * 250, const QrOpts(version: 10, ecc: .medium)).report();
+  EncodeBenchmark('Huge (V40, Med)', 'H' * 2000, const QrOpts(version: 40, ecc: .medium)).report();
   EncodeBenchmark(
     'Huge (V40, Med, No Mask Search)',
     'H' * 2000,
-    QrOpts(version: 40, ecc: .medium, mask: 0),
+    const QrOpts(version: 40, ecc: .medium, mask: 0),
   ).report();
 
   print('\n# Decoding Benchmarks');
   final smallBm = encodeQR(
     text: smallText,
-    opts: QrOpts(version: 1, ecc: .medium, scale: 4),
+    opts: const QrOpts(version: 1, ecc: .medium, scale: 4),
   );
   final smallImg = bitmapToQrImage(smallBm);
   DecodeBenchmark('Small V1 (scale 4)', smallImg, 'HELLO WORLD').report();
 
   final midBm = encodeQR(
     text: 'H' * 250,
-    opts: QrOpts(version: 10, ecc: .medium, scale: 2),
+    opts: const QrOpts(version: 10, ecc: .medium, scale: 2),
   );
   final midImg = bitmapToQrImage(midBm);
   DecodeBenchmark('Mid V10 (scale 2)', midImg, 'H' * 250).report();
 
   final largeBm = encodeQR(
     text: 'H' * 1000,
-    opts: QrOpts(version: 40, ecc: .medium, scale: 1),
+    opts: const QrOpts(version: 40, ecc: .medium, scale: 1),
   );
   final largeImg = bitmapToQrImage(largeBm);
   DecodeBenchmark('Huge V40 (scale 1)', largeImg, 'H' * 1000).report();

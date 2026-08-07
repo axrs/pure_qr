@@ -6,7 +6,7 @@ void main() {
     test('Version 1 Level L for "hello"', () {
       final bitmap = encodeQR(
         text: 'hello',
-        opts: QrOpts(
+        opts: const QrOpts(
           version: 1,
           ecc: .low,
           mask: 0,
