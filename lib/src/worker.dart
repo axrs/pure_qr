@@ -139,6 +139,8 @@ class QrWorker {
     final receivePort = ReceivePort();
     mainSendPort.send(receivePort.sendPort);
 
+    final state = QrDecoderState();
+
     late final StreamSubscription<Object?> subscription;
     subscription = receivePort.listen((message) {
       if (message == 'shutdown') {
@@ -172,9 +174,9 @@ class QrWorker {
         try {
           final Object result;
           if (multi) {
-            result = QrDecoder.decodeMulti(image);
+            result = QrDecoder.decodeMulti(image, state: state);
           } else {
-            result = QrDecoder.decode(image);
+            result = QrDecoder.decode(image, state: state);
           }
           mainSendPort.send(<String, Object?>{
             'id': id,

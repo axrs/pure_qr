@@ -154,6 +154,63 @@ On iOS (BGRA8888) convert the frame to RGBA/grayscale first, or feed the bytes w
 `ImageFormat.rgba` after reordering channels. For best throughput, decode frames on a background
 isolate and throttle to a few frames per second.
 
+### 4. High-performance decoding (State reuse)
+
+For video streams or high-frequency decoding, you can reuse internal buffers to significantly
+reduce garbage collection pressure. The `QrDecoderState` pools large allocations like the
+luminance buffer and binarization scratchpad:
+
+```dart
+final state = QrDecoderState();
+
+void onFrame(QrImage frame) {
+  // Pass the state to reuse its internal buffers.
+  // The state is not thread-safe; use one per isolate/thread.
+  final results = QrDecoder.decodeMulti(frame, state: state);
+  // ...
+}
+```
+
+### 5. Background decoding with QrWorker
+
+For even better performance, especially in UI apps, use `QrWorker` to move decoding to a
+background isolate. It handles isolate spawning, uses `TransferableTypedData` for efficient
+zero-copy memory sharing, and **automatically manages its own `QrDecoderState`** to reuse
+buffers between frames:
+
+```dart
+final worker = await QrWorker.spawn();
+
+// The worker supports "latest wins" backpressure: if a new frame arrives
+// while the previous one is still decoding, the old one is dropped.
+// It also reuses internal buffers internally to minimize GC pressure.
+try {
+  final result = await worker.decode(image);
+  print('Found: ${result.text}');
+} catch (e) {
+  // Handle 'Superseded by a newer frame' or actual decode errors.
+}
+
+// When done:
+await worker.dispose();
+```
+
+### 6. Working with custom strides
+
+If your image data has padding at the end of rows (bytes-per-row > width * bytes-per-pixel)
+or non-standard pixel spacing, use `bytesPerRow` and `pixelStride`:
+
+```dart
+final image = QrImage(
+  width: width,
+  height: height,
+  data: bytes,
+  format: ImageFormat.rgb,
+  bytesPerRow: 2048, // e.g. row alignment
+  pixelStride: 4,    // e.g. RGB data in a 4-byte-per-pixel buffer
+);
+```
+
 ## API overview
 
 | Symbol                         | Purpose                                                                                 |
@@ -164,6 +221,8 @@ isolate and throttle to a few frames per second.
 | `QrImage`                      | Raw pixel input for decoding: `width`, `height`, `data`, `format`.                      |
 | `QrDecoder.decode(image)`      | Decode a single QR code (throws when none found).                                       |
 | `QrDecoder.decodeMulti(image)` | Decode all QR codes in an image (never throws).                                         |
+| `QrDecoderState`               | Reusable buffers to reduce GC pressure during repeated decodes.                          |
+| `QrWorker`                     | Background isolate decoder with zero-copy data transfer.                                |
 | `QrDecodeResult`               | Decoded payload plus location and code parameters.                                      |
 
 ## Performance
