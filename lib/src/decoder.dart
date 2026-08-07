@@ -731,8 +731,8 @@ class Detector {
     return found;
   }
 
-  static FinderPoints findFinder(Bitmap bm) {
-    final found = collectFinderCandidates(bm);
+  static FinderPoints findFinder(Bitmap bm, {bool exhaustive = false}) {
+    final found = collectFinderCandidates(bm, exhaustive: exhaustive);
     if (found.length < 3) {
       qrLog(() => 'Detector.findFinder: only found ${found.length} finder pattern candidates (need 3)');
       throw Exception('Finder: len(found) = ${found.length}');
@@ -752,6 +752,7 @@ class Detector {
         for (var k = j + 1; k < found.length; k++) {
           final fk = found[k];
           if (fk.moduleSize > fi.moduleSize * 1.4) continue;
+          if (!isValidTrio(p0: fi, p1: fj, p2: fk)) continue;
           final arr = [square0, _distance2(fj.x, fj.y, fk.x, fk.y), _distance2(fi.x, fi.y, fk.x, fk.y)]..sort();
           final a = arr[0];
           final b = arr[1];
@@ -1341,15 +1342,24 @@ class Detector {
   }
 
   static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm) {
-    FinderPoints trio;
+    FinderPoints? trio;
     var bm = oBm;
     try {
       trio = findFinder(bm);
     } on Exception catch (_) {
-      // Retrying with negated bitmap for reflectance reversal
-      final neg = _negate(bm);
-      trio = findFinder(neg);
-      bm = neg; // Use negated bitmap from here on
+      // Retrying with an exhaustive scan for small codes in large/noisy images
+      try {
+        trio = findFinder(bm, exhaustive: true);
+      } on Exception catch (_) {
+        // Retrying with negated bitmap for reflectance reversal
+        final neg = _negate(bm);
+        try {
+          trio = findFinder(neg);
+        } on Exception catch (_) {
+          trio = findFinder(neg, exhaustive: true);
+        }
+        bm = neg; // Use negated bitmap from here on
+      }
     }
     return detectTrio(bm: bm, trio: trio);
   }

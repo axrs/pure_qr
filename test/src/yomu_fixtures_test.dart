@@ -132,20 +132,10 @@ void main() {
     group('performance_test_images', () {
       final dir = Directory('yomu/fixtures/performance_test_images');
 
-      const exclude = [
-        'fullhd_noise_center_300px.png',
-        '4k_gradient_bottom_right_300px.png',
-        'fullhd_gradient_center_300px.png',
-        'fullhd_white_center_300px.png',
-        '4k_noise_bottom_right_300px.png',
-        '4k_white_bottom_right_300px.png',
-      ];
-
       if (dir.existsSync()) {
         final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.png')).toList();
         for (final file in files) {
           final filename = file.path.split('/').last;
-          if (exclude.contains(filename)) continue;
 
           test(filename, () {
             final qrImage = readPNG(file.path);
