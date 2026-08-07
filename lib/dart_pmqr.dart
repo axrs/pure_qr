@@ -10,7 +10,7 @@ import 'package:dart_pmqr/src/painter.dart';
 
 export 'src/bitmap.dart';
 export 'src/debug.dart' show qrDebugEnabled, qrLog, qrLogVerbose;
-export 'src/decoder.dart' show ImageFormat, QrDecoder, QrImage;
+export 'src/decoder.dart' show ImageFormat, Pattern, QrBounds, QrDecodeResult, QrDecoder, QrImage;
 export 'src/encoder.dart';
 export 'src/gf.dart';
 export 'src/info.dart';

@@ -77,6 +77,71 @@ class Pattern {
   }
 }
 
+/// Axis-aligned bounding box of a QR code within the source image, in pixels.
+class QrBounds {
+  const QrBounds({
+    required this.minX,
+    required this.minY,
+    required this.maxX,
+    required this.maxY,
+  });
+
+  final double minX;
+  final double minY;
+  final double maxX;
+  final double maxY;
+
+  double get width => maxX - minX;
+  double get height => maxY - minY;
+
+  @override
+  String toString() => 'QrBounds(minX: $minX, minY: $minY, maxX: $maxX, maxY: $maxY)';
+}
+
+/// A decoded QR code: its payload plus location and code parameters.
+class QrDecodeResult {
+  const QrDecodeResult({
+    required this.text,
+    required this.bounds,
+    required this.points,
+    required this.version,
+    required this.size,
+    required this.ecc,
+    required this.mask,
+    required this.moduleSize,
+  });
+
+  /// Decoded payload.
+  final String text;
+
+  /// Bounding box of the code within the source image, in pixels.
+  final QrBounds bounds;
+
+  /// Detected pattern centers in image coordinates:
+  /// top-left, top-right, bottom-right, bottom-left.
+  final List<Pattern> points;
+
+  /// QR code version (1..40).
+  final int version;
+
+  /// Code size in modules per side.
+  final int size;
+
+  /// Error correction level.
+  final ErrorCorrection ecc;
+
+  /// Mask pattern index (0..7).
+  final int mask;
+
+  /// Estimated module size in pixels.
+  final double moduleSize;
+
+  @override
+  String toString() =>
+      'QrDecodeResult(text: $text, bounds: $bounds, version: $version, '
+      'size: $size, ecc: $ecc, mask: $mask, moduleSize: $moduleSize)';
+}
+
 /// Core binarization and grayscale logic.
 class Binarizer {
   static const int grayscaleBlockSize = 8;
@@ -1605,27 +1670,70 @@ class Detector {
 
 /// Decodes QR code from an image.
 class QrDecoder {
-  static String decode(QrImage image) {
+  static QrDecodeResult decode(QrImage image) {
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final bmp = Binarizer.toBitmap(image);
     try {
       final detected = Detector.detect(bmp);
-      return decodeBitmap(detected.bits);
+      return _toResult(bits: detected.bits, points: detected.points);
     } on Exception catch (_) {
       // The strict trio validation can reject heavily distorted codes
       // (perspective, rotation); retry without it.
       final detected = Detector.detect(bmp, strict: false);
-      return decodeBitmap(detected.bits);
+      return _toResult(bits: detected.bits, points: detected.points);
     }
+  }
+
+  /// Builds a [QrDecodeResult] from a sampled code and its detected points.
+  static QrDecodeResult _toResult({required Bitmap bits, required List<Pattern> points}) {
+    final detailed = decodeBitmapDetailed(bits);
+    final size = bits.height;
+    final tl = points[0];
+    final tr = points[1];
+    final bl = points[3];
+    // Module axes in image space; finder centers are (size - 7) modules apart.
+    final d = (size - 7).toDouble();
+    final ax = (tr.x - tl.x) / d;
+    final ay = (tr.y - tl.y) / d;
+    final bx = (bl.x - tl.x) / d;
+    final by = (bl.y - tl.y) / d;
+    // The top-left finder center sits at module (3.5, 3.5).
+    ({double x, double y}) corner(double u, double v) => (
+      x: tl.x + (u - 3.5) * ax + (v - 3.5) * bx,
+      y: tl.y + (u - 3.5) * ay + (v - 3.5) * by,
+    );
+    final s = size.toDouble();
+    final corners = [corner(0, 0), corner(s, 0), corner(0, s), corner(s, s)];
+    var minX = corners.first.x;
+    var minY = corners.first.y;
+    var maxX = corners.first.x;
+    var maxY = corners.first.y;
+    for (final c in corners) {
+      minX = math.min(minX, c.x);
+      minY = math.min(minY, c.y);
+      maxX = math.max(maxX, c.x);
+      maxY = math.max(maxY, c.y);
+    }
+    final moduleSize = (math.sqrt(ax * ax + ay * ay) + math.sqrt(bx * bx + by * by)) / 2.0;
+    return QrDecodeResult(
+      text: detailed.text,
+      bounds: QrBounds(minX: minX, minY: minY, maxX: maxX, maxY: maxY),
+      points: points,
+      version: detailed.version,
+      size: size,
+      ecc: detailed.ecc,
+      mask: detailed.mask,
+      moduleSize: moduleSize,
+    );
   }
 
   /// Decodes every QR code found in the image.
   ///
-  /// Returns the decoded payloads in detection order, deduplicated. Unlike
-  /// [decode], this never throws when nothing is found — it returns an
-  /// empty list instead. Codes that are detected but fail to decode are
-  /// skipped.
-  static List<String> decodeMulti(QrImage image) {
+  /// Returns the decoded results in detection order, deduplicated by
+  /// payload. Unlike [decode], this never throws when nothing is found —
+  /// it returns an empty list instead. Codes that are detected but fail to
+  /// decode are skipped.
+  static List<QrDecodeResult> decodeMulti(QrImage image) {
     qrLog(() => 'QrDecoder.decodeMulti(size: ${image.width}x${image.height})');
     final bmp = Binarizer.toBitmap(image);
     var results = _decodeAllInBitmap(bmp);
@@ -1641,15 +1749,15 @@ class QrDecoder {
   }
 
   /// Decodes every trio in [bm], accepting a trio only when it decodes.
-  static List<String> _decodeAllInBitmap(Bitmap bm) {
-    final results = <String>[];
+  static List<QrDecodeResult> _decodeAllInBitmap(Bitmap bm) {
+    final results = <QrDecodeResult>[];
     Detector.findFinderMulti(
       bm,
       validate: (trio) {
         try {
           final detected = Detector.detectTrio(bm: bm, trio: trio);
-          final text = decodeBitmap(detected.bits);
-          if (!results.contains(text)) results.add(text);
+          final result = _toResult(bits: detected.bits, points: detected.points);
+          if (!results.any((r) => r.text == result.text)) results.add(result);
           return true;
         } on Exception catch (e) {
           qrLog(() => 'QrDecoder.decodeMulti: skipping undecodable trio ($e)');
@@ -1660,7 +1768,11 @@ class QrDecoder {
     return results;
   }
 
-  static String decodeBitmap(Bitmap bm) {
+  static String decodeBitmap(Bitmap bm) => decodeBitmapDetailed(bm).text;
+
+  /// Decodes a sampled QR bitmap, returning the payload together with the
+  /// parsed code parameters (version, error correction level, mask).
+  static ({String text, int version, ErrorCorrection ecc, int mask}) decodeBitmapDetailed(Bitmap bm) {
     qrLog(() => 'QrDecoder.decodeBitmap(size: ${bm.width}x${bm.height})');
     final size = bm.height;
     if (size < 21 || (size & 0x03) != 1 || size != bm.width) {
@@ -1756,7 +1868,8 @@ class QrDecoder {
       }
     }
 
-    return _decodePayload(version: version, data: correctedData);
+    final text = _decodePayload(version: version, data: correctedData);
+    return (text: text, version: version, ecc: ecc, mask: mask);
   }
 
   static int _getTSBlockOffset(int version, ErrorCorrection ecc, int blockIdx) {

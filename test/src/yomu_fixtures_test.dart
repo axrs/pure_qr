@@ -29,7 +29,7 @@ void main() {
 
             final qrImage = readPNG(file.path);
             final result = QrDecoder.decode(qrImage);
-            expect(result, expected);
+            expect(result.text, expected);
           });
         }
       }
@@ -51,7 +51,7 @@ void main() {
           }
           final qrImage = readPNG(file.path);
           final results = QrDecoder.decodeMulti(qrImage);
-          expect(results, unorderedEquals(entry.value));
+          expect(results.map((r) => r.text), unorderedEquals(entry.value));
         });
       }
     });
@@ -66,7 +66,7 @@ void main() {
             final qrImage = readPNG(file.path);
             final result = QrDecoder.decode(qrImage);
             expect(result, isNotNull);
-            expect(result, isNotEmpty);
+            expect(result.text, isNotEmpty);
           });
         }
       }
@@ -108,7 +108,7 @@ void main() {
           test(filename, () {
             final qrImage = readPNG(file.path);
             final result = QrDecoder.decode(qrImage);
-            expect(result, 'Hello World');
+            expect(result.text, 'Hello World');
           });
         }
       }
@@ -123,7 +123,7 @@ void main() {
           test(filename, () {
             final qrImage = readPNG(file.path);
             final result = QrDecoder.decode(qrImage);
-            expect(result, contains('UNEVEN_LIGHTING'));
+            expect(result.text, contains('UNEVEN_LIGHTING'));
           });
         }
       }
@@ -140,7 +140,7 @@ void main() {
           test(filename, () {
             final qrImage = readPNG(file.path);
             final result = QrDecoder.decode(qrImage);
-            expect(result, contains('PerfTest'));
+            expect(result.text, contains('PerfTest'));
           });
         }
       }

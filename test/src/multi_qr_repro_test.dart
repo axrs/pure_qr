@@ -24,7 +24,7 @@ void main() {
         }
         final qrImage = readPNG(file.path);
         final results = QrDecoder.decodeMulti(qrImage);
-        expect(results, unorderedEquals(entry.value));
+        expect(results.map((r) => r.text), unorderedEquals(entry.value));
       });
     }
 
@@ -65,7 +65,7 @@ void main() {
         }
       }
       final image = QrImage(width: width, height: h, data: data, format: .grayscale);
-      expect(QrDecoder.decodeMulti(image), ['dup']);
+      expect(QrDecoder.decodeMulti(image).map((r) => r.text), ['dup']);
     });
 
     test('decodeMulti decodes two distinct generated codes', () {
@@ -84,7 +84,7 @@ void main() {
         }
       }
       final image = QrImage(width: width, height: h, data: data, format: .grayscale);
-      expect(QrDecoder.decodeMulti(image), unorderedEquals(['Alpha', 'Beta']));
+      expect(QrDecoder.decodeMulti(image).map((r) => r.text), unorderedEquals(['Alpha', 'Beta']));
     });
 
     test('decodeMulti decodes inverted (reflectance reversed) codes', () {
@@ -98,7 +98,7 @@ void main() {
         }
       }
       final image = QrImage(width: w, height: h, data: data, format: .grayscale);
-      expect(QrDecoder.decodeMulti(image), ['Inverted']);
+      expect(QrDecoder.decodeMulti(image).map((r) => r.text), ['Inverted']);
     });
   });
 }

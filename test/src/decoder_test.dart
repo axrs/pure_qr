@@ -338,7 +338,75 @@ void main() {
       }
       final img = QrImage(width: bm.width, height: bm.height, data: imgData, format: .rgb);
       final decoded = QrDecoder.decode(img);
-      expect(decoded, equals(text));
+      expect(decoded.text, equals(text));
+    });
+
+    test('decode returns bounding box and QR info', () {
+      const text = 'BOUNDS TEST';
+      const scale = 4;
+      const border = 4;
+      final bm = encodeQR(
+        text: text,
+        opts: const QrOpts(version: 2, ecc: .quartile, scale: scale, border: border),
+      );
+      final imgData = Uint8List(bm.width * bm.height);
+      for (var y = 0; y < bm.height; y++) {
+        for (var x = 0; x < bm.width; x++) {
+          imgData[y * bm.width + x] = bm.get(x: x, y: y) ? 0 : 255;
+        }
+      }
+      final img = QrImage(width: bm.width, height: bm.height, data: imgData, format: .grayscale);
+
+      final result = QrDecoder.decode(img);
+      expect(result.text, equals(text));
+      expect(result.version, equals(2));
+      expect(result.size, equals(25));
+      expect(result.ecc, equals(ErrorCorrection.quartile));
+      expect(result.mask, inInclusiveRange(0, 7));
+      expect(result.moduleSize, closeTo(scale.toDouble(), 1.0));
+      expect(result.points, hasLength(4));
+
+      // The code occupies pixels [border*scale, border*scale + 25*scale).
+      const offset = border * scale;
+      const codePx = 25 * scale;
+      final bounds = result.bounds;
+      expect(bounds.minX, closeTo(offset, scale));
+      expect(bounds.minY, closeTo(offset, scale));
+      expect(bounds.maxX, closeTo(offset + codePx, scale));
+      expect(bounds.maxY, closeTo(offset + codePx, scale));
+      expect(bounds.width, closeTo(codePx, 2 * scale));
+      expect(bounds.height, closeTo(codePx, 2 * scale));
+      expect(bounds.toString(), contains('QrBounds'));
+      expect(result.toString(), contains('QrDecodeResult'));
+    });
+
+    test('decodeMulti returns bounds and info for each code', () {
+      final a = encodeQR(text: 'Alpha', opts: const QrOpts(scale: 4, border: 4));
+      final b = encodeQR(text: 'Beta', opts: const QrOpts(scale: 4, border: 4));
+      final w = a.width;
+      final h = a.height;
+      const gap = 40;
+      final width = w * 2 + gap;
+      final data = Uint8List.fromList(List.filled(width * h, 255));
+      for (var y = 0; y < h; y++) {
+        for (var x = 0; x < w; x++) {
+          data[y * width + x] = a.get(x: x, y: y) ? 0 : 255;
+          data[y * width + (w + gap + x)] = b.get(x: x, y: y) ? 0 : 255;
+        }
+      }
+      final image = QrImage(width: width, height: h, data: data, format: .grayscale);
+
+      final results = QrDecoder.decodeMulti(image);
+      expect(results.map((r) => r.text), unorderedEquals(['Alpha', 'Beta']));
+      for (final result in results) {
+        expect(result.version, equals(1));
+        expect(result.size, equals(21));
+        expect(result.points, hasLength(4));
+      }
+      final alpha = results.firstWhere((r) => r.text == 'Alpha');
+      final beta = results.firstWhere((r) => r.text == 'Beta');
+      // Alpha sits left of Beta; their bounding boxes must not overlap.
+      expect(alpha.bounds.maxX, lessThan(beta.bounds.minX));
     });
 
     test('QrDecoder parseInfo should handle errors and best matches', () {

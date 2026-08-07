@@ -303,7 +303,7 @@ void main() {
           final qrImage = readJPEG(file.path);
           String? result;
           try {
-            result = QrDecoder.decode(qrImage);
+            result = QrDecoder.decode(qrImage).text;
           } on Exception catch (_) {}
 
           expect(
