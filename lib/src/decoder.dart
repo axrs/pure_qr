@@ -299,6 +299,26 @@ class Binarizer {
     }
 
     final matrix = Bitmap(width: width, height: height);
+    final mWords = matrix.wordsPerRow;
+    final mVal = matrix.valueWords;
+    final mDef = matrix.definedWords;
+
+    // ORs an 8-pixel [bits] byte into the packed bitmap at ([px], [py]).
+    // Only dark (true) pixels are written, so overlapping blocks are safe.
+    void orByte(int px, int py, int bits) {
+      if (bits == 0) return;
+      final wi = py * mWords + (px >> 5);
+      final sh = px & 31;
+      final lo = (bits << sh) & 0xFFFFFFFF;
+      mVal[wi] |= lo;
+      mDef[wi] |= lo;
+      if (sh > 24) {
+        final hi = bits >> (32 - sh);
+        mVal[wi + 1] |= hi;
+        mDef[wi + 1] |= hi;
+      }
+    }
+
     const rad = 2;
     const win = rad * 2 + 1;
     const area = win * win;
@@ -331,9 +351,7 @@ class Binarizer {
         if (average < min) continue;
         if (average >= max) {
           for (var yy = 0; yy < block; yy++) {
-            for (var xx = 0; xx < block; xx++) {
-              matrix.set(x: xPos + xx, y: yPos + yy, v: true);
-            }
+            orByte(xPos, yPos + yy, 0xff);
           }
           continue;
         }
@@ -374,11 +392,11 @@ class Binarizer {
 
         for (var yy = 0; yy < block; yy++) {
           final pos = (yPos + yy) * width + xPos;
+          var bits = 0;
           for (var xx = 0; xx < block; xx++) {
-            if (brightness[pos + xx] <= cut) {
-              matrix.set(x: xPos + xx, y: yPos + yy, v: true);
-            }
+            if (brightness[pos + xx] <= cut) bits |= 1 << xx;
           }
+          orByte(xPos, yPos + yy, bits);
         }
       }
     }
@@ -392,18 +410,6 @@ class Detector {
   static const double patternVarianceDiagonal = 1.333;
   static const int patternMinConfirmations = 2;
   static const int detectMinRowSkip = 3;
-
-  /// Counts trailing zeroes in a 32-bit integer.
-  static int _ctz32(int ov) {
-    var v = ov & 0xFFFFFFFF;
-    if (v == 0) return 32;
-    var count = 0;
-    while ((v & 1) == 0) {
-      v >>= 1;
-      count++;
-    }
-    return count;
-  }
 
   static double _distance2(double x1, double y1, double x2, double y2) {
     final dx = x1 - x2;
@@ -522,17 +528,8 @@ class Detector {
 
     bool bitAt(int x) => bm.get(x: x, y: y);
 
-    int runLen(int x, bool want) {
-      var len = 0;
-      for (var ix = x; ix < xEnd; ix++) {
-        if (bitAt(ix) == want) {
-          len++;
-        } else {
-          break;
-        }
-      }
-      return len;
-    }
+    // Word-level run scanning: measures runs 32 pixels at a time.
+    int runLen(int x, bool want) => bm.scanRun(x: x, y: y, xEnd: xEnd, v: want);
 
     var pos = 0;
     var x = xStart;
@@ -1192,61 +1189,153 @@ class Detector {
       });
     });
 
+    final t00 = transform[0][0];
+    final t01 = transform[0][1];
+    final t02 = transform[0][2];
+    final t10 = transform[1][0];
+    final t11 = transform[1][1];
+    final t12 = transform[1][2];
+    final t20 = transform[2][0];
+    final t21 = transform[2][1];
+    final t22 = transform[2][2];
+    final maxSrcX = bm.width - 1;
+    final maxSrcY = bm.height - 1;
+    final srcWords = bm.wordsPerRow;
+    final srcVal = bm.valueWords;
+
     final res = Bitmap(width: size, height: size);
     for (var y = 0; y < size; y++) {
+      final yf = y + 0.5;
       for (var x = 0; x < size; x++) {
         final xf = x + 0.5;
-        final yf = y + 0.5;
-        final den = transform[2][0] * xf + transform[2][1] * yf + transform[2][2];
-        final px = (transform[0][0] * xf + transform[0][1] * yf + transform[0][2]) / den;
-        final py = (transform[1][0] * xf + transform[1][1] * yf + transform[1][2]) / den;
+        final den = t20 * xf + t21 * yf + t22;
+        final px = (t00 * xf + t01 * yf + t02) / den;
+        final py = (t10 * xf + t11 * yf + t12) / den;
 
-        final ix = Binarizer._cap(px.toInt(), min: 0, max: bm.width - 1);
-        final iy = Binarizer._cap(py.toInt(), min: 0, max: bm.height - 1);
+        var ix = px.toInt();
+        if (ix < 0) ix = 0;
+        if (ix > maxSrcX) ix = maxSrcX;
+        var iy = py.toInt();
+        if (iy < 0) iy = 0;
+        if (iy > maxSrcY) iy = maxSrcY;
 
-        if (bm.get(x: ix, y: iy)) {
-          res.set(x: x, y: y, v: true);
-        } else {
-          res.set(x: x, y: y, v: false);
-        }
+        final bit = (srcVal[iy * srcWords + (ix >> 5)] >> (ix & 31)) & 1;
+        res.set(x: x, y: y, v: bit != 0);
       }
     }
     return res;
   }
 
   /// Negates a bitmap for reflectance-reversed (light-on-dark) codes.
-  static Bitmap _negate(Bitmap bm) {
-    final neg = Bitmap(width: bm.width, height: bm.height);
-    for (var y = 0; y < bm.height; y++) {
-      for (var x = 0; x < bm.width; x++) {
-        neg.set(
-          x: x,
-          y: y,
-          v: !bm.get(x: x, y: y),
-        );
-      }
-    }
-    return neg;
-  }
+  static Bitmap _negate(Bitmap bm) => bm.negated();
 
   /// Applies a 3x3 majority (despeckle) filter to remove isolated noise
   /// pixels while preserving solid black/white runs.
+  ///
+  /// Implemented with SWAR (SIMD-within-a-register) bit-plane adders: each
+  /// 32-bit word processes 32 pixels at once. Horizontal 3-pixel sums are
+  /// stored as two bit planes (h0, h1) per word; three row sums are then
+  /// combined with carry-save adders and the majority (>= 5 of 9) is derived
+  /// from the resulting bit planes. Edge pixels are clamped (replicated),
+  /// matching the previous per-pixel implementation.
   static Bitmap despeckle(Bitmap bm) {
-    final out = Bitmap(width: bm.width, height: bm.height);
-    final maxX = bm.width - 1;
-    final maxY = bm.height - 1;
-    for (var y = 0; y < bm.height; y++) {
-      for (var x = 0; x < bm.width; x++) {
-        var black = 0;
-        for (var dy = -1; dy <= 1; dy++) {
-          for (var dx = -1; dx <= 1; dx++) {
-            final nx = Binarizer._cap(x + dx, min: 0, max: maxX);
-            final ny = Binarizer._cap(y + dy, min: 0, max: maxY);
-            if (bm.get(x: nx, y: ny)) black++;
-          }
+    const wordMask = 0xFFFFFFFF;
+    final width = bm.width;
+    final height = bm.height;
+    final out = Bitmap(width: width, height: height);
+    final words = bm.wordsPerRow;
+    final src = bm.valueWords;
+    final dstV = out.valueWords;
+    final dstD = out.definedWords;
+    final tailMask = bm.tailMask;
+    final lastBit = (width - 1) & 31;
+    final lastWord = words - 1;
+
+    // Computes horizontal 3-sum bit planes for the row starting at [base].
+    // h0[i] holds the low bits, h1[i] the high bits of (left+center+right).
+    void hSum(int base, Uint32List h0, Uint32List h1) {
+      for (var i = 0; i < words; i++) {
+        final c = src[base + i];
+        // Left neighbor (x-1) aligned to x: shift left, carry from prev word.
+        var l = (c << 1) & wordMask;
+        if (i > 0) {
+          l |= src[base + i - 1] >> 31;
+        } else {
+          l |= c & 1; // clamp: left of x=0 is x=0
         }
-        out.set(x: x, y: y, v: black >= 5);
+        // Right neighbor (x+1) aligned to x: shift right, carry from next word.
+        var r = c >> 1;
+        if (i < lastWord) {
+          r |= (src[base + i + 1] << 31) & wordMask;
+        }
+        if (i == lastWord) {
+          r |= c & (1 << lastBit); // clamp: right of x=width-1 is itself
+        }
+        // Full adder: l + c + r -> (h0, h1)
+        h0[i] = l ^ c ^ r;
+        h1[i] = (l & c) | (r & (l ^ c));
       }
+    }
+
+    final rows0 = List<Uint32List>.generate(3, (_) => Uint32List(words));
+    final rows1 = List<Uint32List>.generate(3, (_) => Uint32List(words));
+
+    // Prime with row 0 (clamped top) and row 0 itself.
+    hSum(0, rows0[0], rows1[0]);
+    rows0[1].setAll(0, rows0[0]);
+    rows1[1].setAll(0, rows1[0]);
+
+    for (var y = 0; y < height; y++) {
+      final nextY = y + 1 < height ? y + 1 : height - 1;
+      if (nextY == y) {
+        // clamp: bottom row replicates itself
+        rows0[2].setAll(0, rows0[1]);
+        rows1[2].setAll(0, rows1[1]);
+      } else {
+        hSum(nextY * words, rows0[2], rows1[2]);
+      }
+
+      final a0 = rows0[0];
+      final b0 = rows0[1];
+      final c0 = rows0[2];
+      final a1 = rows1[0];
+      final b1 = rows1[1];
+      final c1 = rows1[2];
+      final outBase = y * words;
+      for (var i = 0; i < words; i++) {
+        final x0 = a0[i];
+        final y0 = b0[i];
+        final z0 = c0[i];
+        final x1 = a1[i];
+        final y1 = b1[i];
+        final z1 = c1[i];
+        // Vertical sums of the three horizontal 3-sums:
+        // total = (l0 + 2*l1) + 2*(v0 + 2*v1) = l0 + 2*(l1 + v0) + 4*v1
+        final l0 = x0 ^ y0 ^ z0;
+        final l1 = (x0 & y0) | (z0 & (x0 ^ y0));
+        final v0 = x1 ^ y1 ^ z1;
+        final v1 = (x1 & y1) | (z1 & (x1 ^ y1));
+        // m = l1 + v0 (2s place), p = m1 + v1 (4s place)
+        final m0 = l1 ^ v0;
+        final m1 = l1 & v0;
+        final p0 = m1 ^ v1;
+        final p1 = m1 & v1;
+        // total = l0 + 2*m0 + 4*p0 + 8*p1; majority (>= 5 of 9):
+        final result = p1 | (p0 & (m0 | l0));
+        final mask = i == lastWord ? tailMask : wordMask;
+        dstV[outBase + i] = result & mask;
+        dstD[outBase + i] = mask;
+      }
+
+      // Rotate row buffers: (top, mid, bot) -> (mid, bot, scratch)
+      final t0 = rows0[0];
+      rows0[0] = rows0[1];
+      rows0[1] = rows0[2];
+      rows0[2] = t0;
+      final t1 = rows1[0];
+      rows1[0] = rows1[1];
+      rows1[1] = rows1[2];
+      rows1[2] = t1;
     }
     return out;
   }

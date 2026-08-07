@@ -112,6 +112,66 @@ class Bitmap {
   final int _fullWords;
   final int _tailMask;
 
+  /// Number of 32-bit words per row in the packed representation.
+  int get wordsPerRow => _words;
+
+  /// Packed value bits (word-level access for performance-critical code).
+  Uint32List get valueWords => _value;
+
+  /// Packed defined bits (word-level access for performance-critical code).
+  Uint32List get definedWords => _defined;
+
+  /// Mask of valid bits in the last word of each row.
+  int get tailMask => _tailMask;
+
+  /// Returns the length of the horizontal run of pixels equal to [v]
+  /// starting at ([x], [y]) and not extending past [xEnd] (exclusive).
+  ///
+  /// Uses word-level scanning: undefined pixels read as `false`, matching
+  /// the semantics of [get].
+  int scanRun({required int x, required int y, required int xEnd, required bool v}) {
+    if (x >= xEnd) return 0;
+    final rowBase = y * _words;
+    var wi = x >> 5;
+    var bit = x & 31;
+    final lastWord = (xEnd - 1) >> 5;
+    while (true) {
+      // Bits equal to `v` become 1; invert for white runs.
+      var w = _value[rowBase + wi];
+      if (!v) w = ~w & 0xFFFFFFFF;
+      // Mismatch bits at or after `bit`.
+      final mism = ~w & 0xFFFFFFFF & (0xFFFFFFFF << bit);
+      if (mism != 0) {
+        final end = (wi << 5) + ((mism & -mism).bitLength - 1);
+        final capped = end < xEnd ? end : xEnd;
+        return capped - x;
+      }
+      if (wi == lastWord) return xEnd - x;
+      wi++;
+      bit = 0;
+    }
+  }
+
+  /// Returns a bitmap with every pixel defined and inverted
+  /// (undefined pixels read as white and become black).
+  Bitmap negated() {
+    final res = Bitmap(width: width, height: height);
+    final rv = res._value;
+    final rd = res._defined;
+    for (var y = 0; y < height; y++) {
+      final base = y * _words;
+      for (var i = 0; i < _fullWords; i++) {
+        rv[base + i] = ~_value[base + i] & 0xFFFFFFFF;
+        rd[base + i] = 0xFFFFFFFF;
+      }
+      if (_fullWords < _words) {
+        rv[base + _fullWords] = ~_value[base + _fullWords] & _tailMask;
+        rd[base + _fullWords] = _tailMask;
+      }
+    }
+    return res;
+  }
+
   bool isInside({required int x, required int y}) {
     return x >= 0 && x < width && y >= 0 && y < height;
   }
