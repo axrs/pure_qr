@@ -1,7 +1,5 @@
 name: pure_qr
-description: |
-  A Pure Dart port of [Paul Millr's QR](https://github.com/paulmillr/qr). 
-  A Minimal 0-dependency QR code generator & reader.
+description: A minimal, **zero-dependency**, pure Dart QR code generator & reader.
 version: 1.0.0
 repository: https://github.com/axrs/pure_qr
 
