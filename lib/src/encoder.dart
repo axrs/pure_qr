@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:dart_pmqr/src/debug.dart';
-import 'package:dart_pmqr/src/gf.dart';
-import 'package:dart_pmqr/src/info.dart';
+import 'package:pure_qr/src/debug.dart';
+import 'package:pure_qr/src/gf.dart';
+import 'package:pure_qr/src/info.dart';
 
 /// Encodes [str] as UTF-8 bytes; the default encoder for [encodeBytes].
 Uint8List utf8ToBytes(String str) => .fromList(utf8.encode(str));

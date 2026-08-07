@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:dart_pmqr/src/bitmap.dart';
-import 'package:dart_pmqr/src/decoder.dart';
+import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/decoder.dart';
 import 'package:test/test.dart';
 
 Bitmap _randomBitmap({required int width, required int height, required math.Random rng}) {

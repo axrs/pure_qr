@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
-import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:pure_qr/pure_qr.dart';
 import 'package:test/test.dart';
 
 void main() {

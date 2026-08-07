@@ -20,6 +20,6 @@ void qrLog(String Function() message) {
 /// A version of qrLog that uses [dev.log] for more structured logging if preferred.
 void qrLogVerbose(String message, {Object? error, StackTrace? stackTrace}) {
   if (_kDebugMode && qrDebugEnabled) {
-    dev.log(message, name: 'dart_pmqr', error: error, stackTrace: stackTrace);
+    dev.log(message, name: 'pure_qr', error: error, stackTrace: stackTrace);
   }
 }

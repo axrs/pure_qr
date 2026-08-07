@@ -1,4 +1,4 @@
-import 'package:dart_pmqr/src/gf.dart';
+import 'package:pure_qr/src/gf.dart';
 import 'package:test/test.dart';
 
 void main() {

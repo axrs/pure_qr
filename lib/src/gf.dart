@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:dart_pmqr/src/debug.dart';
+import 'package:pure_qr/src/debug.dart';
 
 /// Galois Field (GF(2^8)) arithmetic for QR code encoding and decoding.
 ///

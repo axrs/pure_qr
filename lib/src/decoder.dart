@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:dart_pmqr/src/bitmap.dart';
-import 'package:dart_pmqr/src/debug.dart';
-import 'package:dart_pmqr/src/gf.dart';
-import 'package:dart_pmqr/src/info.dart';
-import 'package:dart_pmqr/src/painter.dart';
+import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/debug.dart';
+import 'package:pure_qr/src/gf.dart';
+import 'package:pure_qr/src/info.dart';
+import 'package:pure_qr/src/painter.dart';
 
 /// Supported pixel formats for decoding.
 enum ImageFormat {

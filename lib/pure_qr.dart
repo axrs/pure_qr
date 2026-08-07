@@ -3,10 +3,10 @@ library;
 
 import 'dart:typed_data';
 
-import 'package:dart_pmqr/src/bitmap.dart';
-import 'package:dart_pmqr/src/encoder.dart';
-import 'package:dart_pmqr/src/info.dart';
-import 'package:dart_pmqr/src/painter.dart';
+import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/encoder.dart';
+import 'package:pure_qr/src/info.dart';
+import 'package:pure_qr/src/painter.dart';
 
 export 'src/bitmap.dart';
 export 'src/debug.dart' show qrDebugEnabled, qrLog, qrLogVerbose;

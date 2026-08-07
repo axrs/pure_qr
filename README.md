@@ -1,10 +1,9 @@
-# Dart PMQR
+# Pure QR
 
 A minimal, **zero-dependency**, pure Dart QR code generator & reader.
 
-Started as a port of [Paul Millr's QR](https://github.com/paulmillr/qr) (generation and core
-decoding) and the
-Dart [Yomu](https://github.com/rebaz94/yomu) library (detection and reading), combined into a single
+Started as a port of [Paul Millr's QR](https://github.com/paulmillr/qr) (generation and core decoding) and the Dart 
+[Yomu](https://github.com/rebaz94/yomu) library (detection and reading), combined into a single 
 package.
 
 > [!NOTE]
@@ -26,11 +25,11 @@ package.
 
 ```yaml
 dependencies:
-  dart_pmqr: ^1.0.0
+  pure_qr: ^1.0.0
 ```
 
 ```dart
-import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:pure_qr/pure_qr.dart';
 ```
 
 ## Examples
@@ -38,7 +37,7 @@ import 'package:dart_pmqr/dart_pmqr.dart';
 ### 1. Generating a QR code
 
 ```dart
-import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:pure_qr/pure_qr.dart';
 
 void main() {
   // Simple: sensible defaults (medium ECC, auto version/encoding/mask, 2-module border).
@@ -79,13 +78,13 @@ void main() {
 
 `QrDecoder` works on raw pixel bytes wrapped in a `QrImage`, so you can pair it with any image
 loader. Here we use [`package:image`](https://pub.dev/packages/image) to load a PNG (only needed by
-*your* app — `dart_pmqr`
+*your* app — `pure_qr`
 itself has no dependencies):
 
 ```dart
 import 'dart:io';
 
-import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:pure_qr/pure_qr.dart';
 import 'package:image/image.dart' as img;
 
 void main() {
@@ -123,7 +122,7 @@ fastest path — on Android, the Y plane of a YUV420 frame is already a grayscal
 
 ```dart
 import 'package:camera/camera.dart';
-import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:pure_qr/pure_qr.dart';
 
 var busy = false;
 
@@ -169,7 +168,7 @@ isolate and throttle to a few frames per second.
 
 ## Performance
 
-`dart_pmqr` is benchmarked against the foundation JavaScript
+`pure_qr` is benchmarked against the foundation JavaScript
 [`qr`](https://github.com/paulmillr/qr) library using identical workloads: the same texts are
 encoded with the same options, and the decoders consume byte-for-byte identical grayscale images.
 Numbers below were measured on the same machine (Dart 3.12.2 VM vs Node v25.9.0). Each figure is
@@ -177,14 +176,14 @@ the **average time per operation** (total elapsed time ÷ operations completed) 
 measurement window after a 500 ms warmup, alongside the resulting throughput in operations per
 second.
 
-| Workload                         | dart_pmqr avg (µs/op) | dart_pmqr (ops/sec) | qr js avg (µs/op) | qr js (ops/sec) | Relative     |
+| Workload                         | pure_qr avg (µs/op) | pure_qr (ops/sec) | qr js avg (µs/op) | qr js (ops/sec) | Relative     |
 |----------------------------------|----------------------:|--------------------:|------------------:|----------------:|--------------|
 | encode small (v1, medium ECC)    |                166.55 |               6,004 |            215.10 |           4,649 | 1.29× faster |
 | encode large (768 bytes, medium) |              4,223.89 |                 237 |          4,157.90 |             241 | ~parity      |
 | decode small v1 (scale 4)        |                 72.49 |              13,794 |            118.36 |           8,448 | 1.63× faster |
 | decode large (scale 2)           |                866.49 |               1,154 |          1,119.62 |             893 | 1.29× faster |
 
-On average, `dart_pmqr` encodes a small QR code in ~0.17 ms and a large (768-byte) one in
+On average, `pure_qr` encodes a small QR code in ~0.17 ms and a large (768-byte) one in
 ~4.2 ms; decoding averages ~0.07 ms for a small code and ~0.87 ms for a large one. In short:
 encoding performance is on par with the JavaScript original (slightly ahead for small payloads),
 and decoding is ~1.3–1.6× faster. Absolute numbers vary by hardware — rerun the benchmarks

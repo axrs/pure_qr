@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:pure_qr/pure_qr.dart';
 import 'package:image/image.dart' as img;
 
 QrImage readJPEG(String path) {

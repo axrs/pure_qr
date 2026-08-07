@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:dart_pmqr/src/debug.dart';
+import 'package:pure_qr/src/debug.dart';
 
 /// Represents a 2D point.
 typedef Point = ({int x, int y});

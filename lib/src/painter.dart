@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
-import 'package:dart_pmqr/src/bitmap.dart';
-import 'package:dart_pmqr/src/debug.dart';
-import 'package:dart_pmqr/src/info.dart';
+import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/debug.dart';
+import 'package:pure_qr/src/info.dart';
 
 /// A mask condition: returns `true` if the module at ([x], [y]) should be
 /// inverted.

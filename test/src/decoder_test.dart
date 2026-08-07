@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:dart_pmqr/dart_pmqr.dart';
-import 'package:dart_pmqr/src/decoder.dart';
+import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/decoder.dart';
 import 'package:test/test.dart';
 
 void main() {

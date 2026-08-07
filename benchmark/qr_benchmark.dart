@@ -3,7 +3,7 @@
 
 import 'dart:typed_data';
 import 'package:benchmark_harness/benchmark_harness.dart';
-import 'package:dart_pmqr/dart_pmqr.dart';
+import 'package:pure_qr/pure_qr.dart';
 
 abstract class QrBenchmark extends BenchmarkBase {
   const QrBenchmark(super.name);
