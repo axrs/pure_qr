@@ -16,8 +16,9 @@ export 'src/gf.dart';
 export 'src/info.dart';
 export 'src/painter.dart';
 
-/// QR Code generation options.
+/// Options controlling QR code generation in [encodeQR].
 class QrOpts {
+  /// Creates a set of QR code generation options.
   const QrOpts({
     this.ecc = ErrorCorrection.medium,
     this.encoding,
@@ -26,15 +27,37 @@ class QrOpts {
     this.border = 2,
     this.scale,
   });
+
+  /// Error correction level. Defaults to [ErrorCorrection.medium].
   final ErrorCorrection ecc;
+
+  /// Payload encoding mode. When `null`, the smallest suitable mode is
+  /// detected automatically via [QrInfo.detectType].
   final EncodingType? encoding;
+
+  /// QR code version (1..40). When `null`, the smallest version that can
+  /// hold the payload is selected automatically.
   final int? version;
+
+  /// Mask pattern index (0..7). When `null`, the mask with the lowest
+  /// penalty score is selected automatically.
   final int? mask;
+
+  /// Quiet-zone border width in modules. Defaults to 2.
   final int border;
+
+  /// Integer scale factor applied to the final bitmap. When `null` or 1,
+  /// each module maps to a single pixel.
   final int? scale;
 }
 
-/// Encodes text into a QR code Bitmap.
+/// Encodes [text] into a QR code [Bitmap].
+///
+/// Generation is controlled by [opts]; when omitted, sensible defaults are
+/// used (medium error correction, auto-detected encoding, smallest fitting
+/// version, best mask, and a 2-module border).
+///
+/// Throws an [Exception] if the payload does not fit in any QR version.
 Bitmap encodeQR({
   required String text,
   QrOpts? opts,

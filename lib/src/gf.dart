@@ -78,6 +78,10 @@ class Gf {
     return _exp[255 - _log[x & 0xFF]];
   }
 
+  // Polynomials below are lists of GF(2^8) coefficients ordered from the
+  // highest degree to the constant term (index 0 = leading coefficient).
+
+  /// Normalizes polynomial [p] by stripping leading zero coefficients.
   static List<int> polynomial(List<int> p) {
     var last = 0;
     while (last < p.length - 1 && p[last] == 0) {
@@ -86,13 +90,17 @@ class Gf {
     return last == 0 ? p : p.sublist(last);
   }
 
+  /// Returns the degree of polynomial [p].
   static int degree(List<int> p) => p.length - 1;
 
+  /// Returns the coefficient of the term of the given [degree] in [p],
+  /// or 0 if [p] has no such term.
   static int coefficient(List<int> p, int degree) {
     final idx = p.length - 1 - degree;
     return idx < 0 ? 0 : p[idx];
   }
 
+  /// Returns the monomial `coefficient * x^degree` as a polynomial.
   static List<int> monomial(int degree, int coefficient) {
     if (coefficient == 0) return [0];
     final res = List.filled(degree + 1, 0);
@@ -100,6 +108,7 @@ class Gf {
     return res;
   }
 
+  /// Multiplies polynomials [a] and [b] in GF(2^8).
   static List<int> mulPoly(List<int> a, List<int> b) {
     if (a.isEmpty || b.isEmpty || a[0] == 0 || b[0] == 0) return [0];
     final res = List.filled(a.length + b.length - 1, 0);
@@ -114,6 +123,7 @@ class Gf {
     return res;
   }
 
+  /// Adds polynomials [a] and [b] in GF(2^8) (coefficient-wise XOR).
   static List<int> addPoly(List<int> a, List<int> b) {
     if (a.isEmpty || a[0] == 0) return b;
     if (b.isEmpty || b[0] == 0) return a;
@@ -130,12 +140,14 @@ class Gf {
     return polynomial(res);
   }
 
+  /// Multiplies every coefficient of polynomial [a] by [scalar] in GF(2^8).
   static List<int> mulPolyScalar(List<int> a, int scalar) {
     if (scalar == 0) return [0];
     if (scalar == 1) return a;
     return a.map((i) => mul(x: i, y: scalar)).toList();
   }
 
+  /// Multiplies polynomial [p] by the monomial `coefficient * x^degree`.
   static List<int> mulPolyMonomial(List<int> p, int degree, int coefficient) {
     if (coefficient == 0) return [0];
     final res = List.filled(p.length + degree, 0);
@@ -145,6 +157,8 @@ class Gf {
     return res;
   }
 
+  /// Returns the Reed-Solomon generator polynomial of the given [degree]:
+  /// the product of `(x - α^i)` for `i` in `0..degree-1`.
   static List<int> divisorPoly({required int degree}) {
     var g = [1];
     for (var i = 0; i < degree; i++) {
@@ -153,6 +167,8 @@ class Gf {
     return g;
   }
 
+  /// Returns the remainder of dividing polynomial [data] by [divisor],
+  /// i.e. the Reed-Solomon error correction codewords.
   static List<int> remainderPoly(List<int> data, List<int> divisor) {
     final out = List.of(data);
     for (var i = 0; i < data.length - divisor.length + 1; i++) {
@@ -170,6 +186,7 @@ class Gf {
     return out.sublist(data.length - divisor.length + 1);
   }
 
+  /// Evaluates polynomial [poly] at point [a] using Horner's method.
   static int evalPoly(List<int> poly, int a) {
     if (a == 0) return coefficient(poly, 0);
     var res = poly[0];
@@ -182,6 +199,12 @@ class Gf {
     return res;
   }
 
+  /// Runs the extended Euclidean algorithm on polynomials [a] and [b]
+  /// until the remainder degree drops below `R / 2`.
+  ///
+  /// Returns the normalized `[errorLocator, errorEvaluator]` polynomials
+  /// used for Reed-Solomon error correction. Throws an [Exception] if the
+  /// algorithm fails to converge.
   static List<List<int>> euclidian(List<int> a, List<int> b, int R) {
     var rLast = a;
     var r = b;
@@ -223,10 +246,18 @@ class Gf {
   }
 }
 
+/// Reed-Solomon encoder/decoder over GF(2^8)
+/// (ISO/IEC 18004:2024 §7.5.2 / Annex B).
 class Rs {
+  /// Creates a Reed-Solomon codec producing [eccWords] error correction
+  /// codewords per block.
   const Rs({required this.eccWords});
+
+  /// Number of error correction codewords per block.
   final int eccWords;
 
+  /// Returns the [eccWords] error correction codewords for the data
+  /// block [from].
   Uint8List encode(Uint8List from) {
     final d = Gf.divisorPoly(degree: eccWords);
     final pol = List.filled(from.length + d.length - 1, 0);
@@ -236,6 +267,11 @@ class Rs {
     return Uint8Array.fromList(Gf.remainderPoly(pol, d));
   }
 
+  /// Corrects errors in the codeword block [to] (data followed by error
+  /// correction bytes) and returns the corrected copy.
+  ///
+  /// Throws an [Exception] if there are more errors than the code can
+  /// correct.
   Uint8List decode(Uint8List to) {
     qrLog(() => 'Rs.decode(eccWords: $eccWords, length: ${to.length})');
     final res = Uint8List.fromList(to);
@@ -301,6 +337,8 @@ class Rs {
   }
 }
 
+/// Convenience alias matching the reference implementation's `Uint8Array`.
 extension Uint8Array on Uint8List {
+  /// Creates a [Uint8List] from [list]; mirrors [Uint8List.fromList].
   static Uint8List fromList(List<int> list) => .fromList(list);
 }

@@ -8,15 +8,22 @@ import 'package:dart_pmqr/src/gf.dart';
 import 'package:dart_pmqr/src/info.dart';
 import 'package:dart_pmqr/src/painter.dart';
 
-/// Supported image formats for decoding.
+/// Supported pixel formats for decoding.
 enum ImageFormat {
+  /// 3 bytes per pixel: red, green, blue.
   rgb,
+
+  /// 4 bytes per pixel: red, green, blue, alpha (alpha is ignored).
   rgba,
+
+  /// 1 byte per pixel: brightness.
   grayscale,
 }
 
-/// A simple image structure matching the input requirements.
+/// A raw image to decode: pixel dimensions plus packed pixel [data] in the
+/// given [format].
 class QrImage {
+  /// Creates an image description over the raw pixel [data].
   const QrImage({
     required this.width,
     required this.height,
@@ -24,11 +31,19 @@ class QrImage {
     required this.format,
   });
 
+  /// Width in pixels.
   final int width;
+
+  /// Height in pixels.
   final int height;
+
+  /// Packed pixel bytes, row-major, [bytesPerPixel] bytes per pixel.
   final Uint8List data;
+
+  /// Pixel format of [data].
   final ImageFormat format;
 
+  /// Number of bytes per pixel implied by [format].
   int get bytesPerPixel {
     switch (format) {
       case .rgb:
@@ -46,6 +61,7 @@ typedef FinderPoints = (Pattern tl, Pattern tr, Pattern bl);
 
 /// Represents a detected pattern (Finder or Alignment).
 class Pattern {
+  /// Creates a pattern centered at ([x], [y]) with the given [moduleSize].
   const Pattern({
     required this.x,
     required this.y,
@@ -53,11 +69,20 @@ class Pattern {
     this.count = 1,
   });
 
+  /// Center x coordinate in image pixels.
   final double x;
+
+  /// Center y coordinate in image pixels.
   final double y;
+
+  /// Estimated module size in pixels.
   final double moduleSize;
+
+  /// Number of scan-line confirmations merged into this pattern.
   final int count;
 
+  /// Returns a new pattern combining this pattern with [other], weighting
+  /// positions and module sizes by their confirmation [count]s.
   Pattern merge(Pattern other) {
     final combinedCount = count + other.count;
     return Pattern(
@@ -68,6 +93,8 @@ class Pattern {
     );
   }
 
+  /// Returns `true` if [other] likely describes the same pattern: centers
+  /// within one module of each other and similar module sizes.
   bool equals(Pattern other) {
     if ((other.y - y).abs() <= other.moduleSize && (other.x - x).abs() <= other.moduleSize) {
       final diff = (other.moduleSize - moduleSize).abs();
@@ -79,6 +106,7 @@ class Pattern {
 
 /// Axis-aligned bounding box of a QR code within the source image, in pixels.
 class QrBounds {
+  /// Creates a bounding box from its edge coordinates.
   const QrBounds({
     required this.minX,
     required this.minY,
@@ -86,12 +114,22 @@ class QrBounds {
     required this.maxY,
   });
 
+  /// Left edge in pixels.
   final double minX;
+
+  /// Top edge in pixels.
   final double minY;
+
+  /// Right edge in pixels.
   final double maxX;
+
+  /// Bottom edge in pixels.
   final double maxY;
 
+  /// Width of the bounding box in pixels.
   double get width => maxX - minX;
+
+  /// Height of the bounding box in pixels.
   double get height => maxY - minY;
 
   @override
@@ -100,6 +138,7 @@ class QrBounds {
 
 /// A decoded QR code: its payload plus location and code parameters.
 class QrDecodeResult {
+  /// Creates a decode result.
   const QrDecodeResult({
     required this.text,
     required this.bounds,
@@ -144,15 +183,26 @@ class QrDecodeResult {
 
 /// Core binarization and grayscale logic.
 class Binarizer {
+  /// Side length in pixels of the blocks used for adaptive thresholding.
   static const int grayscaleBlockSize = 8;
+
+  /// Minimum brightness range within a block for it to be considered to
+  /// contain both black and white pixels.
   static const int grayscaleRange = 24;
 
+  /// Lookup table: sum of the two bytes packed in a 16-bit index.
   static final Uint16List sum16 = Uint16List(1 << 16);
+
+  /// Lookup table: minimum of the two bytes packed in a 16-bit index.
   static final Uint8List min16 = Uint8List(1 << 16);
+
+  /// Lookup table: maximum of the two bytes packed in a 16-bit index.
   static final Uint8List max16 = Uint8List(1 << 16);
 
   static bool _lutsInitialized = false;
 
+  /// Initializes [sum16], [min16], and [max16]; a no-op after the first
+  /// call.
   static void initLuts() {
     if (_lutsInitialized) return;
     for (var i = 0; i < sum16.length; i++) {
@@ -172,7 +222,11 @@ class Binarizer {
     return res;
   }
 
-  /// Converts an image to a monochrome Bitmap.
+  /// Converts [image] to a monochrome [Bitmap] using brightness conversion
+  /// followed by block-based adaptive thresholding.
+  ///
+  /// Throws an [Exception] if the image data is shorter than expected or
+  /// the image is too small to binarize.
   static Bitmap toBitmap(QrImage image) {
     qrLog(() => 'Binarizer.toBitmap(size: ${image.width}x${image.height})');
     final width = image.width;
@@ -471,9 +525,18 @@ class Binarizer {
 
 /// Pattern detection logic.
 class Detector {
+  /// Allowed run-length variance factor for horizontal/vertical checks
+  /// (variance = moduleSize / factor).
   static const double patternVariance = 2;
+
+  /// Allowed run-length variance factor for diagonal checks, which are
+  /// noisier than axis-aligned ones.
   static const double patternVarianceDiagonal = 1.333;
+
+  /// Minimum scan-line confirmations for a finder candidate to be trusted.
   static const int patternMinConfirmations = 2;
+
+  /// Number of rows skipped between scan lines during detection.
   static const int detectMinRowSkip = 3;
 
   static double _distance2(double x1, double y1, double x2, double y2) {
@@ -486,6 +549,9 @@ class Detector {
     return math.sqrt(_distance2(x1, y1, x2, y2));
   }
 
+  /// Returns `true` if the measured [runs] match the expected [pattern]
+  /// ratios for the given [moduleSize], within the variance allowed by
+  /// [varianceFactor].
   static bool checkPatternSize({
     required Int32List runs,
     required List<int> pattern,
@@ -501,6 +567,11 @@ class Detector {
     return true;
   }
 
+  /// Adds a pattern candidate centered at ([x], [y]) to [out], merging it
+  /// with an existing equal candidate when possible.
+  ///
+  /// The module size is derived from the measured [totalSize] divided by
+  /// the pattern's nominal width in modules ([patternTotalSize]).
   static void addPattern({
     required List<Pattern> out,
     required double x,
@@ -519,6 +590,8 @@ class Detector {
     out.add(cur);
   }
 
+  /// Returns the coordinate of the center of run [centerIdx], given the
+  /// measured [runs] and the coordinate [end] just past the last run.
   static double toCenter({
     required Int32List runs,
     required int end,
@@ -531,6 +604,13 @@ class Detector {
     return res -= runs[centerIdx] / 2.0;
   }
 
+  /// Verifies that [pattern] is crossed when walking from
+  /// ([centerX], [centerY]) in direction ([incrX], [incrY]) and its
+  /// opposite, accumulating run lengths into [runs].
+  ///
+  /// Non-center runs longer than [maxCount] abort the check. Returns the
+  /// coordinate offset just past the last run, or 0 if the pattern does
+  /// not match.
   static int checkPattern({
     required Bitmap bm,
     required Int32List runs,
@@ -579,6 +659,12 @@ class Detector {
     return j;
   }
 
+  /// Scans row [y] between [xStart] and [xEnd] for run sequences matching
+  /// [pattern], invoking [fn] with the measured runs and the position just
+  /// past them.
+  ///
+  /// When [fn] returns `true` the run state is reset; otherwise the runs
+  /// are shifted by two so overlapping candidates are still found.
   static void scanLine({
     required Bitmap bm,
     required int y,
@@ -796,6 +882,15 @@ class Detector {
     return found;
   }
 
+  /// Finds the three finder patterns of a single QR code in [bm] and
+  /// returns them ordered as (top-left, top-right, bottom-left).
+  ///
+  /// Candidates are collected via [collectFinderCandidates] (optionally
+  /// [exhaustive]) and the most equilateral right-triangle trio is chosen;
+  /// when [strict] is `true`, trios must also pass [isValidTrio].
+  ///
+  /// Throws an [Exception] if fewer than three candidates exist or no
+  /// valid trio is found.
   static FinderPoints findFinder(Bitmap bm, {bool exhaustive = false, bool strict = true}) {
     final found = collectFinderCandidates(bm, exhaustive: exhaustive);
     if (found.length < 3) {
@@ -962,6 +1057,11 @@ class Detector {
     return results;
   }
 
+  /// Finds the alignment pattern near the estimated position [est],
+  /// searching within [allowanceFactor] module sizes of it.
+  ///
+  /// Throws an [Exception] if the search area is too small or no
+  /// alignment pattern is found.
   static Pattern findAlignment({
     required Bitmap bm,
     required Pattern est,
@@ -1112,6 +1212,9 @@ class Detector {
     return .nan;
   }
 
+  /// Measures the length in pixels of the black-white-black run crossing
+  /// the finder edge from ([fromX], [fromY]) towards ([toX], [toY]) and in
+  /// the opposite direction; used for module size estimation.
   static double bwbRunLength({
     required Bitmap bm,
     required double fromX,
@@ -1152,6 +1255,9 @@ class Detector {
     return result - 1.0;
   }
 
+  /// Estimates the module size in pixels from the black-white-black runs
+  /// between the finder patterns [p1] and [p2], measured in both
+  /// directions (each finder edge crossing spans 7 modules).
   static double moduleSizeAvg({
     required Bitmap bm,
     required Pattern p1,
@@ -1164,6 +1270,8 @@ class Detector {
     return (est1 + est2) / 14.0;
   }
 
+  /// Returns the 3x3 perspective transform matrix mapping the unit square
+  /// onto the quadrilateral (x0, y0)..(x3, y3).
   static List<List<double>> squareToQuadrilateral(
     double x0,
     double y0,
@@ -1198,6 +1306,9 @@ class Detector {
     ];
   }
 
+  /// Samples a [size] x [size] module grid from [bm] using the perspective
+  /// transform mapping the module-space points [to] onto the detected
+  /// image-space patterns [from].
   static Bitmap transform({
     required Bitmap bm,
     required int size,
@@ -1406,6 +1517,12 @@ class Detector {
     return out;
   }
 
+  /// Detects a single QR code in [oBm] and returns its sampled module
+  /// bitmap together with the detected pattern points.
+  ///
+  /// Falls back to an exhaustive scan and then to the negated bitmap
+  /// (reflectance reversal) when the initial scan fails. Throws an
+  /// [Exception] if no code is found.
   static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm, {bool strict = true}) {
     FinderPoints? trio;
     var bm = oBm;
@@ -1545,6 +1662,12 @@ class Detector {
     return (bits: bits, points: from);
   }
 
+  /// Parses the format and version information of the sampled code [bm],
+  /// returning its version, mask index, and error correction level.
+  ///
+  /// Both format/version copies are read, and up to 3 bit errors are
+  /// tolerated per field. Throws an [Exception] on unrecoverable format or
+  /// version patterns.
   static ({int version, int mask, ErrorCorrection ecc}) parseInfo(Bitmap bm) {
     final size = bm.height;
     final infoBits = _readInfoBits(bm);
@@ -1670,6 +1793,10 @@ class Detector {
 
 /// Decodes QR code from an image.
 class QrDecoder {
+  /// Decodes the single most prominent QR code in [image].
+  ///
+  /// Throws an [Exception] if no QR code can be detected or decoded; see
+  /// [decodeMulti] for a non-throwing, multi-code variant.
   static QrDecodeResult decode(QrImage image) {
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final bmp = Binarizer.toBitmap(image);
@@ -1768,6 +1895,8 @@ class QrDecoder {
     return results;
   }
 
+  /// Decodes a sampled QR bitmap and returns its text payload; shorthand
+  /// for [decodeBitmapDetailed].
   static String decodeBitmap(Bitmap bm) => decodeBitmapDetailed(bm).text;
 
   /// Decodes a sampled QR bitmap, returning the payload together with the
@@ -1971,5 +2100,5 @@ class QrDecoder {
   }
 }
 
-/// Compatibility typedefs for TypedData in porting
+/// Convenience alias matching the reference implementation's `Uint32Array`.
 typedef Uint32Array = Uint32List;

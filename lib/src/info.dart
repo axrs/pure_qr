@@ -1,17 +1,36 @@
 /// Error correction level.
+///
+/// Higher levels can recover from more damage at the cost of data capacity.
 enum ErrorCorrection {
+  /// Level L: recovers approximately 7% of codewords.
   low,
+
+  /// Level M: recovers approximately 15% of codewords.
   medium,
+
+  /// Level Q: recovers approximately 25% of codewords.
   quartile,
+
+  /// Level H: recovers approximately 30% of codewords.
   high,
 }
 
 /// QR payload encoding mode.
 enum EncodingType {
+  /// Digits 0-9 only ([QrInfo.numericAlphabet]).
   numeric,
+
+  /// Digits, uppercase letters, and a few symbols
+  /// ([QrInfo.alphanumericAlphabet]).
   alphanumeric,
+
+  /// Arbitrary 8-bit data (UTF-8 by default).
   byte,
+
+  /// Shift JIS kanji characters (not supported for encoding).
   kanji,
+
+  /// Extended Channel Interpretation (not supported for encoding).
   eci,
 }
 
@@ -508,9 +527,17 @@ class QrInfo {
     );
   }
 
+  /// Characters allowed in [EncodingType.numeric] mode.
   static const String numericAlphabet = '0123456789';
+
+  /// Characters allowed in [EncodingType.alphanumeric] mode
+  /// (ISO/IEC 18004:2024 Table 5).
   static const String alphanumericAlphabet = r'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
+  /// Maps each character of [input] to its index in [alphabet].
+  ///
+  /// Throws an [ArgumentError] if [input] contains a character that is not
+  /// in [alphabet].
   static List<int> decodeAlphabet({required String alphabet, required String input}) {
     return input.split('').map((letter) {
       final index = alphabet.indexOf(letter);
@@ -521,10 +548,13 @@ class QrInfo {
     }).toList();
   }
 
+  /// Returns [value] as a binary string left-padded with zeros to [len] bits.
   static String bin(int value, int len) {
     return value.toRadixString(2).padLeft(len, '0');
   }
 
+  /// Detects the smallest [EncodingType] able to represent [str]:
+  /// numeric, then alphanumeric, then byte.
   static EncodingType detectType(String str) {
     var type = EncodingType.numeric;
     for (var i = 0; i < str.length; i++) {
@@ -536,6 +566,7 @@ class QrInfo {
     return type;
   }
 
+  /// Returns the number of set bits in the lower 32 bits of [n].
   static int popcnt(int n) {
     var c = 0;
     var v = n & 0xFFFFFFFF;
@@ -545,6 +576,8 @@ class QrInfo {
     return c;
   }
 
+  /// Returns the [EncodingType] matching the 4-bit mode indicator [bits]
+  /// (see [modeBits]), or `null` if no mode matches.
   static EncodingType? modeFromBits(String bits) {
     for (final entry in modeBits.entries) {
       if (entry.value == bits) return entry.key;

@@ -9,8 +9,9 @@ typedef Point = ({int x, int y});
 /// Represents a 2D size.
 typedef Size = ({int width, int height});
 
-/// A boolean or null (undefined in JS) value for a pixel.
-/// true = black (foreground), false = white (background), null = not written.
+/// A boolean or null (undefined in JS) value for a pixel:
+/// `true` = black (foreground), `false` = white (background),
+/// `null` = not written.
 typedef DrawValue = bool?;
 
 /// A function that determines a pixel value based on its coordinates and current value.
@@ -55,7 +56,17 @@ void _transpose32(Uint32List a) {
 }
 
 /// Mutable monochrome bitmap used as the internal QR representation.
+///
+/// Pixels are tri-state ([DrawValue]): black, white, or undefined. Values
+/// are stored as packed 32-bit words for fast word-level operations.
 class Bitmap {
+  /// Creates a bitmap of [width] x [height] pixels, all initially undefined.
+  ///
+  /// When [data] is provided, it must be a `height`-long list of
+  /// `width`-long rows used to initialize the pixels.
+  ///
+  /// Throws an [ArgumentError] if the dimensions are not positive or if
+  /// [data] does not match them.
   Bitmap({required int width, required int height, List<List<DrawValue>>? data})
     : width = width,
       height = height,
@@ -83,6 +94,11 @@ class Bitmap {
     }
   }
 
+  /// Parses a bitmap from an ASCII representation, the inverse of
+  /// [toString]: `'X'` = black, `' '` = white, `'?'` = undefined.
+  ///
+  /// Leading and trailing newlines are ignored. Throws an [ArgumentError]
+  /// on inconsistent row widths or unknown symbols.
   factory Bitmap.fromString(String s) {
     final trimmed = s.replaceAll(RegExp(r'^\n+|\n+$'), '');
     final lines = trimmed.split('\n');
@@ -104,8 +120,13 @@ class Bitmap {
     }
     return Bitmap(width: width, height: height, data: rows.isEmpty ? null : rows);
   }
+
+  /// Width in pixels.
   final int width;
+
+  /// Height in pixels.
   final int height;
+
   final Uint32List _defined;
   final Uint32List _value;
   final int _words;
@@ -172,18 +193,21 @@ class Bitmap {
     return res;
   }
 
+  /// Returns `true` if ([x], [y]) lies within the bitmap bounds.
   bool isInside({required int x, required int y}) {
     return x >= 0 && x < width && y >= 0 && y < height;
   }
 
   int _wordIndex(int x, int y) => y * _words + (x >> 5);
 
+  /// Returns `true` if the pixel at ([x], [y]) has been written.
   bool isDefined({required int x, required int y}) {
     final wi = _wordIndex(x, y);
     final m = _bitMask(x);
     return (_defined[wi] & m) != 0;
   }
 
+  /// Returns the pixel value at ([x], [y]); undefined pixels read as `false`.
   bool get({required int x, required int y}) {
     final wi = _wordIndex(x, y);
     final m = _bitMask(x);
@@ -199,6 +223,7 @@ class Bitmap {
     }
   }
 
+  /// Sets the pixel at ([x], [y]) to [v]; a `null` value is a no-op.
   void set({required int x, required int y, required DrawValue v}) {
     if (v == null) return;
     _maskWord(_wordIndex(x, y), _bitMask(x), v);
@@ -226,10 +251,14 @@ class Bitmap {
     }
   }
 
+  /// Applies [fn] to every pixel of the rectangle at [c] of [size],
+  /// clipped to the bitmap; coordinates wrap modulo the dimensions.
   void rectFn({required Point c, required Size size, required DrawFn? fn}) {
     _rect(c: c, size: size, fn: fn, v: null);
   }
 
+  /// Fills the rectangle at [c] of [size] with the constant value [v],
+  /// clipped to the bitmap; coordinates wrap modulo the dimensions.
   void rectV({required Point c, required Size size, required DrawValue? v}) {
     _rect(c: c, size: size, fn: null, v: v);
   }
@@ -258,6 +287,8 @@ class Bitmap {
     }
   }
 
+  /// Copies all defined pixels of [src] into this bitmap at offset [c],
+  /// clipped to the bitmap; coordinates wrap modulo the dimensions.
   void embed({required Point c, required Bitmap src}) {
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
@@ -278,6 +309,7 @@ class Bitmap {
     }
   }
 
+  /// Returns a new bitmap with rows and columns swapped.
   Bitmap transpose() {
     final dst = Bitmap(width: height, height: width);
     for (var y = 0; y < height; y++) {
@@ -294,6 +326,10 @@ class Bitmap {
     return dst;
   }
 
+  /// Returns a new bitmap enlarged by the integer [factor], where each
+  /// pixel becomes a `factor` x `factor` block.
+  ///
+  /// Throws an [ArgumentError] if [factor] is not positive.
   Bitmap scale({required int factor}) {
     qrLog(() => 'Bitmap.scale(factor: $factor)');
     if (factor <= 0) throw ArgumentError('factor must be positive');
@@ -310,6 +346,8 @@ class Bitmap {
     return res;
   }
 
+  /// Returns a new bitmap with a border of [size] pixels of value [v]
+  /// added on all sides.
   Bitmap border({required int size, required DrawValue v}) {
     qrLog(() => 'Bitmap.border(size: $size, value: $v)');
     final res = Bitmap(width: width + 2 * size, height: height + 2 * size);
@@ -318,6 +356,8 @@ class Bitmap {
     return res;
   }
 
+  /// Returns a square [size] x [size] copy of the region starting at
+  /// ([offset], [offset]).
   Bitmap rectSlice({required int offset, required int size}) {
     final res = Bitmap(width: size, height: size);
     for (var y = 0; y < size; y++) {
@@ -334,10 +374,14 @@ class Bitmap {
     return res;
   }
 
+  /// Applies [fn] along a horizontal line starting at [c] of length [len];
+  /// a [len] of -1 extends to the right edge.
   void hLineFn({required Point c, required int len, required DrawFn fn}) {
     _hLine(c: c, len: len, fn: fn, v: null);
   }
 
+  /// Draws a horizontal line of constant value [v] starting at [c] of
+  /// length [len]; a [len] of -1 extends to the right edge.
   void hLineV({required Point c, required int len, required DrawValue v}) {
     _hLine(c: c, len: len, fn: null, v: v);
   }
@@ -360,14 +404,21 @@ class Bitmap {
     }
   }
 
+  /// Applies [fn] along a vertical line starting at [c] of length [len];
+  /// a [len] of -1 extends to the bottom edge.
   void vLineFn({required Point c, required int len, required DrawFn fn}) {
     vLine(c: c, len: len, fn: fn, v: null);
   }
 
+  /// Draws a vertical line of constant value [v] starting at [c] of
+  /// length [len]; a [len] of -1 extends to the bottom edge.
   void vLineV({required Point c, required int len, required DrawValue v}) {
     vLine(c: c, len: len, fn: null, v: v);
   }
 
+  /// Draws a vertical line starting at [c] of length [len] using either a
+  /// per-pixel function [fn] or a constant value [v] (exactly one required);
+  /// a [len] of -1 extends to the bottom edge.
   void vLine({required Point c, required int len, required DrawFn? fn, required DrawValue? v}) {
     assert(fn != null || v != null, 'DrawFn OR DrawValue is required');
     final x = _mod(c.x, width);
@@ -386,6 +437,8 @@ class Bitmap {
     }
   }
 
+  /// Returns an ASCII representation, the inverse of [Bitmap.fromString]:
+  /// `'X'` = black, `' '` = white, `'?'` = undefined.
   @override
   String toString() {
     final sb = StringBuffer();
@@ -425,6 +478,8 @@ class Bitmap {
     return sb.toString();
   }
 
+  /// Invokes [callback] with the length of each run of equal-valued pixels
+  /// in row [y], scanning left to right.
   void getRuns(int y, void Function(int len) callback) {
     var cur = false;
     var len = 0;
@@ -441,6 +496,8 @@ class Bitmap {
     if (len > 0) callback(len);
   }
 
+  /// Returns the number of 2x2 blocks of same-valued pixels whose top-left
+  /// corner lies in row [y] (used for QR mask penalty scoring).
   int countBoxes2x2(int y) {
     var count = 0;
     for (var x = 0; x < width - 1; x++) {
@@ -452,6 +509,8 @@ class Bitmap {
     return count;
   }
 
+  /// Returns how many times the [len]-bit patterns [p1] or [p2] occur in
+  /// row [y] (used for QR mask penalty scoring).
   int countPatternInRow(int y, int len, int p1, int p2) {
     var count = 0;
     var bits = 0;

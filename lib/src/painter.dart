@@ -4,8 +4,12 @@ import 'package:dart_pmqr/src/bitmap.dart';
 import 'package:dart_pmqr/src/debug.dart';
 import 'package:dart_pmqr/src/info.dart';
 
+/// A mask condition: returns `true` if the module at ([x], [y]) should be
+/// inverted.
 typedef MaskPattern = bool Function(int x, int y);
 
+/// The eight QR mask patterns (ISO/IEC 18004:2024 §7.8.2 Table 10),
+/// indexed by mask pattern reference 0..7.
 final List<MaskPattern> patterns = [
   (x, y) => (x + y).isEven,
   (x, y) => y.isEven,
@@ -17,6 +21,12 @@ final List<MaskPattern> patterns = [
   (x, y) => (((x + y) % 2) + ((x * y) % 3)).isEven,
 ];
 
+/// Draws the function patterns of a QR code: finder, alignment, and timing
+/// patterns plus format and version information.
+///
+/// Data modules are left undefined so [zigzag] can identify them. When
+/// [test] is `true`, format/version bits are drawn as reserved (all white)
+/// placeholders for mask penalty evaluation.
 Bitmap drawTemplate({
   required int version,
   required ErrorCorrection ecc,
@@ -112,6 +122,11 @@ Bitmap drawTemplate({
   return b;
 }
 
+/// Walks the data modules of template [tpl] in the QR zigzag placement
+/// order (ISO/IEC 18004:2024 §7.7.3), skipping defined function modules.
+///
+/// Invokes [fn] for each data module with its coordinates and the value of
+/// mask pattern [maskIdx] at that position.
 void zigzag({
   required Bitmap tpl,
   required int maskIdx,
@@ -136,6 +151,12 @@ void zigzag({
   }
 }
 
+/// Draws a complete QR code bitmap from encoded [data] (see `encodeBytes`)
+/// using mask pattern [maskIdx].
+///
+/// When [test] is `true`, format/version bits are left blank for mask
+/// penalty evaluation. Throws an [Exception] if [data] does not fill the
+/// symbol exactly.
 Bitmap drawQR({
   required int version,
   required ErrorCorrection ecc,
@@ -165,6 +186,9 @@ Bitmap drawQR({
   return b;
 }
 
+/// Calculates the mask penalty score of bitmap [b] per ISO/IEC 18004:2024
+/// §7.8.3: adjacent same-color runs, 2x2 blocks, finder-like patterns, and
+/// dark-module proportion. Lower is better.
 int calculatePenalty(Bitmap b) {
   final width = b.width;
   final height = b.height;
@@ -219,6 +243,8 @@ int calculatePenalty(Bitmap b) {
   return (adjacent + box + finder + darkPenalty).toInt();
 }
 
+/// Draws a complete QR code bitmap, selecting the mask pattern with the
+/// lowest [calculatePenalty] score when [maskIdx] is `null`.
 Bitmap drawQRBest({
   required int version,
   required ErrorCorrection ecc,
