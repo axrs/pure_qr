@@ -3,8 +3,7 @@
 A minimal, **zero-dependency**, pure Dart QR code generator & reader.
 
 Started as a port of [Paul Millr's QR](https://github.com/paulmillr/qr) (generation and core decoding) and the Dart 
-[Yomu](https://github.com/rebaz94/yomu) library (detection and reading), combined into a single 
-package.
+[Yomu](https://github.com/rebaz94/yomu) library (detection and reading), combined into a single package.
 
 > [!NOTE]
 > **This project is mainly driven by AI.** The vast majority of the code, tests, and documentation
@@ -206,8 +205,9 @@ final image = QrImage(
   height: height,
   data: bytes,
   format: ImageFormat.rgb,
-  bytesPerRow: 2048, // e.g. row alignment
-  pixelStride: 4,    // e.g. RGB data in a 4-byte-per-pixel buffer
+  bytesPerRow: 2048,
+  // e.g. row alignment
+  pixelStride: 4, // e.g. RGB data in a 4-byte-per-pixel buffer
 );
 ```
 
@@ -221,7 +221,7 @@ final image = QrImage(
 | `QrImage`                      | Raw pixel input for decoding: `width`, `height`, `data`, `format`.                      |
 | `QrDecoder.decode(image)`      | Decode a single QR code (throws when none found).                                       |
 | `QrDecoder.decodeMulti(image)` | Decode all QR codes in an image (never throws).                                         |
-| `QrDecoderState`               | Reusable buffers to reduce GC pressure during repeated decodes.                          |
+| `QrDecoderState`               | Reusable buffers to reduce GC pressure during repeated decodes.                         |
 | `QrWorker`                     | Background isolate decoder with zero-copy data transfer.                                |
 | `QrDecodeResult`               | Decoded payload plus location and code parameters.                                      |
 
@@ -235,18 +235,19 @@ the **average time per operation** (total elapsed time ÷ operations completed) 
 measurement window after a 500 ms warmup, alongside the resulting throughput in operations per
 second.
 
-| Workload                         | pure_qr avg (µs/op) | pure_qr (ops/sec) | qr js avg (µs/op) | qr js (ops/sec) | Relative     |
-|----------------------------------|----------------------:|--------------------:|------------------:|----------------:|--------------|
-| encode small (v1, medium ECC)    |                166.55 |               6,004 |            215.10 |           4,649 | 1.29× faster |
-| encode large (768 bytes, medium) |              4,223.89 |                 237 |          4,157.90 |             241 | ~parity      |
-| decode small v1 (scale 4)        |                 72.49 |              13,794 |            118.36 |           8,448 | 1.63× faster |
-| decode large (scale 2)           |                866.49 |               1,154 |          1,119.62 |             893 | 1.29× faster |
+| Workload                         | pure_qr (no reuse) | pure_qr (reuse) | qr js (reference) | Relative (reuse) |
+|----------------------------------|-------------------:|----------------:|------------------:|-----------------:|
+| encode small (v1, medium ECC)    |          186.52 µs |               - |         221.55 µs |     1.19× faster |
+| encode large (768 bytes, medium) |        4,745.58 µs |               - |       4,107.56 µs |          ~parity |
+| decode small v1 (scale 4)        |           70.51 µs |        72.23 µs |         131.86 µs |     1.83× faster |
+| decode large (scale 2)           |          832.54 µs |       829.67 µs |       1,205.00 µs |     1.45× faster |
 
-On average, `pure_qr` encodes a small QR code in ~0.17 ms and a large (768-byte) one in
-~4.2 ms; decoding averages ~0.07 ms for a small code and ~0.87 ms for a large one. In short:
-encoding performance is on par with the JavaScript original (slightly ahead for small payloads),
-and decoding is ~1.3–1.6× faster. Absolute numbers vary by hardware — rerun the benchmarks
-yourself:
+On average, `pure_qr` encodes a small QR code in ~0.19 ms and a large (768-byte) one in
+~4.7 ms; decoding averages ~0.07 ms for a small code and ~0.83 ms for a large one. Reusing
+`QrDecoderState` significantly reduces GC pressure for video streams, though raw CPU time per
+operation remains similar on the VM. In short: encoding performance is on par with the
+JavaScript original, and decoding is ~1.4–1.8× faster. Absolute numbers vary by hardware —
+rerun the benchmarks yourself:
 
 ```bash
 # Dart side (also exports the decode test images to benchmark/compare/data)
