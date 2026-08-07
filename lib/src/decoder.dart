@@ -29,7 +29,11 @@ class QrImage {
     required this.height,
     required this.data,
     required this.format,
-  });
+    int? bytesPerRow,
+    int? pixelStride,
+  }) : bytesPerRow =
+           bytesPerRow ?? (format == ImageFormat.rgb ? width * 3 : (format == ImageFormat.rgba ? width * 4 : width)),
+       pixelStride = pixelStride ?? (format == ImageFormat.rgb ? 3 : (format == ImageFormat.rgba ? 4 : 1));
 
   /// Width in pixels.
   final int width;
@@ -37,11 +41,17 @@ class QrImage {
   /// Height in pixels.
   final int height;
 
-  /// Packed pixel bytes, row-major, [bytesPerPixel] bytes per pixel.
+  /// Packed pixel bytes, row-major.
   final Uint8List data;
 
   /// Pixel format of [data].
   final ImageFormat format;
+
+  /// Number of bytes between the start of one row and the next.
+  final int bytesPerRow;
+
+  /// Number of bytes between the start of one pixel and the next.
+  final int pixelStride;
 
   /// Number of bytes per pixel implied by [format].
   int get bytesPerPixel {
@@ -52,6 +62,17 @@ class QrImage {
         return 4;
       case .grayscale:
         return 1;
+    }
+  }
+
+  static int _defaultBytesPerRow(int width, ImageFormat format) {
+    switch (format) {
+      case .rgb:
+        return width * 3;
+      case .rgba:
+        return width * 4;
+      case .grayscale:
+        return width;
     }
   }
 }
@@ -233,16 +254,18 @@ class Binarizer {
     final height = image.height;
     final data = image.data;
     final bytesPerPixel = image.bytesPerPixel;
+    final pixelStride = image.pixelStride;
+    final bytesPerRow = image.bytesPerRow;
     final pixLen = height * width;
 
-    if (data.length < pixLen * bytesPerPixel) {
-      throw Exception('toBitmap: image data length (${data.length}) is less than expected (${pixLen * bytesPerPixel})');
+    if (data.length < (height - 1) * bytesPerRow + width * pixelStride) {
+      throw Exception('toBitmap: image data length (${data.length}) is less than expected');
     }
 
     initLuts();
     final brightness = Uint8List(pixLen);
 
-    if (image.format == .rgba) {
+    if (image.format == .rgba && pixelStride == 4 && (bytesPerRow == width * 4)) {
       if ((data.offsetInBytes & 3) == 0) {
         final pixels = Uint32List.view(data.buffer, data.offsetInBytes, pixLen);
         final bright32 = Uint32List.view(brightness.buffer, brightness.offsetInBytes, brightness.length >> 2);
@@ -272,28 +295,45 @@ class Binarizer {
           brightness[j++] = ((r + 2 * g + b) >> 2) & 0xff;
         }
       }
-    } else if (image.format == .grayscale) {
+    } else if (image.format == .grayscale && pixelStride == 1 && bytesPerRow == width) {
       brightness.setAll(0, data);
     } else {
-      for (var i = 0, j = 0; i < data.length; i += bytesPerPixel) {
-        final r = data[i];
-        final g = data[i + 1];
-        final b = data[i + 2];
-        brightness[j++] = ((r + 2 * g + b) >> 2) & 0xff;
+      var j = 0;
+      for (var y = 0; y < height; y++) {
+        final rowOffset = y * bytesPerRow;
+        for (var x = 0; x < width; x++) {
+          final i = rowOffset + x * pixelStride;
+          if (image.format == .grayscale) {
+            brightness[j++] = data[i];
+          } else {
+            final r = data[i];
+            final g = data[i + 1];
+            final b = data[i + 2];
+            brightness[j++] = ((r + 2 * g + b) >> 2) & 0xff;
+          }
+        }
       }
     }
 
     var spreadSum = 0;
     var spreadCnt = 0;
-    final spreadStep = bytesPerPixel * 16;
-    for (var i = 0; i < data.length; i += spreadStep) {
-      final r = data[i];
-      final g = data[i + 1];
-      final b = data[i + 2];
-      final hi = math.max(r, math.max(g, b));
-      final lo = math.min(r, math.min(g, b));
-      spreadSum += hi - lo;
-      spreadCnt++;
+    final spreadStep = 16;
+    for (var y = 0; y < height; y += spreadStep) {
+      final rowOffset = y * bytesPerRow;
+      for (var x = 0; x < width; x += spreadStep) {
+        final i = rowOffset + x * pixelStride;
+        if (image.format == .grayscale) {
+          spreadSum += 0; // Grayscale has no chroma spread in this sense
+        } else {
+          final r = data[i];
+          final g = data[i + 1];
+          final b = data[i + 2];
+          final hi = math.max(r, math.max(g, b));
+          final lo = math.min(r, math.min(g, b));
+          spreadSum += hi - lo;
+        }
+        spreadCnt++;
+      }
     }
     final spreadMean = spreadSum / spreadCnt;
 
