@@ -2,12 +2,14 @@
 
 A minimal, **zero-dependency**, pure Dart QR code generator & reader.
 
-Started as a port of [Paul Millr's QR](https://github.com/paulmillr/qr) (generation and core decoding) and the 
-Dart [Yomu](https://github.com/rebaz94/yomu) library (detection and reading), combined into a single package.
+Started as a port of [Paul Millr's QR](https://github.com/paulmillr/qr) (generation and core
+decoding) and the
+Dart [Yomu](https://github.com/rebaz94/yomu) library (detection and reading), combined into a single
+package.
 
 > [!NOTE]
 > **This project is mainly driven by AI.** The vast majority of the code, tests, and documentation
-> were written by AI agents working under human direction and review. Treat it accordingly: read the 
+> were written by AI agents working under human direction and review. Treat it accordingly: read the
 > code, run the tests, and report anything suspicious.
 
 ## Features
@@ -76,7 +78,8 @@ void main() {
 ### 2. Detecting & decoding from an image
 
 `QrDecoder` works on raw pixel bytes wrapped in a `QrImage`, so you can pair it with any image
-loader. Here we use [`package:image`](https://pub.dev/packages/image) to load a PNG (only needed by *your* app — `dart_pmqr` 
+loader. Here we use [`package:image`](https://pub.dev/packages/image) to load a PNG (only needed by
+*your* app — `dart_pmqr`
 itself has no dependencies):
 
 ```dart
@@ -148,8 +151,8 @@ Future<void> startScanning(CameraController controller) async {
 }
 ```
 
-On iOS (BGRA8888) convert the frame to RGBA/grayscale first, or feed the bytes with 
-`ImageFormat.rgba` after reordering channels. For best throughput, decode frames on a background 
+On iOS (BGRA8888) convert the frame to RGBA/grayscale first, or feed the bytes with
+`ImageFormat.rgba` after reordering channels. For best throughput, decode frames on a background
 isolate and throttle to a few frames per second.
 
 ## API overview
@@ -163,6 +166,37 @@ isolate and throttle to a few frames per second.
 | `QrDecoder.decode(image)`      | Decode a single QR code (throws when none found).                                       |
 | `QrDecoder.decodeMulti(image)` | Decode all QR codes in an image (never throws).                                         |
 | `QrDecodeResult`               | Decoded payload plus location and code parameters.                                      |
+
+## Performance
+
+`dart_pmqr` is benchmarked against the foundation JavaScript
+[`qr`](https://github.com/paulmillr/qr) library using identical workloads: the same texts are
+encoded with the same options, and the decoders consume byte-for-byte identical grayscale images.
+Numbers below were measured on the same machine (Dart 3.12.2 VM vs Node v25.9.0). Each figure is
+the **average time per operation** (total elapsed time ÷ operations completed) over a 2-second
+measurement window after a 500 ms warmup, alongside the resulting throughput in operations per
+second.
+
+| Workload                         | dart_pmqr avg (µs/op) | dart_pmqr (ops/sec) | qr js avg (µs/op) | qr js (ops/sec) | Relative     |
+|----------------------------------|----------------------:|--------------------:|------------------:|----------------:|--------------|
+| encode small (v1, medium ECC)    |                166.55 |               6,004 |            215.10 |           4,649 | 1.29× faster |
+| encode large (768 bytes, medium) |              4,223.89 |                 237 |          4,157.90 |             241 | ~parity      |
+| decode small v1 (scale 4)        |                 72.49 |              13,794 |            118.36 |           8,448 | 1.63× faster |
+| decode large (scale 2)           |                866.49 |               1,154 |          1,119.62 |             893 | 1.29× faster |
+
+On average, `dart_pmqr` encodes a small QR code in ~0.17 ms and a large (768-byte) one in
+~4.2 ms; decoding averages ~0.07 ms for a small code and ~0.87 ms for a large one. In short:
+encoding performance is on par with the JavaScript original (slightly ahead for small payloads),
+and decoding is ~1.3–1.6× faster. Absolute numbers vary by hardware — rerun the benchmarks
+yourself:
+
+```bash
+# Dart side (also exports the decode test images to benchmark/compare/data)
+dart run benchmark/compare/pmqr_compare_benchmark.dart
+
+# JavaScript side (runs the TypeScript sources cloned in ./qr, requires Node 22.6+)
+node benchmark/compare/js_compare_benchmark.mjs
+```
 
 ## Development
 
