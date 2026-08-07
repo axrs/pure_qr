@@ -50,8 +50,8 @@ void main() {
             return;
           }
           final qrImage = readPNG(file.path);
-          final result = QrDecoder.decode(qrImage);
-          expect(entry.value, contains(result));
+          final results = QrDecoder.decodeMulti(qrImage);
+          expect(results, unorderedEquals(entry.value));
         });
       }
     });

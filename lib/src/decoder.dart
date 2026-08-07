@@ -571,7 +571,13 @@ class Detector {
     }
   }
 
-  static FinderPoints findFinder(Bitmap bm) {
+  /// Scans the bitmap for finder pattern candidates.
+  ///
+  /// When [exhaustive] is true, the scan samples every [detectMinRowSkip]
+  /// rows and never terminates early, so candidates from every QR code in
+  /// the image are collected. Otherwise the faster single-code heuristics
+  /// (row jumping and early exit once a confident trio exists) are used.
+  static List<Pattern> collectFinderCandidates(Bitmap bm, {bool exhaustive = false}) {
     final found = <Pattern>[];
     const finderPattern = [true, false, true, false, true];
     const finderPatternSize = [1, 1, 3, 1, 1];
@@ -678,7 +684,7 @@ class Detector {
     }
 
     var skipped = false;
-    var ySkip = Binarizer._cap((3 * bm.height) ~/ (4 * 97), min: detectMinRowSkip);
+    var ySkip = exhaustive ? detectMinRowSkip : Binarizer._cap((3 * bm.height) ~/ (4 * 97), min: detectMinRowSkip);
     var done = false;
 
     for (var y = ySkip - 1; y < bm.height && !done; y += ySkip) {
@@ -692,6 +698,7 @@ class Detector {
         fn: (runs, x) {
           if (!check(runs, y, x)) return false;
           ySkip = 2;
+          if (exhaustive) return true;
           if (skipped) {
             var count = 0;
             var totalModuleSize = 0.0;
@@ -724,6 +731,11 @@ class Detector {
       );
     }
 
+    return found;
+  }
+
+  static FinderPoints findFinder(Bitmap bm) {
+    final found = collectFinderCandidates(bm);
     if (found.length < 3) {
       qrLog(() => 'Detector.findFinder: only found ${found.length} finder pattern candidates (need 3)');
       throw Exception('Finder: len(found) = ${found.length}');
@@ -763,9 +775,15 @@ class Detector {
 
     qrLog(() => 'Detector.findFinder: identified best trio with score $bestScore');
 
-    final p0 = bestP[0];
-    final p1 = bestP[1];
-    final p2 = bestP[2];
+    return orderTrio(p0: bestP[0], p1: bestP[1], p2: bestP[2]);
+  }
+
+  /// Orders three finder patterns into (top-left, top-right, bottom-left).
+  static FinderPoints orderTrio({
+    required Pattern p0,
+    required Pattern p1,
+    required Pattern p2,
+  }) {
     final d01 = _distance(p0.x, p0.y, p1.x, p1.y);
     final d12 = _distance(p1.x, p1.y, p2.x, p2.y);
     final d02 = _distance(p0.x, p0.y, p2.x, p2.y);
@@ -795,6 +813,90 @@ class Detector {
     }
 
     return (tl, tr, bl);
+  }
+
+  /// Checks whether three finder patterns can belong to the same QR code.
+  ///
+  /// Finder patterns of a single code form a right-angle isosceles triangle:
+  /// the two shorter sides are equal and the hypotenuse is ~sqrt(2) longer.
+  /// Module sizes must also be similar and the side length must fit within
+  /// the largest supported QR version.
+  static bool isValidTrio({
+    required Pattern p0,
+    required Pattern p1,
+    required Pattern p2,
+  }) {
+    final distances = [
+      _distance(p0.x, p0.y, p1.x, p1.y),
+      _distance(p1.x, p1.y, p2.x, p2.y),
+      _distance(p0.x, p0.y, p2.x, p2.y),
+    ]..sort();
+    final shorter1 = distances[0];
+    final shorter2 = distances[1];
+    final hypotenuse = distances[2];
+
+    // The two shorter sides should be approximately equal (within 20%)
+    if ((shorter1 - shorter2).abs() > shorter1 * 0.2) return false;
+
+    // The hypotenuse should be approximately sqrt(2) times the shorter sides (within 20%)
+    final expectedHypotenuse = shorter1 * math.sqrt2;
+    if ((hypotenuse - expectedHypotenuse).abs() > expectedHypotenuse * 0.2) return false;
+
+    // Module sizes must be similar (within 50%)
+    final sizes = [p0.moduleSize, p1.moduleSize, p2.moduleSize]..sort();
+    if (sizes[2] > sizes[0] * 1.5) return false;
+
+    // A version-40 code spans 177 modules, so the distance between finder
+    // centers can be at most 170 modules (plus margin for estimation error).
+    final avgModuleSize = (sizes[0] + sizes[1] + sizes[2]) / 3.0;
+    if (shorter1 / avgModuleSize > 180.0) return false;
+
+    return true;
+  }
+
+  /// Finds finder pattern trios for every QR code candidate in the bitmap.
+  ///
+  /// Candidates are collected exhaustively, sorted by confirmation count,
+  /// and greedily grouped into geometrically valid trios. When [validate]
+  /// is provided, a trio is only accepted (and its patterns consumed) if
+  /// the callback confirms it — this rejects cross-code trios that happen
+  /// to be geometrically plausible. Returns an empty list when no valid
+  /// trio exists.
+  static List<FinderPoints> findFinderMulti(
+    Bitmap bm, {
+    bool Function(FinderPoints trio)? validate,
+  }) {
+    final found = collectFinderCandidates(bm, exhaustive: true);
+    qrLog(() => 'Detector.findFinderMulti: found ${found.length} candidates');
+    if (found.length < 3) return [];
+
+    // Most confirmed candidates first, so real finder patterns are grouped
+    // before noise-induced ones.
+    found.sort((a, b) => b.count.compareTo(a.count));
+
+    final used = List<bool>.filled(found.length, false);
+    final results = <FinderPoints>[];
+
+    for (var i = 0; i < found.length - 2; i++) {
+      if (used[i]) continue;
+      for (var j = i + 1; j < found.length - 1 && !used[i]; j++) {
+        if (used[j]) continue;
+        for (var k = j + 1; k < found.length; k++) {
+          if (used[k]) continue;
+          if (!isValidTrio(p0: found[i], p1: found[j], p2: found[k])) continue;
+          final trio = orderTrio(p0: found[i], p1: found[j], p2: found[k]);
+          if (validate != null && !validate(trio)) continue;
+          results.add(trio);
+          used[i] = true;
+          used[j] = true;
+          used[k] = true;
+          break;
+        }
+      }
+    }
+
+    qrLog(() => 'Detector.findFinderMulti: grouped ${results.length} trios');
+    return results;
   }
 
   static Pattern findAlignment({
@@ -1112,34 +1214,100 @@ class Detector {
     return res;
   }
 
+  /// Negates a bitmap for reflectance-reversed (light-on-dark) codes.
+  static Bitmap _negate(Bitmap bm) {
+    final neg = Bitmap(width: bm.width, height: bm.height);
+    for (var y = 0; y < bm.height; y++) {
+      for (var x = 0; x < bm.width; x++) {
+        neg.set(
+          x: x,
+          y: y,
+          v: !bm.get(x: x, y: y),
+        );
+      }
+    }
+    return neg;
+  }
+
+  /// Applies a 3x3 majority (despeckle) filter to remove isolated noise
+  /// pixels while preserving solid black/white runs.
+  static Bitmap despeckle(Bitmap bm) {
+    final out = Bitmap(width: bm.width, height: bm.height);
+    final maxX = bm.width - 1;
+    final maxY = bm.height - 1;
+    for (var y = 0; y < bm.height; y++) {
+      for (var x = 0; x < bm.width; x++) {
+        var black = 0;
+        for (var dy = -1; dy <= 1; dy++) {
+          for (var dx = -1; dx <= 1; dx++) {
+            final nx = Binarizer._cap(x + dx, min: 0, max: maxX);
+            final ny = Binarizer._cap(y + dy, min: 0, max: maxY);
+            if (bm.get(x: nx, y: ny)) black++;
+          }
+        }
+        out.set(x: x, y: y, v: black >= 5);
+      }
+    }
+    return out;
+  }
+
   static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm) {
-    Pattern tl;
-    Pattern tr;
-    Pattern bl;
+    FinderPoints trio;
     var bm = oBm;
     try {
-      final points = findFinder(bm);
-      tl = points.$1;
-      tr = points.$2;
-      bl = points.$3;
+      trio = findFinder(bm);
     } on Exception catch (_) {
       // Retrying with negated bitmap for reflectance reversal
-      final neg = Bitmap(width: bm.width, height: bm.height);
-      for (var y = 0; y < bm.height; y++) {
-        for (var x = 0; x < bm.width; x++) {
-          neg.set(
-            x: x,
-            y: y,
-            v: !bm.get(x: x, y: y),
-          );
-        }
-      }
-      final points = findFinder(neg);
-      tl = points.$1;
-      tr = points.$2;
-      bl = points.$3;
+      final neg = _negate(bm);
+      trio = findFinder(neg);
       bm = neg; // Use negated bitmap from here on
     }
+    return detectTrio(bm: bm, trio: trio);
+  }
+
+  /// Detects all QR codes in the bitmap, one result per valid finder trio.
+  ///
+  /// Falls back to the negated bitmap (reflectance reversal) when nothing
+  /// is found. Trios that fail validation or extraction are skipped instead
+  /// of aborting the whole detection.
+  static List<({Bitmap bits, List<Pattern> points})> detectMulti(Bitmap oBm) {
+    List<({Bitmap bits, List<Pattern> points})> detectAll(Bitmap bm) {
+      final results = <({Bitmap bits, List<Pattern> points})>[];
+      findFinderMulti(
+        bm,
+        validate: (trio) {
+          try {
+            results.add(detectTrio(bm: bm, trio: trio));
+            return true;
+          } on Exception catch (e) {
+            qrLog(() => 'Detector.detectMulti: skipping trio ($e)');
+            return false;
+          }
+        },
+      );
+      return results;
+    }
+
+    var results = detectAll(oBm);
+    if (results.isNotEmpty) return results;
+    // Retrying with negated bitmap for reflectance reversal
+    results = detectAll(_negate(oBm));
+    if (results.isNotEmpty) return results;
+    // Retrying with a despeckled bitmap for noisy inputs
+    final smooth = despeckle(oBm);
+    results = detectAll(smooth);
+    if (results.isNotEmpty) return results;
+    return detectAll(_negate(smooth));
+  }
+
+  /// Extracts and samples the QR code described by a single finder [trio].
+  static ({Bitmap bits, List<Pattern> points}) detectTrio({
+    required Bitmap bm,
+    required FinderPoints trio,
+  }) {
+    final tl = trio.$1;
+    final tr = trio.$2;
+    final bl = trio.$3;
 
     final moduleSize = (moduleSizeAvg(bm: bm, p1: tl, p2: tr) + moduleSizeAvg(bm: bm, p1: tl, p2: bl)) / 2.0;
     qrLog(
@@ -1343,6 +1511,47 @@ class QrDecoder {
     final bmp = Binarizer.toBitmap(image);
     final detected = Detector.detect(bmp);
     return decodeBitmap(detected.bits);
+  }
+
+  /// Decodes every QR code found in the image.
+  ///
+  /// Returns the decoded payloads in detection order, deduplicated. Unlike
+  /// [decode], this never throws when nothing is found — it returns an
+  /// empty list instead. Codes that are detected but fail to decode are
+  /// skipped.
+  static List<String> decodeMulti(QrImage image) {
+    qrLog(() => 'QrDecoder.decodeMulti(size: ${image.width}x${image.height})');
+    final bmp = Binarizer.toBitmap(image);
+    var results = _decodeAllInBitmap(bmp);
+    if (results.isNotEmpty) return results;
+    // Retrying with negated bitmap for reflectance reversal
+    results = _decodeAllInBitmap(Detector._negate(bmp));
+    if (results.isNotEmpty) return results;
+    // Retrying with a despeckled bitmap for noisy inputs
+    final smooth = Detector.despeckle(bmp);
+    results = _decodeAllInBitmap(smooth);
+    if (results.isNotEmpty) return results;
+    return _decodeAllInBitmap(Detector._negate(smooth));
+  }
+
+  /// Decodes every trio in [bm], accepting a trio only when it decodes.
+  static List<String> _decodeAllInBitmap(Bitmap bm) {
+    final results = <String>[];
+    Detector.findFinderMulti(
+      bm,
+      validate: (trio) {
+        try {
+          final detected = Detector.detectTrio(bm: bm, trio: trio);
+          final text = decodeBitmap(detected.bits);
+          if (!results.contains(text)) results.add(text);
+          return true;
+        } on Exception catch (e) {
+          qrLog(() => 'QrDecoder.decodeMulti: skipping undecodable trio ($e)');
+          return false;
+        }
+      },
+    );
+    return results;
   }
 
   static String decodeBitmap(Bitmap bm) {
