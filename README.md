@@ -7,8 +7,8 @@ Dart [Yomu](https://github.com/rebaz94/yomu) library (detection and reading), co
 
 > [!NOTE]
 > **This project is mainly driven by AI.** The vast majority of the code, tests, and documentation
-> were written by AI > agents working under human direction and review. Treat it accordingly: read the code, run the
-> tests, and report > anything suspicious.
+> were written by AI agents working under human direction and review. Treat it accordingly: read the 
+> code, run the tests, and report anything suspicious.
 
 ## Features
 
