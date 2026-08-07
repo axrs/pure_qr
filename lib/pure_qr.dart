@@ -15,6 +15,7 @@ export 'src/encoder.dart';
 export 'src/gf.dart';
 export 'src/info.dart';
 export 'src/painter.dart';
+export 'src/worker.dart';
 
 /// Options controlling QR code generation in [encodeQR].
 class QrOpts {
