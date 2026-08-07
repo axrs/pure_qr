@@ -68,8 +68,8 @@ class Bitmap {
   /// Throws an [ArgumentError] if the dimensions are not positive or if
   /// [data] does not match them.
   Bitmap({required int width, required int height, List<List<DrawValue>>? data})
-    : width = width,
-      height = height,
+    : _width = width,
+      _height = height,
       _words = (width + 31) ~/ 32,
       _fullWords = width ~/ 32,
       _tailMask = _rangeMask(0, (width % 32 == 0) ? 32 : width % 32),
@@ -121,17 +121,44 @@ class Bitmap {
     return Bitmap(width: width, height: height, data: rows.isEmpty ? null : rows);
   }
 
+  /// Re-initializes the bitmap with new dimensions, reusing its internal
+  /// buffers if they are large enough. Otherwise, allocates new ones.
+  void reset({required int width, required int height}) {
+    if (width <= 0 || height <= 0) {
+      throw ArgumentError('Bitmap: dimensions must be positive');
+    }
+
+    final wordsPerRow = (width + 31) ~/ 32;
+    final totalWords = wordsPerRow * height;
+
+    if (totalWords > _value.length) {
+      _value = Uint32List(totalWords);
+      _defined = Uint32List(totalWords);
+    } else {
+      _value.fillRange(0, totalWords, 0);
+      _defined.fillRange(0, totalWords, 0);
+    }
+
+    _width = width;
+    _height = height;
+    _words = wordsPerRow;
+    _fullWords = width ~/ 32;
+    _tailMask = _rangeMask(0, (width % 32 == 0) ? 32 : width % 32);
+  }
+
   /// Width in pixels.
-  final int width;
+  int get width => _width;
+  int _width;
 
   /// Height in pixels.
-  final int height;
+  int get height => _height;
+  int _height;
 
-  final Uint32List _defined;
-  final Uint32List _value;
-  final int _words;
-  final int _fullWords;
-  final int _tailMask;
+  Uint32List _defined;
+  Uint32List _value;
+  int _words;
+  int _fullWords;
+  int _tailMask;
 
   /// Number of 32-bit words per row in the packed representation.
   int get wordsPerRow => _words;

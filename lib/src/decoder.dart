@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/debug.dart';
 import 'package:pure_qr/src/gf.dart';
@@ -202,6 +203,42 @@ class QrDecodeResult {
       'size: $size, ecc: $ecc, mask: $mask, moduleSize: $moduleSize)';
 }
 
+/// Reusable state for QR decoding, reducing memory pressure by pooling large
+/// buffers.
+///
+/// An instance should be used by a single thread/isolate and is not
+/// thread-safe.
+class QrDecoderState {
+  /// Creates a new [QrDecoderState].
+  QrDecoderState();
+
+  Uint8List _brightness = Uint8List(0);
+  Uint32List _blockState = Uint32List(0);
+  final Bitmap _binarized = Bitmap(width: 1, height: 1);
+  final Bitmap _sampled = Bitmap(width: 1, height: 1);
+  final Int32List _runs = Int32List(5);
+  final List<Pattern> _finderCandidates = [];
+
+  /// Resizes [buffer] to [size] if it's currently smaller, returning the
+  /// (possibly new) buffer.
+  T _ensureSize<T extends TypedData>(T buffer, int size, T Function(int) create) {
+    if (buffer.lengthInBytes < size) {
+      return create(size);
+    }
+    return buffer;
+  }
+
+  /// Clears internal pattern lists to prepare for a new detection pass.
+  void _clearPatterns() {
+    _finderCandidates.clear();
+    _runs.fillRange(0, _runs.length, 0);
+  }
+
+  /// Internal testing access to the brightness buffer.
+  @visibleForTesting
+  Uint8List get instanceBrightness => _brightness;
+}
+
 /// Core binarization and grayscale logic.
 class Binarizer {
   /// Side length in pixels of the blocks used for adaptive thresholding.
@@ -248,7 +285,7 @@ class Binarizer {
   ///
   /// Throws an [Exception] if the image data is shorter than expected or
   /// the image is too small to binarize.
-  static Bitmap toBitmap(QrImage image) {
+  static Bitmap toBitmap(QrImage image, {QrDecoderState? state}) {
     qrLog(() => 'Binarizer.toBitmap(size: ${image.width}x${image.height})');
     final width = image.width;
     final height = image.height;
@@ -263,7 +300,13 @@ class Binarizer {
     }
 
     initLuts();
-    final brightness = Uint8List(pixLen);
+    Uint8List brightness;
+    if (state != null) {
+      state._brightness = state._ensureSize(state._brightness, pixLen, (s) => Uint8List(s));
+      brightness = state._brightness;
+    } else {
+      brightness = Uint8List(pixLen);
+    }
 
     if (image.format == .rgba && pixelStride == 4 && (bytesPerRow == width * 4)) {
       if ((data.offsetInBytes & 3) == 0) {
@@ -344,7 +387,13 @@ class Binarizer {
     final maxY = height - block;
     final maxX = width - block;
     final blockLen = bWidth * bHeight;
-    final blockState = Uint32Array(blockLen);
+    Uint32List blockState;
+    if (state != null) {
+      state._blockState = state._ensureSize(state._blockState, blockLen * 4, (s) => Uint32List(s ~/ 4));
+      blockState = state._blockState;
+    } else {
+      blockState = Uint32List(blockLen);
+    }
 
     var hiRangeCnt = 0;
     var veryLowCnt = 0;
@@ -457,10 +506,14 @@ class Binarizer {
       }
     }
 
-    final matrix = Bitmap(width: width, height: height);
-    final mWords = matrix.wordsPerRow;
-    final mVal = matrix.valueWords;
-    final mDef = matrix.definedWords;
+    final matrix = state?._binarized;
+    if (matrix != null) {
+      matrix.reset(width: width, height: height);
+    }
+    final actualMatrix = matrix ?? Bitmap(width: width, height: height);
+    final mWords = actualMatrix.wordsPerRow;
+    final mVal = actualMatrix.valueWords;
+    final mDef = actualMatrix.definedWords;
 
     // ORs an 8-pixel [bits] byte into the packed bitmap at ([px], [py]).
     // Only dark (true) pixels are written, so overlapping blocks are safe.
@@ -559,7 +612,7 @@ class Binarizer {
         }
       }
     }
-    return matrix;
+    return actualMatrix;
   }
 }
 
@@ -765,8 +818,17 @@ class Detector {
   /// rows and never terminates early, so candidates from every QR code in
   /// the image are collected. Otherwise the faster single-code heuristics
   /// (row jumping and early exit once a confident trio exists) are used.
-  static List<Pattern> collectFinderCandidates(Bitmap bm, {bool exhaustive = false}) {
-    final found = <Pattern>[];
+  static List<Pattern> collectFinderCandidates(Bitmap bm, {bool exhaustive = false, QrDecoderState? state}) {
+    Int32List runs;
+    List<Pattern> found;
+    if (state != null) {
+      state._clearPatterns();
+      runs = state._runs;
+      found = state._finderCandidates;
+    } else {
+      runs = Int32List(5);
+      found = <Pattern>[];
+    }
     const finderPattern = [true, false, true, false, true];
     const finderPatternSize = [1, 1, 3, 1, 1];
     const finderTotalSize = 7;
@@ -931,8 +993,8 @@ class Detector {
   ///
   /// Throws an [Exception] if fewer than three candidates exist or no
   /// valid trio is found.
-  static FinderPoints findFinder(Bitmap bm, {bool exhaustive = false, bool strict = true}) {
-    final found = collectFinderCandidates(bm, exhaustive: exhaustive);
+  static FinderPoints findFinder(Bitmap bm, {bool exhaustive = false, bool strict = true, QrDecoderState? state}) {
+    final found = collectFinderCandidates(bm, exhaustive: exhaustive, state: state);
     if (found.length < 3) {
       qrLog(() => 'Detector.findFinder: only found ${found.length} finder pattern candidates (need 3)');
       throw Exception('Finder: len(found) = ${found.length}');
@@ -1354,6 +1416,7 @@ class Detector {
     required int size,
     required List<Pattern> from,
     required List<({double x, double y})> to,
+    Bitmap? out,
   }) {
     final p = squareToQuadrilateral(
       to[0].x,
@@ -1420,7 +1483,11 @@ class Detector {
     final srcWords = bm.wordsPerRow;
     final srcVal = bm.valueWords;
 
-    final res = Bitmap(width: size, height: size);
+    final resBitmap = out;
+    if (resBitmap != null) {
+      resBitmap.reset(width: size, height: size);
+    }
+    final res = resBitmap ?? Bitmap(width: size, height: size);
     for (var y = 0; y < size; y++) {
       final yf = y + 0.5;
       for (var x = 0; x < size; x++) {
@@ -1455,11 +1522,15 @@ class Detector {
   /// combined with carry-save adders and the majority (>= 5 of 9) is derived
   /// from the resulting bit planes. Edge pixels are clamped (replicated),
   /// matching the previous per-pixel implementation.
-  static Bitmap despeckle(Bitmap bm) {
+  static Bitmap despeckle(Bitmap bm, {Bitmap? outBitmap}) {
     const wordMask = 0xFFFFFFFF;
     final width = bm.width;
     final height = bm.height;
-    final out = Bitmap(width: width, height: height);
+    final outRes = outBitmap;
+    if (outRes != null) {
+      outRes.reset(width: width, height: height);
+    }
+    final out = outRes ?? Bitmap(width: width, height: height);
     final words = bm.wordsPerRow;
     final src = bm.valueWords;
     final dstV = out.valueWords;
@@ -1563,27 +1634,27 @@ class Detector {
   /// Falls back to an exhaustive scan and then to the negated bitmap
   /// (reflectance reversal) when the initial scan fails. Throws an
   /// [Exception] if no code is found.
-  static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm, {bool strict = true}) {
+  static ({Bitmap bits, List<Pattern> points}) detect(Bitmap oBm, {bool strict = true, QrDecoderState? state}) {
     FinderPoints? trio;
     var bm = oBm;
     try {
-      trio = findFinder(bm, strict: strict);
+      trio = findFinder(bm, strict: strict, state: state);
     } on Exception catch (_) {
       // Retrying with an exhaustive scan for small codes in large/noisy images
       try {
-        trio = findFinder(bm, exhaustive: true, strict: strict);
+        trio = findFinder(bm, exhaustive: true, strict: strict, state: state);
       } on Exception catch (_) {
         // Retrying with negated bitmap for reflectance reversal
         final neg = _negate(bm);
         try {
-          trio = findFinder(neg, strict: strict);
+          trio = findFinder(neg, strict: strict, state: state);
         } on Exception catch (_) {
-          trio = findFinder(neg, exhaustive: true, strict: strict);
+          trio = findFinder(neg, exhaustive: true, strict: strict, state: state);
         }
         bm = neg; // Use negated bitmap from here on
       }
     }
-    return detectTrio(bm: bm, trio: trio);
+    return detectTrio(bm: bm, trio: trio, state: state);
   }
 
   /// Detects all QR codes in the bitmap, one result per valid finder trio.
@@ -1591,14 +1662,14 @@ class Detector {
   /// Falls back to the negated bitmap (reflectance reversal) when nothing
   /// is found. Trios that fail validation or extraction are skipped instead
   /// of aborting the whole detection.
-  static List<({Bitmap bits, List<Pattern> points})> detectMulti(Bitmap oBm) {
+  static List<({Bitmap bits, List<Pattern> points})> detectMulti(Bitmap oBm, {QrDecoderState? state}) {
     List<({Bitmap bits, List<Pattern> points})> detectAll(Bitmap bm) {
       final results = <({Bitmap bits, List<Pattern> points})>[];
       findFinderMulti(
         bm,
         validate: (trio) {
           try {
-            results.add(detectTrio(bm: bm, trio: trio));
+            results.add(detectTrio(bm: bm, trio: trio, state: state));
             return true;
           } on Exception catch (e) {
             qrLog(() => 'Detector.detectMulti: skipping trio ($e)');
@@ -1615,7 +1686,7 @@ class Detector {
     results = detectAll(_negate(oBm));
     if (results.isNotEmpty) return results;
     // Retrying with a despeckled bitmap for noisy inputs
-    final smooth = despeckle(oBm);
+    final smooth = despeckle(oBm, outBitmap: state?._sampled);
     results = detectAll(smooth);
     if (results.isNotEmpty) return results;
     return detectAll(_negate(smooth));
@@ -1625,6 +1696,7 @@ class Detector {
   static ({Bitmap bits, List<Pattern> points}) detectTrio({
     required Bitmap bm,
     required FinderPoints trio,
+    QrDecoderState? state,
   }) {
     final tl = trio.$1;
     final tr = trio.$2;
@@ -1697,7 +1769,7 @@ class Detector {
 
     final from = [tl, tr, br, bl];
     final to = [toTL, toTR, toBR, toBL];
-    final bits = transform(bm: bm, size: size, from: from, to: to);
+    final bits = transform(bm: bm, size: size, from: from, to: to, out: state?._sampled);
 
     return (bits: bits, points: from);
   }
@@ -1837,16 +1909,22 @@ class QrDecoder {
   ///
   /// Throws an [Exception] if no QR code can be detected or decoded; see
   /// [decodeMulti] for a non-throwing, multi-code variant.
-  static QrDecodeResult decode(QrImage image) {
+  /// Decodes the single most prominent QR code in [image].
+  ///
+  /// Throws an [Exception] if no QR code can be detected or decoded; see
+  /// [decodeMulti] for a non-throwing, multi-code variant.
+  ///
+  /// Use [state] to reuse buffers across multiple calls and reduce GC pressure.
+  static QrDecodeResult decode(QrImage image, {QrDecoderState? state}) {
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
-    final bmp = Binarizer.toBitmap(image);
+    final bmp = Binarizer.toBitmap(image, state: state);
     try {
-      final detected = Detector.detect(bmp);
+      final detected = Detector.detect(bmp, state: state);
       return _toResult(bits: detected.bits, points: detected.points);
     } on Exception catch (_) {
       // The strict trio validation can reject heavily distorted codes
       // (perspective, rotation); retry without it.
-      final detected = Detector.detect(bmp, strict: false);
+      final detected = Detector.detect(bmp, strict: false, state: state);
       return _toResult(bits: detected.bits, points: detected.points);
     }
   }
@@ -1900,29 +1978,31 @@ class QrDecoder {
   /// payload. Unlike [decode], this never throws when nothing is found —
   /// it returns an empty list instead. Codes that are detected but fail to
   /// decode are skipped.
-  static List<QrDecodeResult> decodeMulti(QrImage image) {
+  ///
+  /// Use [state] to reuse buffers across multiple calls and reduce GC pressure.
+  static List<QrDecodeResult> decodeMulti(QrImage image, {QrDecoderState? state}) {
     qrLog(() => 'QrDecoder.decodeMulti(size: ${image.width}x${image.height})');
-    final bmp = Binarizer.toBitmap(image);
-    var results = _decodeAllInBitmap(bmp);
+    final bmp = Binarizer.toBitmap(image, state: state);
+    var results = _decodeAllInBitmap(bmp, state: state);
     if (results.isNotEmpty) return results;
     // Retrying with negated bitmap for reflectance reversal
-    results = _decodeAllInBitmap(Detector._negate(bmp));
+    results = _decodeAllInBitmap(Detector._negate(bmp), state: state);
     if (results.isNotEmpty) return results;
     // Retrying with a despeckled bitmap for noisy inputs
-    final smooth = Detector.despeckle(bmp);
-    results = _decodeAllInBitmap(smooth);
+    final smooth = Detector.despeckle(bmp, outBitmap: state?._sampled);
+    results = _decodeAllInBitmap(smooth, state: state);
     if (results.isNotEmpty) return results;
-    return _decodeAllInBitmap(Detector._negate(smooth));
+    return _decodeAllInBitmap(Detector._negate(smooth), state: state);
   }
 
   /// Decodes every trio in [bm], accepting a trio only when it decodes.
-  static List<QrDecodeResult> _decodeAllInBitmap(Bitmap bm) {
+  static List<QrDecodeResult> _decodeAllInBitmap(Bitmap bm, {QrDecoderState? state}) {
     final results = <QrDecodeResult>[];
     Detector.findFinderMulti(
       bm,
       validate: (trio) {
         try {
-          final detected = Detector.detectTrio(bm: bm, trio: trio);
+          final detected = Detector.detectTrio(bm: bm, trio: trio, state: state);
           final result = _toResult(bits: detected.bits, points: detected.points);
           if (!results.any((r) => r.text == result.text)) results.add(result);
           return true;

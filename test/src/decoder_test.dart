@@ -108,6 +108,33 @@ void main() {
       expect(bitmap2.width, equals(40));
     });
 
+    test('QrDecoderState reuses buffers', () {
+      final state = QrDecoderState();
+      final data = Uint8List(40 * 40 * 3);
+      data.fillRange(0, data.length, 128);
+      final img = QrImage(width: 40, height: 40, data: data, format: .rgb);
+
+      final bitmap1 = Binarizer.toBitmap(img, state: state);
+      final brightness1 = state.instanceBrightness;
+      expect(brightness1.length, greaterThanOrEqualTo(40 * 40));
+
+      final bitmap2 = Binarizer.toBitmap(img, state: state);
+      final brightness2 = state.instanceBrightness;
+
+      expect(identical(brightness1, brightness2), isTrue);
+      expect(identical(bitmap1, bitmap2), isTrue);
+
+      // Resize
+      final dataLarge = Uint8List(80 * 80 * 3);
+      final imgLarge = QrImage(width: 80, height: 80, data: dataLarge, format: .rgb);
+      final bitmapLarge = Binarizer.toBitmap(imgLarge, state: state);
+      final brightnessLarge = state.instanceBrightness;
+
+      expect(brightnessLarge.length, greaterThanOrEqualTo(80 * 80));
+      expect(identical(brightness1, brightnessLarge), isFalse);
+      expect(identical(bitmap1, bitmapLarge), isTrue);
+    });
+
     test('toBitmap should handle low contrast and various conditions', () {
       final data = Uint8List(80 * 80 * 3);
       // Very low contrast
