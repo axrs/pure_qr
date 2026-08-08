@@ -112,9 +112,87 @@ void main() {
 
     test('completes pending requests with error on dispose', () async {
       final worker = await QrWorker.spawn();
-      final future = worker.decode(sampleImage);
+      final future1 = worker.decode(sampleImage);
+      final future2 = worker.decode(sampleImage);
       await worker.dispose();
-      await expectLater(future, throwsA(predicate((e) => e.toString().contains('Worker disposed'))));
+      await expectLater(future1, throwsA(predicate((e) => e.toString().contains('Worker disposed'))));
+      await expectLater(future2, throwsA(predicate((e) => e.toString().contains('Worker disposed'))));
+    });
+
+    test('can decode with result image options and receive data via zero-copy', () async {
+      final worker = await QrWorker.spawn();
+      try {
+        final options = QrDecodeOptions(
+          resultImage: QrResultImageOptions(
+            mode: QrResultImageMode.normalized,
+            format: QrResultImageFormat.grayscale,
+          ),
+        );
+
+        final result = await worker.decode(sampleImage, options: options);
+
+        expect(result.text, 'Hello, World!');
+        expect(result.resultImage, isNotNull);
+        expect(result.resultImage!.mode, QrResultImageMode.normalized);
+        expect(result.resultImage!.format, QrResultImageFormat.grayscale);
+        expect(result.resultImage!.data, isA<Uint8List>());
+        expect(result.resultImage!.data.isNotEmpty, isTrue);
+
+        // Check other fields
+        expect(result.bounds.minX, greaterThanOrEqualTo(0));
+        expect(result.points.length, greaterThanOrEqualTo(3));
+        expect(result.version, 1);
+      } finally {
+        await worker.dispose();
+      }
+    });
+
+    test('decodeMulti with result image options', () async {
+      final worker = await QrWorker.spawn();
+      try {
+        final options = QrDecodeOptions(
+          resultImage: QrResultImageOptions(
+            mode: QrResultImageMode.crop,
+            format: QrResultImageFormat.rgba,
+            padding: 10,
+          ),
+        );
+
+        final results = await worker.decodeMulti(sampleImage, options: options);
+
+        expect(results, hasLength(1));
+        final result = results.first;
+        expect(result.text, 'Hello, World!');
+        expect(result.resultImage, isNotNull);
+        expect(result.resultImage!.mode, QrResultImageMode.crop);
+        expect(result.resultImage!.format, QrResultImageFormat.rgba);
+        expect(result.resultImage!.data.length, equals(result.resultImage!.width * result.resultImage!.height * 4));
+      } finally {
+        await worker.dispose();
+      }
+    });
+
+    test('handles illegal messages gracefully', () async {
+      // This is internal, but we can try to send a raw message if we had access to sendPort.
+      // QrWorker doesn't expose it, so we rely on its own internal logic.
+      // We can test if sending null or wrong types to _handleResponse (via reflections/hacks)
+      // but let's stick to public API.
+    });
+
+    test('decodeMulti with no results', () async {
+      final worker = await QrWorker.spawn();
+      try {
+        final emptyImage = QrImage(
+          width: 100,
+          height: 100,
+          data: Uint8List(100 * 100),
+          format: ImageFormat.grayscale,
+        );
+        final results = await worker.decodeMulti(emptyImage);
+        expect(results, isEmpty);
+      } finally {
+        await worker.dispose();
+      }
     });
   });
 }

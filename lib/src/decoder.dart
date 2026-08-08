@@ -21,7 +21,7 @@ enum ImageFormat {
   grayscale,
 }
 
-/// A raw image to decode: pixel dimensions plus packed pixel [data] in the
+/// A raw input image to decode: pixel dimensions plus packed pixel [data] in the
 /// given [format].
 class QrImage {
   /// Creates an image description over the raw pixel [data].
@@ -126,6 +126,38 @@ class Pattern {
   }
 }
 
+/// A rectangle within an image, in pixels.
+class QrRect {
+  /// Creates a rectangle.
+  const QrRect({
+    required this.left,
+    required this.top,
+    required this.width,
+    required this.height,
+  });
+
+  /// Left edge in pixels.
+  final int left;
+
+  /// Top edge in pixels.
+  final int top;
+
+  /// Width in pixels.
+  final int width;
+
+  /// Height in pixels.
+  final int height;
+
+  /// Right edge in pixels.
+  int get right => left + width;
+
+  /// Bottom edge in pixels.
+  int get bottom => top + height;
+
+  @override
+  String toString() => 'QrRect(left: $left, top: $top, width: $width, height: $height)';
+}
+
 /// Axis-aligned bounding box of a QR code within the source image, in pixels.
 class QrBounds {
   /// Creates a bounding box from its edge coordinates.
@@ -158,6 +190,145 @@ class QrBounds {
   String toString() => 'QrBounds(minX: $minX, minY: $minY, maxX: $maxX, maxY: $maxY)';
 }
 
+/// Modes for returning image data in [QrResultImageOptions].
+enum QrResultImageMode {
+  /// Do not return image data. Default.
+  none,
+
+  /// Return rectangular source crop around the detected QR code.
+  crop,
+
+  /// Return perspective-corrected square QR image.
+  normalized,
+
+  /// Return decoded black/white module matrix as image data.
+  /// Result size is (version*4 + 17)x(version*4 + 17) pixels.
+  modules,
+
+  /// Return the full image without change.
+  full,
+}
+
+/// Formats for returning image data in [QrResultImageOptions].
+enum QrResultImageFormat {
+  /// Same logical pixel format as input where supported.
+  source,
+
+  /// 1 byte per pixel.
+  grayscale,
+
+  /// 4 bytes per pixel, RGBA order.
+  rgba,
+
+  /// 1 byte per pixel. `0` white, `1` black.
+  /// Typically used with [QrResultImageMode.modules].
+  binary,
+}
+
+/// Options for returning image data in [QrDecodeOptions].
+class QrResultImageOptions {
+  /// Creates image data options.
+  const QrResultImageOptions({
+    this.mode = QrResultImageMode.none,
+    this.format = QrResultImageFormat.source,
+    this.padding = 0,
+    this.maxDimension,
+  }) : assert(padding >= 0),
+       assert(maxDimension == null || maxDimension > 0);
+
+  /// Extraction mode.
+  final QrResultImageMode mode;
+
+  /// Pixel format.
+  final QrResultImageFormat format;
+
+  /// Padding in pixels to add around the crop area.
+  final int padding;
+
+  /// Maximum width or height of the returned image.
+  final int? maxDimension;
+
+  /// Validates the mode and format combination.
+  void validate() {
+    if (padding < 0) throw ArgumentError.value(padding, 'padding', 'must be >= 0');
+    if (maxDimension != null && maxDimension! <= 0) {
+      throw ArgumentError.value(maxDimension, 'maxDimension', 'must be > 0');
+    }
+
+    switch (mode) {
+      case QrResultImageMode.none:
+        break;
+      case QrResultImageMode.crop:
+        if (format == QrResultImageFormat.binary) {
+          throw ArgumentError('QrResultImageMode.crop does not support QrResultImageFormat.binary');
+        }
+        break;
+      case QrResultImageMode.normalized:
+        if (format == QrResultImageFormat.source) {
+          throw ArgumentError('QrResultImageMode.normalized does not support QrResultImageFormat.source');
+        }
+        break;
+      case QrResultImageMode.modules:
+        if (format == QrResultImageFormat.source || format == QrResultImageFormat.rgba) {
+          throw ArgumentError('QrResultImageMode.modules does not support $format');
+        }
+        break;
+      case QrResultImageMode.full:
+        break;
+    }
+  }
+}
+
+/// Options for QR code decoding.
+class QrDecodeOptions {
+  /// Creates decoding options.
+  const QrDecodeOptions({
+    this.resultImage = const QrResultImageOptions(),
+  });
+
+  /// Options for returning image data.
+  final QrResultImageOptions resultImage;
+}
+
+/// Extracted image data for a decoded QR code.
+class QrResultImage {
+  /// Creates result image data.
+  const QrResultImage({
+    required this.width,
+    required this.height,
+    required this.data,
+    required this.format,
+    required this.mode,
+    required this.sourceRect,
+    required this.bytesPerRow,
+    required this.pixelStride,
+  });
+
+  /// Width in pixels.
+  final int width;
+
+  /// Height in pixels.
+  final int height;
+
+  /// Raw pixel data.
+  final Uint8List data;
+
+  /// Pixel format of [data].
+  final QrResultImageFormat format;
+
+  /// Extraction mode used.
+  final QrResultImageMode mode;
+
+  /// Region of the source image this data represents (clipped to source bounds).
+  final QrRect sourceRect;
+
+  /// Number of bytes between the start of one row and the next.
+  final int bytesPerRow;
+
+  /// Number of bytes between the start of one pixel and the next.
+  final int pixelStride;
+}
+
 /// A decoded QR code: its payload plus location and code parameters.
 class QrDecodeResult {
   /// Creates a decode result.
@@ -170,6 +341,7 @@ class QrDecodeResult {
     required this.ecc,
     required this.mask,
     required this.moduleSize,
+    this.resultImage,
   });
 
   /// Decoded payload.
@@ -197,10 +369,14 @@ class QrDecodeResult {
   /// Estimated module size in pixels.
   final double moduleSize;
 
+  /// Optional extracted image data.
+  final QrResultImage? resultImage;
+
   @override
   String toString() =>
       'QrDecodeResult(text: $text, bounds: $bounds, version: $version, '
-      'size: $size, ecc: $ecc, mask: $mask, moduleSize: $moduleSize)';
+      'size: $size, ecc: $ecc, mask: $mask, moduleSize: $moduleSize, '
+      'resultImage: ${resultImage != null ? 'present' : 'null'})';
 }
 
 /// Reusable state for QR decoding, reducing memory pressure by pooling large
@@ -1909,28 +2085,45 @@ class QrDecoder {
   ///
   /// Throws an [Exception] if no QR code can be detected or decoded; see
   /// [decodeMulti] for a non-throwing, multi-code variant.
-  /// Decodes the single most prominent QR code in [image].
-  ///
-  /// Throws an [Exception] if no QR code can be detected or decoded; see
-  /// [decodeMulti] for a non-throwing, multi-code variant.
   ///
   /// Use [state] to reuse buffers across multiple calls and reduce GC pressure.
-  static QrDecodeResult decode(QrImage image, {QrDecoderState? state}) {
+  /// Extraction of result image data can be configured via [options].
+  static QrDecodeResult decode(
+    QrImage image, {
+    QrDecoderState? state,
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) {
+    options.resultImage.validate();
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final bmp = Binarizer.toBitmap(image, state: state);
     try {
       final detected = Detector.detect(bmp, state: state);
-      return _toResult(bits: detected.bits, points: detected.points);
+      return _toResult(
+        bits: detected.bits,
+        points: detected.points,
+        image: image,
+        options: options,
+      );
     } on Exception catch (_) {
       // The strict trio validation can reject heavily distorted codes
       // (perspective, rotation); retry without it.
       final detected = Detector.detect(bmp, strict: false, state: state);
-      return _toResult(bits: detected.bits, points: detected.points);
+      return _toResult(
+        bits: detected.bits,
+        points: detected.points,
+        image: image,
+        options: options,
+      );
     }
   }
 
   /// Builds a [QrDecodeResult] from a sampled code and its detected points.
-  static QrDecodeResult _toResult({required Bitmap bits, required List<Pattern> points}) {
+  static QrDecodeResult _toResult({
+    required Bitmap bits,
+    required List<Pattern> points,
+    required QrImage image,
+    required QrDecodeOptions options,
+  }) {
     final detailed = decodeBitmapDetailed(bits);
     final size = bits.height;
     final tl = points[0];
@@ -1960,6 +2153,15 @@ class QrDecoder {
       maxY = math.max(maxY, c.y);
     }
     final moduleSize = (math.sqrt(ax * ax + ay * ay) + math.sqrt(bx * bx + by * by)) / 2.0;
+
+    final resultImage = _extractResultImage(
+      image: image,
+      options: options.resultImage,
+      bits: bits,
+      points: points,
+      bounds: (minX: minX, minY: minY, maxX: maxX, maxY: maxY),
+    );
+
     return QrDecodeResult(
       text: detailed.text,
       bounds: QrBounds(minX: minX, minY: minY, maxX: maxX, maxY: maxY),
@@ -1969,6 +2171,7 @@ class QrDecoder {
       ecc: detailed.ecc,
       mask: detailed.mask,
       moduleSize: moduleSize,
+      resultImage: resultImage,
     );
   }
 
@@ -1980,30 +2183,51 @@ class QrDecoder {
   /// decode are skipped.
   ///
   /// Use [state] to reuse buffers across multiple calls and reduce GC pressure.
-  static List<QrDecodeResult> decodeMulti(QrImage image, {QrDecoderState? state}) {
+  /// Extraction of result image data can be configured via [options].
+  static List<QrDecodeResult> decodeMulti(
+    QrImage image, {
+    QrDecoderState? state,
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) {
+    options.resultImage.validate();
     qrLog(() => 'QrDecoder.decodeMulti(size: ${image.width}x${image.height})');
     final bmp = Binarizer.toBitmap(image, state: state);
-    var results = _decodeAllInBitmap(bmp, state: state);
+    var results = _decodeAllInBitmap(bmp, image: image, options: options, state: state);
     if (results.isNotEmpty) return results;
     // Retrying with negated bitmap for reflectance reversal
-    results = _decodeAllInBitmap(Detector._negate(bmp), state: state);
+    results = _decodeAllInBitmap(Detector._negate(bmp), image: image, options: options, state: state);
     if (results.isNotEmpty) return results;
     // Retrying with a despeckled bitmap for noisy inputs
     final smooth = Detector.despeckle(bmp, outBitmap: state?._sampled);
-    results = _decodeAllInBitmap(smooth, state: state);
+    results = _decodeAllInBitmap(smooth, image: image, options: options, state: state);
     if (results.isNotEmpty) return results;
-    return _decodeAllInBitmap(Detector._negate(smooth), state: state);
+    return _decodeAllInBitmap(
+      Detector._negate(smooth),
+      image: image,
+      options: options,
+      state: state,
+    );
   }
 
   /// Decodes every trio in [bm], accepting a trio only when it decodes.
-  static List<QrDecodeResult> _decodeAllInBitmap(Bitmap bm, {QrDecoderState? state}) {
+  static List<QrDecodeResult> _decodeAllInBitmap(
+    Bitmap bm, {
+    required QrImage image,
+    required QrDecodeOptions options,
+    QrDecoderState? state,
+  }) {
     final results = <QrDecodeResult>[];
     Detector.findFinderMulti(
       bm,
       validate: (trio) {
         try {
           final detected = Detector.detectTrio(bm: bm, trio: trio, state: state);
-          final result = _toResult(bits: detected.bits, points: detected.points);
+          final result = _toResult(
+            bits: detected.bits,
+            points: detected.points,
+            image: image,
+            options: options,
+          );
           if (!results.any((r) => r.text == result.text)) results.add(result);
           return true;
         } on Exception catch (e) {
@@ -2018,6 +2242,183 @@ class QrDecoder {
   /// Decodes a sampled QR bitmap and returns its text payload; shorthand
   /// for [decodeBitmapDetailed].
   static String decodeBitmap(Bitmap bm) => decodeBitmapDetailed(bm).text;
+
+  static QrResultImage? _extractResultImage({
+    required QrImage image,
+    required QrResultImageOptions options,
+    required Bitmap bits,
+    required List<Pattern> points,
+    required ({double minX, double minY, double maxX, double maxY}) bounds,
+  }) {
+    if (options.mode == QrResultImageMode.none) return null;
+
+    final QrRect sourceRect;
+    final int outWidth;
+    final int outHeight;
+    final QrResultImageFormat outFormat;
+    final Uint8List outData;
+    final int pixelStride;
+
+    switch (options.mode) {
+      case QrResultImageMode.full:
+        sourceRect = QrRect(left: 0, top: 0, width: image.width, height: image.height);
+        outWidth = image.width;
+        outHeight = image.height;
+        break;
+      case QrResultImageMode.crop:
+        final left = math.max(0, (bounds.minX - options.padding).floor());
+        final top = math.max(0, (bounds.minY - options.padding).floor());
+        final right = math.min(image.width, (bounds.maxX + options.padding).ceil());
+        final bottom = math.min(image.height, (bounds.maxY + options.padding).ceil());
+        sourceRect = QrRect(left: left, top: top, width: right - left, height: bottom - top);
+        outWidth = sourceRect.width;
+        outHeight = sourceRect.height;
+        break;
+      case QrResultImageMode.normalized:
+      case QrResultImageMode.modules:
+        // sourceRect for these is the bounding box clipped to image
+        final left = math.max(0, bounds.minX.floor());
+        final top = math.max(0, bounds.minY.floor());
+        final right = math.min(image.width, bounds.maxX.ceil());
+        final bottom = math.min(image.height, bounds.maxY.ceil());
+        sourceRect = QrRect(left: left, top: top, width: right - left, height: bottom - top);
+        outWidth = bits.width;
+        outHeight = bits.height;
+        break;
+      default:
+        return null;
+    }
+
+    // Handle maxDimension
+    var targetWidth = outWidth;
+    var targetHeight = outHeight;
+    if (options.maxDimension != null) {
+      final maxDim = options.maxDimension!;
+      if (targetWidth > maxDim || targetHeight > maxDim) {
+        if (targetWidth > targetHeight) {
+          targetHeight = (targetHeight * maxDim / targetWidth).round();
+          targetWidth = maxDim;
+        } else {
+          targetWidth = (targetWidth * maxDim / targetHeight).round();
+          targetHeight = maxDim;
+        }
+      }
+    }
+
+    outFormat = options.format == QrResultImageFormat.source ? _toQrFormat(image.format) : options.format;
+    pixelStride = _getPixelStride(outFormat);
+    final bytesPerRow = targetWidth * pixelStride;
+    outData = Uint8List(targetHeight * bytesPerRow);
+
+    if (options.mode == QrResultImageMode.modules) {
+      for (var y = 0; y < targetHeight; y++) {
+        for (var x = 0; x < targetWidth; x++) {
+          final srcX = (x * bits.width / targetWidth).floor();
+          final srcY = (y * bits.height / targetHeight).floor();
+          final val = bits.get(x: srcX, y: srcY) ? 0 : 255;
+          _writePixel(outData, y * bytesPerRow + x * pixelStride, val, outFormat);
+        }
+      }
+    } else if (options.mode == QrResultImageMode.normalized) {
+      // Perspective transform back to source image
+      final size = bits.width;
+      final tl = points[0];
+      final tr = points[1];
+      final bl = points[3];
+      // We need the 4th point (bottom-right). Detector.detect returns 4 points.
+      // finder centers are (size - 7) modules apart.
+      final d = (size - 7).toDouble();
+      final ax = (tr.x - tl.x) / d;
+      final ay = (tr.y - tl.y) / d;
+      final bx = (bl.x - tl.x) / d;
+      final by = (bl.y - tl.y) / d;
+
+      for (var y = 0; y < targetHeight; y++) {
+        for (var x = 0; x < targetWidth; x++) {
+          final u = (x * size / targetWidth).toDouble();
+          final v = (y * size / targetHeight).toDouble();
+          final srcX = (tl.x + (u - 3.5) * ax + (v - 3.5) * bx).round();
+          final srcY = (tl.y + (u - 3.5) * ay + (v - 3.5) * by).round();
+          final val = _readGrayscale(image, srcX, srcY);
+          _writePixel(outData, y * bytesPerRow + x * pixelStride, val, outFormat);
+        }
+      }
+    } else {
+      // Full or Crop
+      for (var y = 0; y < targetHeight; y++) {
+        for (var x = 0; x < targetWidth; x++) {
+          final srcX = sourceRect.left + (x * sourceRect.width / targetWidth).floor();
+          final srcY = sourceRect.top + (y * sourceRect.height / targetHeight).floor();
+          final val = _readGrayscale(image, srcX, srcY);
+          _writePixel(outData, y * bytesPerRow + x * pixelStride, val, outFormat);
+        }
+      }
+    }
+
+    return QrResultImage(
+      width: targetWidth,
+      height: targetHeight,
+      data: outData,
+      format: outFormat,
+      mode: options.mode,
+      sourceRect: sourceRect,
+      bytesPerRow: bytesPerRow,
+      pixelStride: pixelStride,
+    );
+  }
+
+  static int _readGrayscale(QrImage image, int x, int y) {
+    if (x < 0 || x >= image.width || y < 0 || y >= image.height) return 255;
+    final offset = y * image.bytesPerRow + x * image.pixelStride;
+    switch (image.format) {
+      case ImageFormat.grayscale:
+        return image.data[offset];
+      case ImageFormat.rgb:
+        return (image.data[offset] * 299 + image.data[offset + 1] * 587 + image.data[offset + 2] * 114) ~/ 1000;
+      case ImageFormat.rgba:
+        return (image.data[offset] * 299 + image.data[offset + 1] * 587 + image.data[offset + 2] * 114) ~/ 1000;
+    }
+  }
+
+  static void _writePixel(Uint8List data, int offset, int gray, QrResultImageFormat format) {
+    switch (format) {
+      case QrResultImageFormat.grayscale:
+      case QrResultImageFormat.source: // source in QrResultImage is never passed here, it's resolved to actual format
+        data[offset] = gray;
+        break;
+      case QrResultImageFormat.rgba:
+        data[offset] = gray;
+        data[offset + 1] = gray;
+        data[offset + 2] = gray;
+        data[offset + 3] = 255;
+        break;
+      case QrResultImageFormat.binary:
+        data[offset] = gray < 128 ? 1 : 0;
+        break;
+    }
+  }
+
+  static QrResultImageFormat _toQrFormat(ImageFormat format) {
+    switch (format) {
+      case ImageFormat.grayscale:
+        return QrResultImageFormat.grayscale;
+      case ImageFormat.rgb:
+      case ImageFormat.rgba:
+        return QrResultImageFormat.rgba;
+    }
+  }
+
+  static int _getPixelStride(QrResultImageFormat format) {
+    switch (format) {
+      case QrResultImageFormat.grayscale:
+      case QrResultImageFormat.binary:
+        return 1;
+      case QrResultImageFormat.rgba:
+        return 4;
+      case QrResultImageFormat.source:
+        return 1; // Should be resolved
+    }
+  }
 
   /// Decodes a sampled QR bitmap, returning the payload together with the
   /// parsed code parameters (version, error correction level, mask).

@@ -3,6 +3,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:pure_qr/src/decoder.dart';
+import 'package:pure_qr/src/info.dart';
 
 /// A worker that handles QR decoding in a background isolate.
 ///
@@ -46,18 +47,28 @@ class QrWorker {
   /// If another decode request is already in progress, this request will be
   /// queued as the "next" request. If another request is already queued, it
   /// will be replaced by this one (latest wins).
-  Future<QrDecodeResult> decode(QrImage image) {
-    return _enqueue(image, multi: false).then((value) => value as QrDecodeResult);
+  ///
+  /// Extraction of result image data can be configured via [options].
+  Future<QrDecodeResult> decode(
+    QrImage image, {
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) {
+    return _enqueue(image, multi: false, options: options).then((value) => value as QrDecodeResult);
   }
 
   /// Decodes all QR codes from [image].
   ///
   /// Supports "latest wins" backpressure like [decode].
-  Future<List<QrDecodeResult>> decodeMulti(QrImage image) {
-    return _enqueue(image, multi: true).then((value) => (value as List).cast<QrDecodeResult>());
+  ///
+  /// Extraction of result image data can be configured via [options].
+  Future<List<QrDecodeResult>> decodeMulti(
+    QrImage image, {
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) {
+    return _enqueue(image, multi: true, options: options).then((value) => (value as List).cast<QrDecodeResult>());
   }
 
-  Future<Object?> _enqueue(QrImage image, {required bool multi}) {
+  Future<Object?> _enqueue(QrImage image, {required bool multi, required QrDecodeOptions options}) {
     final completer = Completer<Object?>();
     final id = _nextId++;
     _pending[id] = completer;
@@ -66,6 +77,7 @@ class QrWorker {
       id: id,
       image: image,
       multi: multi,
+      options: options,
     );
 
     if (!_isProcessing) {
@@ -99,6 +111,12 @@ class QrWorker {
       'format': request.image.format.index,
       'bytesPerRow': request.image.bytesPerRow,
       'pixelStride': request.image.pixelStride,
+      'options': {
+        'mode': request.options.resultImage.mode.index,
+        'format': request.options.resultImage.format.index,
+        'padding': request.options.resultImage.padding,
+        'maxDimension': request.options.resultImage.maxDimension,
+      },
     });
   }
 
@@ -113,7 +131,12 @@ class QrWorker {
       if (error != null) {
         completer.completeError(Exception(error));
       } else {
-        completer.complete(message['result']);
+        final resultData = message['result'];
+        if (resultData is List) {
+          completer.complete(resultData.map((r) => _deserializeResult(r as Map<String, Object?>)).toList());
+        } else {
+          completer.complete(_deserializeResult(resultData as Map<String, Object?>));
+        }
       }
     }
 
@@ -123,6 +146,59 @@ class QrWorker {
       _nextRequest = null;
       _sendRequest(request);
     }
+  }
+
+  static QrDecodeResult _deserializeResult(Map<String, Object?> data) {
+    final riData = data['resultImage'] as Map<String, Object?>?;
+    QrResultImage? resultImage;
+    if (riData != null) {
+      final transferable = riData['data'] as TransferableTypedData;
+      final sourceRectData = riData['sourceRect'] as Map<String, Object?>;
+      resultImage = QrResultImage(
+        width: riData['width'] as int,
+        height: riData['height'] as int,
+        data: transferable.materialize().asUint8List(),
+        format: QrResultImageFormat.values[riData['format'] as int],
+        mode: QrResultImageMode.values[riData['mode'] as int],
+        sourceRect: QrRect(
+          left: sourceRectData['left'] as int,
+          top: sourceRectData['top'] as int,
+          width: sourceRectData['width'] as int,
+          height: sourceRectData['height'] as int,
+        ),
+        bytesPerRow: riData['bytesPerRow'] as int,
+        pixelStride: riData['pixelStride'] as int,
+      );
+    }
+
+    final boundsData = data['bounds'] as Map<String, Object?>;
+    final pointsData = data['points'] as List;
+
+    return QrDecodeResult(
+      text: data['text'] as String,
+      bounds: QrBounds(
+        minX: (data['bounds'] as Map)['minX'] as double,
+        minY: (data['bounds'] as Map)['minY'] as double,
+        maxX: (data['bounds'] as Map)['maxX'] as double,
+        maxY: (data['bounds'] as Map)['maxY'] as double,
+      ),
+      points: pointsData
+          .map(
+            (p) => Pattern(
+              x: (p as Map)['x'] as double,
+              y: p['y'] as double,
+              moduleSize: p['moduleSize'] as double,
+              count: p['count'] as int,
+            ),
+          )
+          .toList(),
+      version: data['version'] as int,
+      size: data['size'] as int,
+      ecc: ErrorCorrection.values[data['ecc'] as int],
+      mask: data['mask'] as int,
+      moduleSize: data['moduleSize'] as double,
+      resultImage: resultImage,
+    );
   }
 
   /// Shuts down the worker isolate.
@@ -158,9 +234,19 @@ class QrWorker {
         final formatIndex = message['format'] as int;
         final bytesPerRow = message['bytesPerRow'] as int;
         final pixelStride = message['pixelStride'] as int;
+        final optionsMap = message['options'] as Map<String, Object?>;
 
         final data = transferable.materialize().asUint8List();
         final format = ImageFormat.values[formatIndex];
+
+        final options = QrDecodeOptions(
+          resultImage: QrResultImageOptions(
+            mode: QrResultImageMode.values[optionsMap['mode'] as int],
+            format: QrResultImageFormat.values[optionsMap['format'] as int],
+            padding: optionsMap['padding'] as int,
+            maxDimension: optionsMap['maxDimension'] as int?,
+          ),
+        );
 
         final image = QrImage(
           width: width,
@@ -174,13 +260,22 @@ class QrWorker {
         try {
           final Object result;
           if (multi) {
-            result = QrDecoder.decodeMulti(image, state: state);
+            result = QrDecoder.decodeMulti(image, state: state, options: options);
           } else {
-            result = QrDecoder.decode(image, state: state);
+            result = QrDecoder.decode(image, state: state, options: options);
           }
+
+          // Serialize result to handle zero-copy for resultImage data
+          Object serializedResult;
+          if (multi) {
+            serializedResult = (result as List<QrDecodeResult>).map(_serializeResult).toList();
+          } else {
+            serializedResult = _serializeResult(result as QrDecodeResult);
+          }
+
           mainSendPort.send(<String, Object?>{
             'id': id,
-            'result': result,
+            'result': serializedResult,
           });
         } catch (e) {
           mainSendPort.send(<String, Object?>{
@@ -191,6 +286,54 @@ class QrWorker {
       }
     });
   }
+
+  static Map<String, Object?> _serializeResult(QrDecodeResult result) {
+    Map<String, Object?>? serializedImage;
+    final ri = result.resultImage;
+    if (ri != null) {
+      serializedImage = {
+        'width': ri.width,
+        'height': ri.height,
+        'format': ri.format.index,
+        'mode': ri.mode.index,
+        'bytesPerRow': ri.bytesPerRow,
+        'pixelStride': ri.pixelStride,
+        'sourceRect': {
+          'left': ri.sourceRect.left,
+          'top': ri.sourceRect.top,
+          'width': ri.sourceRect.width,
+          'height': ri.sourceRect.height,
+        },
+        'data': TransferableTypedData.fromList([ri.data]),
+      };
+    }
+
+    return {
+      'text': result.text,
+      'bounds': {
+        'minX': result.bounds.minX,
+        'minY': result.bounds.minY,
+        'maxX': result.bounds.maxX,
+        'maxY': result.bounds.maxY,
+      },
+      'points': result.points
+          .map(
+            (p) => {
+              'x': p.x,
+              'y': p.y,
+              'moduleSize': p.moduleSize,
+              'count': p.count,
+            },
+          )
+          .toList(),
+      'version': result.version,
+      'size': result.size,
+      'ecc': result.ecc.index,
+      'mask': result.mask,
+      'moduleSize': result.moduleSize,
+      'resultImage': serializedImage,
+    };
+  }
 }
 
 class _DecodeRequest {
@@ -198,9 +341,11 @@ class _DecodeRequest {
     required this.id,
     required this.image,
     required this.multi,
+    required this.options,
   });
 
   final int id;
   final QrImage image;
   final bool multi;
+  final QrDecodeOptions options;
 }

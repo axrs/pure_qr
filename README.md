@@ -113,7 +113,30 @@ void main() {
 Each `QrDecodeResult` includes the decoded `text`, pixel `bounds`, finder-pattern `points`,
 `version`, module `size`, `ecc` level, `mask` index, and estimated `moduleSize`.
 
-### 3. Detecting from a camera stream (Flutter)
+### 3. Extracting QR result images
+
+You can request optional image data for the decoded QR code (cropped, perspective-corrected, or the
+raw module matrix).
+
+```dart
+final options = QrDecodeOptions(
+  resultImage: QrResultImageOptions(
+    mode: QrResultImageMode.normalized, // perspective-corrected square
+    format: QrResultImageFormat.grayscale,
+    maxDimension: 256, // limit output size
+  ),
+);
+
+final result = QrDecoder.decode(image, options: options);
+final resultImage = result.resultImage;
+
+if (resultImage != null) {
+  print('Extracted image: ${resultImage.width}x${resultImage.height}');
+  // use resultImage.data (Uint8List)
+}
+```
+
+### 4. Detecting from a camera stream (Flutter)
 
 Because the decoder consumes raw bytes, wiring it to a live camera feed (e.g. the
 [`camera`](https://pub.dev/packages/camera) plugin) is straightforward. Grayscale frames are the
@@ -153,13 +176,14 @@ On iOS (BGRA8888) convert the frame to RGBA/grayscale first, or feed the bytes w
 `ImageFormat.rgba` after reordering channels. For best throughput, decode frames on a background
 isolate and throttle to a few frames per second.
 
-### 4. High-performance decoding (State reuse)
+### 5. High-performance decoding (State reuse)
 
 For video streams or high-frequency decoding, you can reuse internal buffers to significantly
 reduce garbage collection pressure. The `QrDecoderState` pools large allocations like the
 luminance buffer and binarization scratchpad:
 
 ```dart
+
 final state = QrDecoderState();
 
 void onFrame(QrImage frame) {
@@ -170,7 +194,7 @@ void onFrame(QrImage frame) {
 }
 ```
 
-### 5. Background decoding with QrWorker
+### 6. Background decoding with QrWorker
 
 For even better performance, especially in UI apps, use `QrWorker` to move decoding to a
 background isolate. It handles isolate spawning, uses `TransferableTypedData` for efficient
@@ -194,7 +218,7 @@ try {
 await worker.dispose();
 ```
 
-### 6. Working with custom strides
+### 7. Working with custom strides
 
 If your image data has padding at the end of rows (bytes-per-row > width * bytes-per-pixel)
 or non-standard pixel spacing, use `bytesPerRow` and `pixelStride`:
@@ -221,6 +245,9 @@ final image = QrImage(
 | `QrImage`                      | Raw pixel input for decoding: `width`, `height`, `data`, `format`.                      |
 | `QrDecoder.decode(image)`      | Decode a single QR code (throws when none found).                                       |
 | `QrDecoder.decodeMulti(image)` | Decode all QR codes in an image (never throws).                                         |
+| `QrDecodeOptions`              | Decoding options: `resultImage` extraction settings.                                    |
+| `QrResultImageOptions`         | Image extraction: `mode`, `format`, `padding`, `maxDimension`.                          |
+| `QrResultImage`                | Extracted image data: `width`, `height`, `data`, `format`, `sourceRect`.                |
 | `QrDecoderState`               | Reusable buffers to reduce GC pressure during repeated decodes.                         |
 | `QrWorker`                     | Background isolate decoder with zero-copy data transfer.                                |
 | `QrDecodeResult`               | Decoded payload plus location and code parameters.                                      |
