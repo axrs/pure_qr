@@ -377,17 +377,17 @@ flowchart TD
 The table compares pure_qr with the latest commit of the JavaScript [`qr`](https://github.com/paulmillr/qr). Both
 libraries encode the same text and decode the same pixels. Lower is better.
 
-| Workload | pure_qr, JIT | pure_qr, AOT | `qr`, Node | `qr` is faster by |
+| Workload | pure_qr, JIT | pure_qr, AOT | `qr`, Node | pure_qr is faster by |
 |---|---:|---:|---:|---:|
-| Encode version 1 (11 characters) | 0.012 ms | 0.010 ms | 0.006 ms | 1.7× |
-| Encode version 22 (768 bytes) | 0.227 ms | 0.227 ms | 0.170 ms | 1.3× |
-| Encode version 40 (768 bytes) | 0.591 ms | 0.631 ms | 0.419 ms | 1.5× |
-| Decode version 1 (100×100) | 0.067 ms | 0.063 ms | 0.054 ms | 1.2× |
-| Decode version 22 (218×218) | 0.782 ms | 0.827 ms | 0.491 ms | 1.7× |
-| Decode version 40 (362×362) | 2.066 ms | 2.121 ms | 1.230 ms | 1.7× |
+| Encode version 1 (11 characters) | 0.006 ms | 0.005 ms | 0.006 ms | 1.2× |
+| Encode version 22 (768 bytes) | 0.138 ms | 0.125 ms | 0.165 ms | 1.3× |
+| Encode version 40 (768 bytes) | 0.385 ms | 0.363 ms | 0.407 ms | 1.1× |
+| Decode version 1 (100×100) | 0.032 ms | 0.034 ms | 0.046 ms | 1.4× |
+| Decode version 22 (218×218) | 0.286 ms | 0.299 ms | 0.464 ms | 1.6× |
+| Decode version 40 (362×362) | 0.771 ms | 0.807 ms | 1.185 ms | 1.5× |
 
 - **JIT** is `dart run` and the debug mode of Flutter. **AOT** is a compiled program and the release mode of Flutter.
-- The last column compares `qr` with AOT.
+- The last column compares AOT with `qr`.
 - Each time is the average of one operation in 1 second, and the median of 5 rounds.
 - A reused `QrDecoderState` gave almost the same times. It saves memory allocations, not time.
 - Versions: Dart 3.14.2, Node 25.2.1, and `qr` at commit
@@ -406,24 +406,24 @@ difficult on purpose. The time is for one photo, with AOT.
 
 | Photos | Codes read | Time |
 |---|---:|---:|
-| `lots`: many codes in one photo | 420 of 420 (100%) | 1,472 ms |
-| `close` | 40 of 40 (100%) | 755 ms |
-| `noncompliant` | 26 of 26 (100%) | 160 ms |
-| `shadows` | 20 of 20 (100%) | 356 ms |
-| `monitor`: a code on a screen | 17 of 17 (100%) | 2,224 ms |
-| `rotations` | 132 of 133 (99%) | 292 ms |
-| `brightness` | 84 of 85 (99%) | 1,108 ms |
-| `high_version`: codes with many modules | 36 of 37 (97%) | 267 ms |
-| `bright_spots` | 94 of 97 (97%) | 1,232 ms |
-| `curved` | 58 of 60 (97%) | 610 ms |
-| `nominal` | 75 of 78 (96%) | 361 ms |
-| `glare` | 50 of 53 (94%) | 397 ms |
-| `blurred` | 55 of 65 (85%) | 437 ms |
-| `perspective` | 29 of 35 (83%) | 75 ms |
-| `damaged` | 33 of 43 (77%) | 483 ms |
-| `pathological` | 17 of 23 (74%) | 22 ms |
+| `lots`: many codes in one photo | 420 of 420 (100%) | 924 ms |
+| `close` | 40 of 40 (100%) | 472 ms |
+| `noncompliant` | 26 of 26 (100%) | 109 ms |
+| `shadows` | 20 of 20 (100%) | 223 ms |
+| `monitor`: a code on a screen | 17 of 17 (100%) | 1,583 ms |
+| `rotations` | 132 of 133 (99%) | 189 ms |
+| `brightness` | 84 of 85 (99%) | 694 ms |
+| `high_version`: codes with many modules | 36 of 37 (97%) | 175 ms |
+| `bright_spots` | 94 of 97 (97%) | 941 ms |
+| `curved` | 58 of 60 (97%) | 383 ms |
+| `nominal` | 75 of 78 (96%) | 239 ms |
+| `glare` | 50 of 53 (94%) | 253 ms |
+| `blurred` | 55 of 65 (85%) | 376 ms |
+| `perspective` | 29 of 35 (83%) | 50 ms |
+| `damaged` | 33 of 43 (77%) | 355 ms |
+| `pathological` | 17 of 23 (74%) | 19 ms |
 
-The average is 546 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
+The average is 374 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
 paper. To measure this on your computer, run:
 
 ```bash
