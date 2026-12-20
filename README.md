@@ -357,7 +357,8 @@ flowchart TD
 - **Groups of three.** Many groups in a photo with many codes are not one code. The distances, the angle and the timing
   patterns reject most of them before the decoder reads the modules.
 - **Perspective.** The centers of the three patterns and a fourth point, usually an alignment pattern, give the position
-  of every module, also if the camera saw the code from the side.
+  of every module, also if the camera saw the code from the side. Paper is not always flat, so `decodeMulti` also reads a
+  code of version 7 or larger in cells, with an alignment pattern at the corners of each cell.
 - **Repair.** Reed-Solomon corrects the wrong modules. If there are too many, the group is not a code or the code is too
   damaged, and the decoder continues with the next group.
 
@@ -392,30 +393,30 @@ task benchmark:compare
 
 ### Codes in photos
 
-`decodeMulti` reads 973 of the 1232 marked codes (79%) in the photos of
-[BoofCV](https://boofcv.org). The photos are difficult on purpose. The time is for one
-photo, with AOT.
+`decodeMulti` reads 1008 of the 1232 marked codes (82%) in the photos of [BoofCV](https://boofcv.org). The photos are
+difficult on purpose. The time is for one photo, with AOT.
 
 | Photos | Codes read | Time |
 |---|---:|---:|
-| `lots`: many codes in one photo | 420 of 420 (100%) | 440 ms |
-| `monitor`: a code on a screen | 17 of 17 (100%) | 562 ms |
-| `rotations` | 131 of 133 (98%) | 82 ms |
-| `noncompliant` | 24 of 26 (92%) | 39 ms |
-| `shadows` | 17 of 20 (85%) | 69 ms |
-| `close` | 33 of 40 (83%) | 178 ms |
-| `nominal` | 64 of 78 (82%) | 118 ms |
-| `brightness` | 67 of 85 (79%) | 234 ms |
-| `perspective` | 25 of 35 (71%) | 19 ms |
-| `curved` | 35 of 60 (58%) | 151 ms |
-| `blurred` | 35 of 65 (54%) | 153 ms |
-| `glare` | 27 of 53 (51%) | 102 ms |
-| `bright_spots` | 48 of 97 (49%) | 249 ms |
-| `damaged` | 19 of 43 (44%) | 63 ms |
-| `pathological` | 9 of 23 (39%) | 11 ms |
-| `high_version`: very large codes | 2 of 37 (5%) | 133 ms |
+| `lots`: many codes in one photo | 420 of 420 (100%) | 550 ms |
+| `monitor`: a code on a screen | 17 of 17 (100%) | 719 ms |
+| `rotations` | 132 of 133 (99%) | 80 ms |
+| `high_version`: codes with many modules | 36 of 37 (97%) | 98 ms |
+| `noncompliant` | 24 of 26 (92%) | 40 ms |
+| `shadows` | 17 of 20 (85%) | 68 ms |
+| `close` | 33 of 40 (82%) | 199 ms |
+| `nominal` | 64 of 78 (82%) | 146 ms |
+| `brightness` | 67 of 85 (79%) | 265 ms |
+| `perspective` | 25 of 35 (71%) | 21 ms |
+| `curved` | 35 of 60 (58%) | 176 ms |
+| `blurred` | 35 of 65 (54%) | 180 ms |
+| `glare` | 27 of 53 (51%) | 121 ms |
+| `bright_spots` | 48 of 97 (49%) | 278 ms |
+| `damaged` | 19 of 43 (44%) | 75 ms |
+| `pathological` | 9 of 23 (39%) | 12 ms |
 
-Photos of codes with many modules are the largest weakness. To measure this on your computer, run:
+The largest weakness is a code that is damaged, or that a reflection or a light spot covers in part. To measure this on
+your computer, run:
 
 ```bash
 task fixtures

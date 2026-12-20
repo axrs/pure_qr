@@ -41,6 +41,16 @@ CodeInfo readCodeInfo(Bitmap code) {
   return (version: version, mask: mask, ecc: ecc);
 }
 
+/// Returns `true` if [code] has correct format information and the version of its size.
+bool hasCodeInfo(Bitmap code) {
+  try {
+    readCodeInfo(code);
+    return true;
+  } on Exception {
+    return false;
+  }
+}
+
 void _checkVersion(Bitmap code, {required int expected}) {
   final positions = _versionCopy1(code.height);
   final copy1 = _readBits(code, positions);

@@ -1,9 +1,13 @@
+import 'dart:math' as math;
+
 import 'package:pure_qr/src/alignment.dart';
+import 'package:pure_qr/src/alignment_grid.dart';
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/corner_estimator.dart';
 import 'package:pure_qr/src/debug.dart';
 import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/finder.dart';
+import 'package:pure_qr/src/format_info.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/module_size.dart';
@@ -71,6 +75,12 @@ class Detector {
 /// The smallest size for which the decoder also tries the next sizes. The error of the measurement increases with the size.
 const _firstUncertainSize = 33;
 
+/// The largest estimate of the version. It can be too large for a code of the version 40.
+const _maxEstimate = 43.5;
+
+/// The smallest size of a code with more than one alignment pattern.
+const _firstGridSize = 45;
+
 /// The smallest part of the color changes of a timing pattern that must be there. Random modules have about a half.
 const _minTimingShare = 0.5;
 
@@ -87,16 +97,18 @@ Iterable<DetectedCode> sampleTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuff
   if (timingShare(bitmap, trio, size: size) < _minTimingShare) return;
   final edges = estimateCorner(bitmap, trio, size: size);
   for (final candidate in _sizesNear(size)) {
-    yield _sample(
-      bitmap,
-      trio,
+    final corners = [
       _findCorner(bitmap, trio, size: candidate, moduleSize: moduleSize),
-      size: candidate,
-      buffers: buffers,
-    );
-    if (edges == null) continue;
-    final corner = (pattern: Pattern(x: edges.x, y: edges.y, moduleSize: moduleSize), module: candidate.toDouble());
-    yield _sample(bitmap, trio, corner, size: candidate, buffers: buffers);
+      if (edges != null)
+        (pattern: Pattern(x: edges.x, y: edges.y, moduleSize: moduleSize), module: candidate.toDouble()),
+    ];
+    for (final corner in corners) {
+      final quick = _sample(bitmap, trio, corner, size: candidate, buffers: buffers);
+      // The search for the other alignment patterns is slow, so do it only for a code whose version is correct.
+      final hasGrid = candidate >= _firstGridSize && hasCodeInfo(quick.bits);
+      yield quick;
+      if (hasGrid) yield _sampleGrid(bitmap, trio, corner, size: candidate, buffers: buffers);
+    }
   }
 }
 
@@ -110,8 +122,8 @@ Iterable<DetectedCode> sampleTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuff
   // This is also false if one of the values is not a number.
   if (!(width + height >= 2 && columns <= 2 * rows && rows <= 2 * columns)) return null;
   final version = ((columns + rows) / 2 + 2 * kFinderCenter - 17) / 4;
-  if (version < 0.5 || version >= 40.5) return null;
-  return (size: version.round() * 4 + 17, moduleSize: (width + height) / 2);
+  if (version < 0.5 || version >= _maxEstimate) return null;
+  return (size: math.min(40, version.round()) * 4 + 17, moduleSize: (width + height) / 2);
 }
 
 Iterable<int> _sizesNear(int size) =>
@@ -127,22 +139,42 @@ _Corner _findCorner(Bitmap bitmap, FinderPoints trio, {required int size, requir
 }
 
 DetectedCode _sample(Bitmap bitmap, FinderPoints trio, _Corner corner, {required int size, DecoderBuffers? buffers}) {
-  final (topLeft, topRight, bottomLeft) = trio;
-  final points = [topLeft, topRight, corner.pattern, bottomLeft];
-  final far = size - kFinderCenter;
-  final bits = sampleCode(
+  final (:from, :to) = _matchedPoints(trio, corner, size: size);
+  final bits = sampleCode(bitmap, size: size, from: from, to: to, out: buffers?.sampled);
+  return (bits: bits, points: _pointsOf(trio, corner));
+}
+
+/// Samples a code with many alignment patterns. The fourth point [corner] is only for the first estimate.
+DetectedCode _sampleGrid(
+  Bitmap bitmap,
+  FinderPoints trio,
+  _Corner corner, {
+  required int size,
+  DecoderBuffers? buffers,
+}) {
+  final (:from, :to) = _matchedPoints(trio, corner, size: size);
+  final grid = findAlignmentGrid(
     bitmap,
+    perspectiveOf(from: from, to: to),
     size: size,
-    from: [for (final point in points) centerOf(point)],
+  );
+  return (bits: sampleGrid(bitmap, grid, size: size, out: buffers?.sampled), points: _pointsOf(trio, corner));
+}
+
+List<Pattern> _pointsOf(FinderPoints trio, _Corner corner) => [trio.$1, trio.$2, corner.pattern, trio.$3];
+
+/// Returns four points of the image, and the same points in a code of [size] modules.
+({List<ImagePoint> from, List<ImagePoint> to}) _matchedPoints(FinderPoints trio, _Corner corner, {required int size}) {
+  final far = size - kFinderCenter;
+  return (
+    from: [for (final point in _pointsOf(trio, corner)) centerOf(point)],
     to: [
       (x: kFinderCenter, y: kFinderCenter),
       (x: far, y: kFinderCenter),
       (x: corner.module, y: corner.module),
       (x: kFinderCenter, y: far),
     ],
-    out: buffers?.sampled,
   );
-  return (bits: bits, points: points);
 }
 
 /// Returns the number of modules on a side, which is always `4 * n + 1`.

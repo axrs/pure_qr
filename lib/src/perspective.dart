@@ -1,8 +1,12 @@
+import 'package:pure_qr/src/alignment_grid.dart';
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/image_point.dart';
 
-/// A perspective transform as 3 rows of 3 values.
-typedef _Matrix = List<List<double>>;
+/// A perspective transform as 3 rows of 3 values. It moves a position in a code to its position in the image.
+typedef Perspective = List<List<double>>;
+
+/// The modules from `start` to the module before `end`.
+typedef _Span = ({int start, int end});
 
 /// Reads a code of [size] x [size] modules from [bitmap], and writes it to [out].
 ///
@@ -14,17 +18,70 @@ Bitmap sampleCode(
   required List<ImagePoint> to,
   Bitmap? out,
 }) {
-  final transform = _multiply(_fromUnitSquare(from), _invert(_fromUnitSquare(to)));
   final code = (out ?? Bitmap(width: size, height: size))..reset(width: size, height: size);
-  _readModules(transform, bitmap, out: code);
+  final all = (start: 0, end: size);
+  _readModules(
+    perspectiveOf(from: from, to: to),
+    bitmap,
+    out: code,
+    rows: all,
+    columns: all,
+  );
   return code;
 }
 
-void _readModules(_Matrix transform, Bitmap bitmap, {required Bitmap out}) {
+/// Reads a code of [size] x [size] modules from [bitmap], and writes it to [out].
+///
+/// Each cell of the [grid] has its own transform. Thus the function can read a code on paper that is not flat.
+Bitmap sampleGrid(Bitmap bitmap, AlignmentGrid grid, {required int size, Bitmap? out}) {
+  final code = (out ?? Bitmap(width: size, height: size))..reset(width: size, height: size);
+  final (:lines, :nodes) = grid;
+  final spans = _spansOf(lines, size: size);
+  for (final (row, rows) in spans.indexed) {
+    for (final (column, columns) in spans.indexed) {
+      final transform = perspectiveOf(
+        from: [nodes[row][column], nodes[row][column + 1], nodes[row + 1][column + 1], nodes[row + 1][column]],
+        to: [
+          (x: lines[column], y: lines[row]),
+          (x: lines[column + 1], y: lines[row]),
+          (x: lines[column + 1], y: lines[row + 1]),
+          (x: lines[column], y: lines[row + 1]),
+        ],
+      );
+      _readModules(transform, bitmap, out: code, rows: rows, columns: columns);
+    }
+  }
+  return code;
+}
+
+/// Returns the modules between each pair of lines. The first and the last span go to the edges of the code.
+List<_Span> _spansOf(List<double> lines, {required int size}) => [
+  for (var i = 0; i + 1 < lines.length; i++)
+    (start: i == 0 ? 0 : lines[i].toInt(), end: i + 2 == lines.length ? size : lines[i + 1].toInt()),
+];
+
+/// Returns the transform that moves the four points [to] in the code to the four points [from] in the image.
+Perspective perspectiveOf({required List<ImagePoint> from, required List<ImagePoint> to}) =>
+    _multiply(_fromUnitSquare(from), _invert(_fromUnitSquare(to)));
+
+/// Returns the position in the image of a position in the code.
+ImagePoint project(Perspective transform, ImagePoint module) {
   final [[a, b, c], [d, e, f], [g, h, i]] = transform;
-  for (var row = 0; row < out.height; row++) {
+  final divisor = g * module.x + h * module.y + i;
+  return (x: (a * module.x + b * module.y + c) / divisor, y: (d * module.x + e * module.y + f) / divisor);
+}
+
+void _readModules(
+  Perspective transform,
+  Bitmap bitmap, {
+  required Bitmap out,
+  required _Span rows,
+  required _Span columns,
+}) {
+  final [[a, b, c], [d, e, f], [g, h, i]] = transform;
+  for (var row = rows.start; row < rows.end; row++) {
     final v = row + 0.5;
-    for (var column = 0; column < out.width; column++) {
+    for (var column = columns.start; column < columns.end; column++) {
       final u = column + 0.5;
       final divisor = g * u + h * v + i;
       final x = _limit((a * u + b * v + c) / divisor, bitmap.width);
@@ -47,7 +104,7 @@ int _limit(double position, int size) {
 }
 
 /// Returns the transform that moves the corners of a square with the side 1 to [corners].
-_Matrix _fromUnitSquare(List<ImagePoint> corners) {
+Perspective _fromUnitSquare(List<ImagePoint> corners) {
   final [p0, p1, p2, p3] = corners;
   final dx3 = p0.x - p1.x + p2.x - p3.x;
   final dy3 = p0.y - p1.y + p2.y - p3.y;
@@ -71,7 +128,7 @@ _Matrix _fromUnitSquare(List<ImagePoint> corners) {
 }
 
 /// Returns the inverse of [matrix], but with another scale. The scale of a perspective transform has no effect.
-_Matrix _invert(_Matrix matrix) {
+Perspective _invert(Perspective matrix) {
   final [[a, b, c], [d, e, f], [g, h, i]] = matrix;
   return [
     [e * i - h * f, h * c - b * i, b * f - e * c],
@@ -80,7 +137,7 @@ _Matrix _invert(_Matrix matrix) {
   ];
 }
 
-_Matrix _multiply(_Matrix left, _Matrix right) => [
+Perspective _multiply(Perspective left, Perspective right) => [
   for (final row in left)
     [for (var i = 0; i < 3; i++) row[0] * right[0][i] + row[1] * right[1][i] + row[2] * right[2][i]],
 ];

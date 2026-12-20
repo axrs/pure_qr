@@ -43,6 +43,13 @@ ImagePoint Function(ImagePoint) _tilted(int modules, {required double stretch, r
   return (x: (position.x * stretch / depth + 0.5) * modules, y: (position.y * 1.2 / depth + 0.5) * modules);
 };
 
+/// Returns the function for paper with a bend. The middle of the code is [bend] modules too low.
+ImagePoint Function(ImagePoint) _bent(int modules, {required double bend}) =>
+    (position) => (
+      x: (position.x + 0.5) * modules,
+      y: (position.y + 0.5) * modules - bend * math.cos(math.pi * position.x),
+    );
+
 void main() {
   final code = encodeQR(text: _text, opts: const QrOpts(version: 1, border: 4));
   final modules = code.width;
@@ -73,6 +80,16 @@ void main() {
 
   test('reads a code without an alignment pattern in perspective', () {
     final image = _photoOf(code, locate: _tilted(modules, stretch: 1.5, tilt: 0.45));
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads a code of the version 40 on paper with a bend of 3 modules', () {
+    final large = encodeQR(
+      text: _text,
+      opts: const QrOpts(version: 40, ecc: .low, border: 6),
+    );
+    final image = _photoOf(large, locate: _bent(large.width, bend: 3), side: 4 * large.width);
 
     expect(read(image), [_text]);
   });

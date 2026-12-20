@@ -17,7 +17,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/frame_scanner.dart`, `variants.dart`, `pyramid.dart`, `trio_search.dart`, `timing_check.dart`, `corner_estimator.dart` | The search of `decodeMulti` for all the codes, in smaller, negative and smooth forms of the image |
 | `lib/src/code_reader.dart` | The modules of one code to a result |
 | `lib/src/binarizer.dart`, `brightness.dart`, `measured_image.dart`, `block_grid.dart`, `block_measurer.dart`, `threshold.dart`, `despeckle.dart` | Pixels to a black and white `Bitmap` |
-| `lib/src/detector.dart`, `finder.dart`, `finder_scanner.dart`, `run_scanner.dart`, `alignment.dart`, `module_size.dart`, `perspective.dart` | A `Bitmap` to the modules of a code |
+| `lib/src/detector.dart`, `finder.dart`, `finder_scanner.dart`, `run_scanner.dart`, `alignment.dart`, `alignment_grid.dart`, `module_size.dart`, `perspective.dart` | A `Bitmap` to the modules of a code |
 | `lib/src/format_info.dart`, `code_words.dart`, `payload.dart` | Modules to text |
 | `lib/src/code_frame.dart`, `result_image_extractor.dart` | The position of the code and the optional image of the result |
 | `lib/src/image.dart`, `pattern.dart`, `bounds.dart`, `decode_options.dart`, `decode_result.dart`, `result_image.dart`, `decoder_state.dart` | The types of the input, the options, the result and the buffers |
