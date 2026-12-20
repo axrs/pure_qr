@@ -1,0 +1,66 @@
+import 'package:pure_qr/pure_qr.dart';
+import 'package:test/test.dart';
+
+import 'test_utils.dart';
+
+/// The result that [_FakeCodec] gives for each image.
+const _fakeResult = QrDecodeResult(
+  text: 'fake',
+  bounds: QrBounds(minX: 0, minY: 0, maxX: 1, maxY: 1),
+  points: [],
+  version: 1,
+  size: 21,
+  ecc: .low,
+  mask: 0,
+  moduleSize: 1,
+);
+
+/// A codec as a test of an app can have it.
+class _FakeCodec implements QrCodec {
+  @override
+  Bitmap encodeQR({required String text, QrOpts? opts}) => Bitmap(width: 1, height: 1);
+
+  @override
+  QrDecodeResult decodeQR(
+    QrImage image, {
+    QrDecoderState? state,
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) => _fakeResult;
+
+  @override
+  List<QrDecodeResult> decodeMultiQR(
+    QrImage image, {
+    QrDecoderState? state,
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) => [_fakeResult];
+}
+
+void main() {
+  const codec = QrCodec();
+  final code = encodeQR(text: 'CODEC', opts: const QrOpts(scale: 4, border: 4));
+  final image = imageOfBitmap(code);
+
+  test('encodeQR gives the same code as the function', () {
+    final result = codec.encodeQR(text: 'CODEC', opts: const QrOpts(scale: 4, border: 4));
+
+    expect(result.toString(), code.toString());
+  });
+
+  test('decodeQR reads one code', () {
+    expect(codec.decodeQR(image).text, 'CODEC');
+  });
+
+  test('decodeMultiQR gives the options to the decoder', () {
+    const options = QrDecodeOptions(resultImage: QrResultImageOptions(mode: .crop));
+
+    final results = codec.decodeMultiQR(image, options: options);
+
+    expect(results.single.resultImage?.mode, QrResultImageMode.crop);
+  });
+
+  test('a test can replace the codec with its own class', () {
+    final QrCodec fake = _FakeCodec();
+
+    expect(fake.decodeQR(image).text, 'fake');
+  });
+}

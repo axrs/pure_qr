@@ -8,7 +8,8 @@ pure_qr is a Dart package that generates QR codes and reads them from raw pixels
 
 | Path | What it has |
 |---|---|
-| `lib/pure_qr.dart` | The public API: `encodeQR`, `QrOpts` and the exports |
+| `lib/pure_qr.dart` | The exports: the public API |
+| `lib/src/encode_qr.dart`, `opts.dart`, `codec.dart` | `encodeQR`, its options, and `QrCodec`, which a test can replace |
 | `lib/src/encoder.dart`, `segment.dart`, `painter.dart`, `penalty.dart` | Text to code words, code words to modules, and the score of a mask |
 | `lib/src/decoder.dart` | `QrDecoder`: the outline of a decode. The next four rows are its steps, in order |
 | `lib/src/binarizer.dart`, `brightness.dart`, `block_grid.dart`, `block_measurer.dart`, `threshold.dart`, `despeckle.dart` | Pixels to a black and white `Bitmap` |

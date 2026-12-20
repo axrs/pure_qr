@@ -13,6 +13,7 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 - [Installation](#installation)
 - [Generate a code](#generate-a-code)
 - [Read a code](#read-a-code)
+- [Replace the codec in your tests](#replace-the-codec-in-your-tests)
 - [API overview](#api-overview)
 - [Performance](#performance)
 - [Development](#development)
@@ -228,11 +229,39 @@ print('${crop.width}×${crop.height} pixels, ${crop.data.length} bytes');
 The default `format` is `source`, so set it for `normalized` and `modules`. `padding` applies only to `crop`.
 `maxDimension` makes a large image smaller, but never makes an image larger.
 
+## Replace the codec in your tests
+
+`encodeQR` and `QrDecoder` are static, so a test cannot replace them. `QrCodec` has the same functions as methods of an
+object. Give it to your class:
+
+```dart
+class TicketPrinter {
+  const TicketPrinter({this.codec = const QrCodec()});
+
+  final QrCodec codec;
+
+  Bitmap print(String id) => codec.encodeQR(text: id);
+}
+```
+
+Then a test gives its own class, or a mock of a package such as [`mocktail`](https://pub.dev/packages/mocktail):
+
+```dart
+class FakeCodec extends Fake implements QrCodec {
+  @override
+  Bitmap encodeQR({required String text, QrOpts? opts}) => Bitmap.fromString('X');
+}
+```
+
+`Fake` comes from `package:test`. It lets you implement only the methods that the test needs. `QrWorker` can be
+implemented in the same way.
+
 ## API overview
 
 | Symbol | Purpose |
 |---|---|
 | `encodeQR` | Encodes text to a `Bitmap` |
+| `QrCodec` | The same functions as methods, which a test can replace: `encodeQR`, `decodeQR`, `decodeMultiQR` |
 | `QrOpts` | The options of `encodeQR` |
 | `Bitmap` | A grid of modules: `get`, `width`, `height`, `scale`, `border`, `toASCII` |
 | `QrImage` | The pixels to decode: `width`, `height`, `data`, `format`, `bytesPerRow`, `pixelStride` |

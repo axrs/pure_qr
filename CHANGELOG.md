@@ -16,6 +16,7 @@
 - fix: throw an Exception for a value that is not alphanumeric
 - feature: decode large codes in less than half of the time
 - fix: ignore the pixels from before a reset in popcnt
+- feature: add QrCodec, which a test can replace
 
 ## 1.0.0
 
