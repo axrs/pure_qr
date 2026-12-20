@@ -41,9 +41,9 @@ void _readModules(_Matrix transform, Bitmap bitmap, {required Bitmap out}) {
 /// Returns the pixel at [position], or the nearest pixel of the bitmap.
 @pragma('vm:prefer-inline')
 int _limit(double position, int size) {
-  final pixel = position.toInt();
-  if (pixel < 0) return 0;
-  return pixel < size ? pixel : size - 1;
+  // A position can be infinite or not a number, if the four points are almost on one line.
+  if (!(position >= 0)) return 0;
+  return position < size ? position.toInt() : size - 1;
 }
 
 /// Returns the transform that moves the corners of a square with the side 1 to [corners].

@@ -14,10 +14,10 @@ typedef _RowSums = ({Uint32List ones, Uint32List twos});
 /// Returns [bitmap] without isolated pixels.
 ///
 /// Each pixel gets the color that 5 or more of the 9 pixels in its 3 x 3 neighborhood have. Outside the bitmap, the
-/// pixels have the color of the nearest pixel. The function writes to [out] if it is not `null`.
-Bitmap despeckle(Bitmap bitmap, {Bitmap? out}) {
+/// pixels have the color of the nearest pixel.
+Bitmap despeckle(Bitmap bitmap) {
   final Bitmap(:width, :height, :wordsPerRow) = bitmap;
-  final result = (out ?? Bitmap(width: width, height: height))..reset(width: width, height: height);
+  final result = Bitmap(width: width, height: height);
   // Three rows are sufficient, because a row of the result needs only the rows above and below it.
   final sums = [for (var i = 0; i < 3; i++) (ones: Uint32List(wordsPerRow), twos: Uint32List(wordsPerRow))];
   _sumRow(bitmap, y: 0, out: sums[0]);

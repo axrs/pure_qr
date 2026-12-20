@@ -52,6 +52,16 @@ final class CodeFrame {
     );
   }
 
+  /// Returns `true` if [point] of the image is in the code.
+  bool contains(ImagePoint point) {
+    final x = point.x - _origin.x;
+    final y = point.y - _origin.y;
+    final area = _right.x * _down.y - _right.y * _down.x;
+    final u = (x * _down.y - y * _down.x) / area + kFinderCenter;
+    final v = (y * _right.x - x * _right.y) / area + kFinderCenter;
+    return u >= 0 && u <= size && v >= 0 && v <= size;
+  }
+
   /// Returns the position in the image of the module position ([u], [v]).
   ImagePoint locate(double u, double v) => (
     x: _origin.x + (u - kFinderCenter) * _right.x + (v - kFinderCenter) * _down.x,

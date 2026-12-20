@@ -18,8 +18,10 @@ class Binarizer {
   ///
   /// The threshold is different for each block of pixels, because the light on a photo is not the same everywhere.
   ///
+  /// A high [sensitivity] finds codes with a low contrast, but also noise.
+  ///
   /// Throws an [Exception] if the data of the image is too short, or if the image is too small.
-  static Bitmap toBitmap(QrImage image, {QrDecoderState? state}) {
+  static Bitmap toBitmap(QrImage image, {QrDecoderState? state, Sensitivity sensitivity = .normal}) {
     qrLog(() => 'Binarizer.toBitmap(size: ${image.width}x${image.height})');
     _checkImage(image);
     final grid = BlockGrid(width: image.width, height: image.height);
@@ -27,7 +29,7 @@ class Binarizer {
     final brightness = buffers.brightness(image.width * image.height);
     writeBrightness(image, out: brightness);
     final blocks = buffers.blocks(grid.length);
-    measureBlocks(grid, brightness, out: blocks);
+    measureBlocks(grid, brightness, out: blocks, sensitivity: sensitivity);
     final threshold = Threshold(grid: grid, blocks: blocks, colorSpread: measureColorSpread(image));
     final bitmap = buffers.binarized..reset(width: image.width, height: image.height);
     _writeDarkPixels(grid, threshold, brightness, out: bitmap);

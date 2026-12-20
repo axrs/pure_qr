@@ -1,9 +1,24 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pure_qr/src/block_grid.dart';
 
-/// A block with a smaller range of brightness than this has only light pixels or only dark pixels.
-const _minContrast = 24;
+/// How small a difference in brightness can be between light and dark pixels.
+enum Sensitivity {
+  /// For most images.
+  normal(minContrast: 24, maxDrop: 0xFF),
+
+  /// For dark images and pale codes. It also finds noise.
+  high(minContrast: 5, maxDrop: 10);
+
+  const Sensitivity({required this.minContrast, required this.maxDrop});
+
+  /// A block with a smaller range of brightness than this has only light pixels or only dark pixels.
+  final int minContrast;
+
+  /// The largest difference between a light block and the brightness that a dark pixel near it must have.
+  final int maxDrop;
+}
 
 // The sum, the minimum and the maximum of each pair of bytes. With these tables, a block needs 32 reads, and not 64.
 final Uint16List _pairSums = .fromList([for (var i = 0; i < 0x10000; i++) (i & 0xFF) + (i >> 8)]);
@@ -33,7 +48,7 @@ extension type const Block(int _bits) implements Object {
 }
 
 /// Measures each block of [grid] and writes it to [out].
-void measureBlocks(BlockGrid grid, Uint8List brightness, {required Uint32List out}) {
+void measureBlocks(BlockGrid grid, Uint8List brightness, {required Uint32List out, required Sensitivity sensitivity}) {
   final (:words, :stride) = _toWords(grid, brightness);
   for (var row = 0, index = 0; row < grid.rows; row++) {
     final y = grid.pixelY(row);
@@ -42,7 +57,7 @@ void measureBlocks(BlockGrid grid, Uint8List brightness, {required Uint32List ou
       final measured = x & 3 == 0
           ? _measureWords(stride, words, y * stride + (x >> 2))
           : _measureBytes(grid.width, brightness, y * grid.width + x);
-      final average = _averageOf(grid.columns, out, index: index, measured: measured);
+      final average = _averageOf(grid.columns, out, index: index, measured: measured, sensitivity: sensitivity);
       out[index] = Block.of(average: average, min: measured.min, max: measured.max).bits;
     }
   }
@@ -111,8 +126,14 @@ _Measured _measureBytes(int stride, Uint8List brightness, int start) {
 ///
 /// A block with one color does not show where the threshold is. Its value then comes from the [blocks] to the left and
 /// above, which are already complete, or is so low that the block becomes light.
-int _averageOf(int columns, Uint32List blocks, {required int index, required _Measured measured}) {
-  if (measured.max - measured.min > _minContrast) return measured.sum >> 6;
+int _averageOf(
+  int columns,
+  Uint32List blocks, {
+  required int index,
+  required _Measured measured,
+  required Sensitivity sensitivity,
+}) {
+  if (measured.max - measured.min > sensitivity.minContrast) return measured.sum >> 6;
   final hasNeighbors = index >= columns && index % columns != 0;
   if (hasNeighbors) {
     final neighbors =
@@ -121,5 +142,5 @@ int _averageOf(int columns, Uint32List blocks, {required int index, required _Me
         Block(blocks[index - columns - 1]).average;
     if (measured.min * 4 < neighbors) return neighbors ~/ 4;
   }
-  return measured.min ~/ 2;
+  return math.max(measured.min ~/ 2, measured.min - sensitivity.maxDrop);
 }

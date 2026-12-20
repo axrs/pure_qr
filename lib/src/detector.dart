@@ -1,5 +1,6 @@
 import 'package:pure_qr/src/alignment.dart';
 import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/corner_estimator.dart';
 import 'package:pure_qr/src/debug.dart';
 import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/finder.dart';
@@ -8,6 +9,7 @@ import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/module_size.dart';
 import 'package:pure_qr/src/pattern.dart';
 import 'package:pure_qr/src/perspective.dart';
+import 'package:pure_qr/src/timing_check.dart';
 
 /// The modules of a code, and its patterns in the image: top left, top right, bottom right, bottom left.
 typedef DetectedCode = ({Bitmap bits, List<Pattern> points});
@@ -61,18 +63,86 @@ class Detector {
     final size = _estimateSize(trio, moduleSize: moduleSize);
     qrLog(() => 'Detector.detect: moduleSize=$moduleSize, size=$size');
 
-    final alignment = _tryFindAlignment(bm, trio, size: size, moduleSize: moduleSize);
-    final bottomRight = alignment ?? _parallelogramCorner(trio, moduleSize: moduleSize);
-    final points = [topLeft, topRight, bottomRight, bottomLeft];
-    final bits = sampleCode(
-      bm,
-      size: size,
-      from: [for (final point in points) centerOf(point)],
-      to: _modulesOf(size, hasAlignment: alignment != null),
-      out: buffers?.sampled,
-    );
-    return (bits: bits, points: points);
+    final corner = _findCorner(bm, trio, size: size, moduleSize: moduleSize);
+    return _sample(bm, trio, corner, size: size, buffers: buffers);
   }
+}
+
+/// The smallest size for which the decoder also tries the next sizes. The error of the measurement increases with the size.
+const _firstUncertainSize = 33;
+
+/// The smallest part of the color changes of a timing pattern that must be there. Random modules have about a half.
+const _minTimingShare = 0.5;
+
+/// The fourth point of a code: its position in the image, and its distance from the left edge and the top edge in modules.
+typedef _Corner = ({Pattern pattern, double module});
+
+/// Samples the code of [trio] in different ways, from the most probable to the least probable.
+///
+/// The result is empty if [trio] is not a code. It shares the buffer for the modules, so use a sample before the next one.
+Iterable<DetectedCode> sampleTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuffers? buffers}) sync* {
+  final measured = _measureTrio(bitmap, trio);
+  if (measured == null) return;
+  final (:size, :moduleSize) = measured;
+  if (timingShare(bitmap, trio, size: size) < _minTimingShare) return;
+  final edges = estimateCorner(bitmap, trio, size: size);
+  for (final candidate in _sizesNear(size)) {
+    yield _sample(
+      bitmap,
+      trio,
+      _findCorner(bitmap, trio, size: candidate, moduleSize: moduleSize),
+      size: candidate,
+      buffers: buffers,
+    );
+    if (edges == null) continue;
+    final corner = (pattern: Pattern(x: edges.x, y: edges.y, moduleSize: moduleSize), module: candidate.toDouble());
+    yield _sample(bitmap, trio, corner, size: candidate, buffers: buffers);
+  }
+}
+
+/// Measures the two arms of [trio] separately, because a module can have a different width and height in the image.
+({int size, double moduleSize})? _measureTrio(Bitmap bitmap, FinderPoints trio) {
+  final (topLeft, topRight, bottomLeft) = trio;
+  final width = measureModuleSize(bitmap, topLeft, topRight);
+  final height = measureModuleSize(bitmap, topLeft, bottomLeft);
+  final columns = distanceBetween(centerOf(topLeft), centerOf(topRight)) / width;
+  final rows = distanceBetween(centerOf(topLeft), centerOf(bottomLeft)) / height;
+  // This is also false if one of the values is not a number.
+  if (!(width + height >= 2 && columns <= 2 * rows && rows <= 2 * columns)) return null;
+  final version = ((columns + rows) / 2 + 2 * kFinderCenter - 17) / 4;
+  if (version < 0.5 || version >= 40.5) return null;
+  return (size: version.round() * 4 + 17, moduleSize: (width + height) / 2);
+}
+
+Iterable<int> _sizesNear(int size) =>
+    size < _firstUncertainSize ? [size] : [size, size - 4, size + 4].where((candidate) => candidate <= 177);
+
+/// Returns the alignment pattern near the bottom right corner. If there is none, returns the fourth corner of a
+/// parallelogram.
+_Corner _findCorner(Bitmap bitmap, FinderPoints trio, {required int size, required double moduleSize}) {
+  final alignment = _tryFindAlignment(bitmap, trio, size: size, moduleSize: moduleSize);
+  return alignment == null
+      ? (pattern: _parallelogramCorner(trio, moduleSize: moduleSize), module: size - kFinderCenter)
+      : (pattern: alignment, module: size - _alignmentCenter);
+}
+
+DetectedCode _sample(Bitmap bitmap, FinderPoints trio, _Corner corner, {required int size, DecoderBuffers? buffers}) {
+  final (topLeft, topRight, bottomLeft) = trio;
+  final points = [topLeft, topRight, corner.pattern, bottomLeft];
+  final far = size - kFinderCenter;
+  final bits = sampleCode(
+    bitmap,
+    size: size,
+    from: [for (final point in points) centerOf(point)],
+    to: [
+      (x: kFinderCenter, y: kFinderCenter),
+      (x: far, y: kFinderCenter),
+      (x: corner.module, y: corner.module),
+      (x: kFinderCenter, y: far),
+    ],
+    out: buffers?.sampled,
+  );
+  return (bits: bits, points: points);
 }
 
 /// Returns the number of modules on a side, which is always `4 * n + 1`.
@@ -116,16 +186,4 @@ Pattern? _tryFindAlignment(Bitmap bitmap, FinderPoints trio, {required int size,
     }
   }
   return null;
-}
-
-/// Returns the positions of the four patterns in a code of [size] modules.
-List<ImagePoint> _modulesOf(int size, {required bool hasAlignment}) {
-  final far = size - kFinderCenter;
-  final corner = hasAlignment ? size - _alignmentCenter : far;
-  return [
-    (x: kFinderCenter, y: kFinderCenter),
-    (x: far, y: kFinderCenter),
-    (x: corner, y: corner),
-    (x: kFinderCenter, y: far),
-  ];
 }

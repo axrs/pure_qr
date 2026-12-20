@@ -18,6 +18,7 @@
 - fix: ignore the pixels from before a reset in popcnt
 - feature: add QrCodec, which a test can replace
 - feature: let decodeMulti stop at the first code or return codes with the same text
+- feature: read large, tilted, pale and close codes with decodeMulti
 
 ## 1.0.0
 

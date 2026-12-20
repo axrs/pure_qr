@@ -13,7 +13,9 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/pure_qr.dart` | The exports: the public API |
 | `lib/src/encode_qr.dart`, `opts.dart`, `codec.dart` | `encodeQR`, its options, and `QrCodec`, which a test can replace |
 | `lib/src/encoder.dart`, `segment.dart`, `painter.dart`, `penalty.dart` | Text to code words, code words to modules, and the score of a mask |
-| `lib/src/decoder.dart` | `QrDecoder`: the outline of a decode. The next four rows are its steps, in order |
+| `lib/src/decoder.dart` | `QrDecoder`: the outline of a decode. The next rows are its steps, in order |
+| `lib/src/frame_scanner.dart`, `variants.dart`, `pyramid.dart`, `trio_search.dart`, `timing_check.dart`, `corner_estimator.dart` | The search of `decodeMulti` for all the codes, in smaller, negative and smooth forms of the image |
+| `lib/src/code_reader.dart` | The modules of one code to a result |
 | `lib/src/binarizer.dart`, `brightness.dart`, `block_grid.dart`, `block_measurer.dart`, `threshold.dart`, `despeckle.dart` | Pixels to a black and white `Bitmap` |
 | `lib/src/detector.dart`, `finder.dart`, `finder_scanner.dart`, `run_scanner.dart`, `alignment.dart`, `module_size.dart`, `perspective.dart` | A `Bitmap` to the modules of a code |
 | `lib/src/format_info.dart`, `code_words.dart`, `payload.dart` | Modules to text |

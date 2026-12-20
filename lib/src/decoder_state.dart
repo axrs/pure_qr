@@ -28,9 +28,6 @@ final class DecoderBuffers {
   /// The image in black and white.
   final Bitmap binarized = Bitmap(width: 1, height: 1);
 
-  /// The image without isolated pixels.
-  final Bitmap despeckled = Bitmap(width: 1, height: 1);
-
   /// The modules of one code.
   final Bitmap sampled = Bitmap(width: 1, height: 1);
 

@@ -1,0 +1,120 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/image_point.dart';
+import 'package:pure_qr/src/pyramid.dart';
+import 'package:test/test.dart';
+
+import 'test_utils.dart';
+
+const _text = 'SCANNER';
+
+/// Returns a photo of [code] with a side of [side] pixels. The function [locate] gives the module for a pixel. The
+/// position of a pixel is from -0.5 to 0.5.
+QrImage _photoOf(
+  Bitmap code, {
+  required ImagePoint Function(ImagePoint position) locate,
+  int side = 400,
+  int dark = 20,
+  int light = 230,
+}) {
+  int brightnessAt(int x, int y) {
+    final module = locate((x: x / side - 0.5, y: y / side - 0.5));
+    final column = module.x.floor();
+    final row = module.y.floor();
+    return code.isInside(x: column, y: row) && code.get(x: column, y: row) ? dark : light;
+  }
+
+  final data = Uint8List.fromList([
+    for (var y = 0; y < side; y++)
+      for (var x = 0; x < side; x++) brightnessAt(x, y),
+  ]);
+  return QrImage(width: side, height: side, data: data, format: .grayscale);
+}
+
+/// Returns the function for a code of [modules] modules that fills the image, with no distortion.
+ImagePoint Function(ImagePoint) _flat(int modules) =>
+    (position) => (x: (position.x + 0.5) * modules, y: (position.y + 0.5) * modules);
+
+/// Returns the function for a camera that looks from the side. A larger [tilt] gives more perspective.
+ImagePoint Function(ImagePoint) _tilted(int modules, {required double stretch, required double tilt}) => (position) {
+  final depth = 1 + tilt * position.x;
+  return (x: (position.x * stretch / depth + 0.5) * modules, y: (position.y * 1.2 / depth + 0.5) * modules);
+};
+
+void main() {
+  final code = encodeQR(text: _text, opts: const QrOpts(version: 1, border: 4));
+  final modules = code.width;
+
+  List<String> read(QrImage image) => [for (final result in QrDecoder.decodeMulti(image)) result.text];
+
+  test('reads a code with modules of 50 pixels', () {
+    final image = _photoOf(code, locate: _flat(modules), side: 50 * modules);
+
+    expect(read(image), [_text]);
+  });
+
+  test('gives the position of a large code in the pixels of the image', () {
+    final image = _photoOf(code, locate: _flat(modules), side: 50 * modules);
+
+    final result = QrDecoder.decodeMulti(image).single;
+
+    expect(result.moduleSize, closeTo(50, 1));
+    expect(result.bounds.minX, closeTo(200, 20));
+    expect(result.bounds.maxY, closeTo(1250, 20));
+  });
+
+  test('reads a code whose modules are two times higher than wide', () {
+    final image = _photoOf(code, locate: _tilted(modules, stretch: 2.4, tilt: 0));
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads a code without an alignment pattern in perspective', () {
+    final image = _photoOf(code, locate: _tilted(modules, stretch: 1.5, tilt: 0.45));
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads a code with a contrast of 15', () {
+    final image = _photoOf(code, locate: _flat(modules), dark: 60, light: 75);
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads a light code on a dark background', () {
+    final image = _photoOf(code, locate: _flat(modules), dark: 230, light: 20);
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads each code of a grid one time', () {
+    final texts = [for (var i = 0; i < 12; i++) 'CODE $i'];
+
+    final results = QrDecoder.decodeMulti(imageOfCodes(texts), options: const QrDecodeOptions(uniqueOnly: false));
+
+    expect(results.map((result) => result.text), unorderedEquals(texts));
+  });
+
+  test('a pyramid has smaller copies until a side is less than 160 pixels', () {
+    final image = QrImage(width: 700, height: 321, data: Uint8List(700 * 321), format: .grayscale);
+
+    final sizes = [for (final (:image, :scale) in pyramidOf(image)) (image.width, image.height, scale)];
+
+    expect(sizes, [(700, 321, 1), (350, 160, 2), (175, 80, 4)]);
+  });
+
+  test('a pixel of a smaller copy is the average of 4 pixels', () {
+    final image = QrImage(width: 2, height: 2, data: .fromList([0, 10, 20, 50]), format: .grayscale);
+
+    expect(halve(image).data, [20]);
+  });
+
+  test('a noisy image with no code gives an empty list', () {
+    final random = math.Random(1);
+    final data = Uint8List.fromList([for (var i = 0; i < 200 * 200; i++) random.nextInt(256)]);
+
+    expect(read(QrImage(width: 200, height: 200, data: data, format: .grayscale)), isEmpty);
+  });
+}
