@@ -15,6 +15,7 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 - [Read a code](#read-a-code)
 - [Replace the codec in your tests](#replace-the-codec-in-your-tests)
 - [API overview](#api-overview)
+- [How it works](#how-it-works)
 - [Performance](#performance)
 - [Development](#development)
 
@@ -22,7 +23,7 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 
 - **Generate** QR codes of versions 1–40 with every error correction level. The encoding, version and mask are
   automatic, or you choose them.
-- **Read** one or more QR codes from raw RGB, RGBA or grayscale pixels, including rows with padding.
+- **Read** one QR code, or all the codes of a photo, from raw RGB, RGBA or grayscale pixels, including rows with padding.
 - **Get the image of a code** that was read: cropped, normalized or as modules.
 - **Decode in the background** with `QrWorker`, which skips old camera frames.
 
@@ -128,7 +129,10 @@ void main() {
 | Method | Returns | If there is no code |
 |---|---|---|
 | `QrDecoder.decode` | The most prominent code | Throws an `Exception` |
-| `QrDecoder.decodeMulti` | Every code | Returns an empty list |
+| `QrDecoder.decodeMulti` | Every code that it can read | Returns an empty list |
+
+`decodeMulti` searches more thoroughly, so it also reads codes that `decode` cannot find, but it needs more time. For the
+best chance to read one code, use `decodeMulti` with `stopAtFirst`.
 
 Both methods throw an `ArgumentError` for options that are not valid.
 
@@ -289,6 +293,76 @@ implemented in the same way.
 
 The package also exports its low-level parts, such as `QrInfo`, `Gf` and `Rs`.
 
+## How it works
+
+You do not need this section to use the package. It is for readers who want to know what happens between the text and the
+pixels.
+
+A QR code is a square grid of **modules**, which are dark or light. Three large squares, the **finder patterns**, show
+where the code is and which way is up. The **timing patterns** are lines of alternating modules between them, and the
+small **alignment patterns** help to correct a distorted image. The other modules contain the data, the error correction,
+and a few bits that describe the code.
+
+### From text to a code
+
+```mermaid
+flowchart TD
+    text(["Text"]) --> mode["Choose the encoding: numeric, alphanumeric or byte"]
+    mode --> version["Choose the smallest version that fits the text"]
+    version --> words["Pack the text in code words of 8 bits, and fill the rest"]
+    words --> rs["Split them in blocks and add Reed-Solomon error correction"]
+    rs --> mix["Interleave the blocks"]
+    mix --> draw["Draw the fixed patterns, then the code words in a zigzag"]
+    draw --> mask["Try the 8 masks and keep the one with the lowest penalty"]
+    mask --> layout["Add the border and the scale"]
+    layout --> bitmap(["Bitmap"])
+```
+
+- **Encoding and version.** Digits need fewer bits than letters, and letters fewer than bytes. The encoding and the error
+  correction level thus decide how much text each of the 40 sizes can hold.
+- **Error correction.** Reed-Solomon adds code words from which a reader can calculate the damaged ones. The level `low`
+  repairs about 7% of the code words, and `high` about 30%.
+- **Interleaving** spreads the words of each block over the code. A stain then damages a few words of many blocks, and
+  not all the words of one block.
+- **Masks.** A mask inverts some modules in a regular pattern. It prevents large areas of one color and shapes that look
+  like a finder pattern. The penalty measures how much of these a code still has.
+
+### From pixels to text
+
+`decodeMulti` searches for codes in several forms of the image, because a code can be clear in one form and not in
+another. It creates the next form only when it needs it, so `stopAtFirst` can save much work.
+
+```mermaid
+flowchart TD
+    pixels(["Pixels"]) --> gray["Calculate the brightness"]
+    gray --> form["Make the next form of the image in black and white"]
+    form --> finders["Find the finder patterns"]
+    finders --> trios["Group them in threes that can be one code"]
+    trios --> sample["Correct the perspective and read each module"]
+    sample --> info["Read the version, the mask and the error correction level"]
+    info --> repair["Remove the mask and repair the code words"]
+    repair --> check{"Did the repair succeed?"}
+    check -- Yes --> result(["Text, bounds and properties"])
+    check -- "No: next three patterns" --> trios
+    result -- "Look for more codes" --> trios
+    trios -- "No more groups" --> form
+```
+
+- **Black and white.** The limit between dark and light is different for each block of 8×8 pixels, so a shadow on the
+  photo does not hide a code.
+- **Forms of the image.** The first form has the full size. The next forms are smaller copies for large codes, a more
+  sensitive limit for pale codes, negatives for light codes on a dark background, and copies without noise.
+- **Finder patterns.** A line through the center of a finder pattern crosses dark, light, dark, light and dark parts with
+  the widths 1:1:3:1:1. This is true at every angle, so the decoder can find a rotated code.
+- **Groups of three.** Many groups in a photo with many codes are not one code. The distances, the angle and the timing
+  patterns reject most of them before the decoder reads the modules.
+- **Perspective.** The centers of the three patterns and a fourth point, usually an alignment pattern, give the position
+  of every module, also if the camera saw the code from the side.
+- **Repair.** Reed-Solomon corrects the wrong modules. If there are too many, the group is not a code or the code is too
+  damaged, and the decoder continues with the next group.
+
+`decode` is simpler: it uses only the image at its full size and its negative, and reads the most prominent code.
+
 ## Performance
 
 The table compares pure_qr with the latest commit of the JavaScript [`qr`](https://github.com/paulmillr/qr). Both
@@ -296,12 +370,12 @@ libraries encode the same text and decode the same pixels. Lower is better.
 
 | Workload | pure_qr, JIT | pure_qr, AOT | `qr`, Node | `qr` is faster by |
 |---|---:|---:|---:|---:|
-| Encode version 1 (11 characters) | 0.011 ms | 0.010 ms | 0.006 ms | 1.7× |
-| Encode version 22 (768 bytes) | 0.229 ms | 0.224 ms | 0.164 ms | 1.4× |
-| Encode version 40 (768 bytes) | 0.571 ms | 0.600 ms | 0.394 ms | 1.5× |
-| Decode version 1 (100×100) | 0.050 ms | 0.055 ms | 0.047 ms | 1.2× |
-| Decode version 22 (218×218) | 1.365 ms | 1.867 ms | 0.466 ms | 4.0× |
-| Decode version 40 (362×362) | 4.821 ms | 7.373 ms | 1.192 ms | 6.2× |
+| Encode version 1 (11 characters) | 0.012 ms | 0.010 ms | 0.006 ms | 1.7× |
+| Encode version 22 (768 bytes) | 0.227 ms | 0.227 ms | 0.170 ms | 1.3× |
+| Encode version 40 (768 bytes) | 0.591 ms | 0.631 ms | 0.419 ms | 1.5× |
+| Decode version 1 (100×100) | 0.067 ms | 0.063 ms | 0.054 ms | 1.2× |
+| Decode version 22 (218×218) | 0.782 ms | 0.827 ms | 0.491 ms | 1.7× |
+| Decode version 40 (362×362) | 2.066 ms | 2.121 ms | 1.230 ms | 1.7× |
 
 - **JIT** is `dart run` and the debug mode of Flutter. **AOT** is a compiled program and the release mode of Flutter.
 - The last column compares `qr` with AOT.
@@ -316,6 +390,38 @@ The times depend on the computer. To measure them on yours, install git and Node
 task benchmark:compare
 ```
 
+### Codes in photos
+
+`decodeMulti` reads 973 of the 1232 marked codes (79%) in the photos of
+[BoofCV](https://boofcv.org). The photos are difficult on purpose. The time is for one
+photo, with AOT.
+
+| Photos | Codes read | Time |
+|---|---:|---:|
+| `lots`: many codes in one photo | 420 of 420 (100%) | 440 ms |
+| `monitor`: a code on a screen | 17 of 17 (100%) | 562 ms |
+| `rotations` | 131 of 133 (98%) | 82 ms |
+| `noncompliant` | 24 of 26 (92%) | 39 ms |
+| `shadows` | 17 of 20 (85%) | 69 ms |
+| `close` | 33 of 40 (83%) | 178 ms |
+| `nominal` | 64 of 78 (82%) | 118 ms |
+| `brightness` | 67 of 85 (79%) | 234 ms |
+| `perspective` | 25 of 35 (71%) | 19 ms |
+| `curved` | 35 of 60 (58%) | 151 ms |
+| `blurred` | 35 of 65 (54%) | 153 ms |
+| `glare` | 27 of 53 (51%) | 102 ms |
+| `bright_spots` | 48 of 97 (49%) | 249 ms |
+| `damaged` | 19 of 43 (44%) | 63 ms |
+| `pathological` | 9 of 23 (39%) | 11 ms |
+| `high_version`: very large codes | 2 of 37 (5%) | 133 ms |
+
+Photos of codes with many modules are the largest weakness. To measure this on your computer, run:
+
+```bash
+task fixtures
+task benchmark:detection
+```
+
 ## Development
 
 Install the tools of `.tool-versions`. The checks are tasks of [task](https://taskfile.dev/installation):
@@ -325,6 +431,7 @@ task fixtures   # Get the git submodules with the test fixtures (one time)
 task check      # Run every check: format, analysis, imports, style, workflows and tests
 task coverage   # Run the tests and write coverage/lcov.info
 task benchmark  # Run the benchmarks of pure_qr
+task benchmark:detection  # Count the codes that decodeMulti reads in photos
 ```
 
 The tests cover 97% of the lines of `lib`. [AGENTS.md](AGENTS.md) has the rules of the workflow, and
