@@ -546,7 +546,8 @@ class Bitmap {
   /// Returns the number of defined dark modules.
   int popcnt() {
     var count = 0;
-    for (var i = 0; i < _value.length; i++) {
+    // After a `reset`, the buffer can be longer than the bitmap, with old words at its end.
+    for (var i = 0; i < _words * _height; i++) {
       var v = _value[i] & _defined[i];
       // Fast popcount for 32-bit integer
       v = v - ((v >> 1) & 0x55555555);

@@ -225,6 +225,13 @@ X
       expect(b.popcnt(), equals(80));
     });
 
+    test('popcnt ignores the pixels from before a reset to a smaller size', () {
+      final b = Bitmap(width: 40, height: 40)
+        ..rectV(c: (x: 0, y: 0), size: (width: 40, height: 40), v: true)
+        ..reset(width: 8, height: 8);
+      expect(b.popcnt(), equals(0));
+    });
+
     test('Bitmap popcnt should work', () {
       final b = Bitmap.fromString('X X X');
       expect(b.popcnt(), equals(3));
