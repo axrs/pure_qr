@@ -63,7 +63,7 @@ void main() {
       if (dir.existsSync()) {
         final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.png')).toList();
         for (final file in files) {
-          final filename = file.path.split('/').last;
+          final filename = file.uri.pathSegments.last;
           test(filename, () {
             final qrImage = readPNG(file.path);
             final result = QrDecoder.decode(qrImage);
@@ -104,7 +104,7 @@ void main() {
       if (dir.existsSync()) {
         final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.png')).toList();
         for (final file in files) {
-          final filename = file.path.split('/').last;
+          final filename = file.uri.pathSegments.last;
           if (exclude.contains(filename)) continue;
 
           test(filename, () {
@@ -121,7 +121,7 @@ void main() {
       if (dir.existsSync()) {
         final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.png')).toList();
         for (final file in files) {
-          final filename = file.path.split('/').last;
+          final filename = file.uri.pathSegments.last;
           test(filename, () {
             final qrImage = readPNG(file.path);
             final result = QrDecoder.decode(qrImage);
@@ -137,7 +137,7 @@ void main() {
       if (dir.existsSync()) {
         final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.png')).toList();
         for (final file in files) {
-          final filename = file.path.split('/').last;
+          final filename = file.uri.pathSegments.last;
 
           test(filename, () {
             final qrImage = readPNG(file.path);

@@ -290,7 +290,7 @@ void main() {
         final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.jpg')).toList();
 
         for (final file in files) {
-          final fileName = file.path.split('/').last;
+          final fileName = file.uri.pathSegments.last;
           final relativePath = '$category/$fileName';
 
           if (exclude.any(relativePath.endsWith)) {
