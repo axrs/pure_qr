@@ -65,8 +65,22 @@ class Rs {
   /// Returns the values of [block] at the powers of 2, from the highest power to the lowest. They are all 0 if the block
   /// has no errors.
   List<int> _syndromeOf(Uint8List block) => [
-    for (var i = eccWords - 1; i >= 0; i--) Gf.evalPoly(block, Gf.exp(x: i)),
+    for (var power = eccWords - 1; power >= 0; power--) _valueAt(power, block),
   ];
+
+  /// Returns the value of the polynomial [block] at `2^power`.
+  ///
+  /// This is the same as `Gf.evalPoly`. But it reads the logarithms directly, because each decode calls it for each code
+  /// word and each power.
+  static int _valueAt(int power, Uint8List block) {
+    final exp = kGfExp;
+    final log = kGfLog;
+    var value = 0;
+    for (var i = 0; i < block.length; i++) {
+      value = value == 0 ? block[i] : exp[log[value] + power] ^ block[i];
+    }
+    return value;
+  }
 
   /// Returns the location of each error: the inverses of the roots of [locator].
   static List<int> _locate(List<int> locator) {
