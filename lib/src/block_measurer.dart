@@ -47,8 +47,8 @@ extension type const Block(int _bits) implements Object {
   int get bits => _bits;
 }
 
-/// Measures each block of [grid] and writes it to [out].
-void measureBlocks(BlockGrid grid, Uint8List brightness, {required Uint32List out, required Sensitivity sensitivity}) {
+/// Measures each block of [grid] and writes it to [out]. Each block gets the average of its pixels.
+void measureBlocks(BlockGrid grid, Uint8List brightness, {required Uint32List out}) {
   final (:words, :stride) = _toWords(grid, brightness);
   for (var row = 0, index = 0; row < grid.rows; row++) {
     final y = grid.pixelY(row);
@@ -57,9 +57,22 @@ void measureBlocks(BlockGrid grid, Uint8List brightness, {required Uint32List ou
       final measured = x & 3 == 0
           ? _measureWords(stride, words, y * stride + (x >> 2))
           : _measureBytes(grid.width, brightness, y * grid.width + x);
-      final average = _averageOf(grid.columns, out, index: index, measured: measured, sensitivity: sensitivity);
-      out[index] = Block.of(average: average, min: measured.min, max: measured.max).bits;
+      out[index] = Block.of(average: measured.sum >> 6, min: measured.min, max: measured.max).bits;
     }
+  }
+}
+
+/// Writes the [measured] blocks to [out], with a new average for each block that has only one color.
+void adjustFlatBlocks(Sensitivity sensitivity, BlockGrid grid, Uint32List measured, {required Uint32List out}) {
+  for (var index = 0; index < grid.length; index++) {
+    final block = Block(measured[index]);
+    out[index] = block.range > sensitivity.minContrast
+        ? block.bits
+        : Block.of(
+            average: _averageOfFlat(sensitivity, grid.columns, out, index: index, min: block.min),
+            min: block.min,
+            max: block.max,
+          ).bits;
   }
 }
 
@@ -122,25 +135,18 @@ _Measured _measureBytes(int stride, Uint8List brightness, int start) {
   return .of(sum, min, max);
 }
 
-/// Returns the average of a block that has light and dark pixels.
+/// Returns the average for a block with one color, whose darkest pixel is [min].
 ///
-/// A block with one color does not show where the threshold is. Its value then comes from the [blocks] to the left and
-/// above, which are already complete, or is so low that the block becomes light.
-int _averageOf(
-  int columns,
-  Uint32List blocks, {
-  required int index,
-  required _Measured measured,
-  required Sensitivity sensitivity,
-}) {
-  if (measured.max - measured.min > sensitivity.minContrast) return measured.sum >> 6;
+/// Such a block does not show where the threshold is. Its value comes from the [blocks] to the left and above, which are
+/// already complete, or is so low that the block becomes light.
+int _averageOfFlat(Sensitivity sensitivity, int columns, Uint32List blocks, {required int index, required int min}) {
   final hasNeighbors = index >= columns && index % columns != 0;
   if (hasNeighbors) {
     final neighbors =
         Block(blocks[index - columns]).average +
         2 * Block(blocks[index - 1]).average +
         Block(blocks[index - columns - 1]).average;
-    if (measured.min * 4 < neighbors) return neighbors ~/ 4;
+    if (min * 4 < neighbors) return neighbors ~/ 4;
   }
-  return math.max(measured.min ~/ 2, measured.min - sensitivity.maxDrop);
+  return math.max(min ~/ 2, min - sensitivity.maxDrop);
 }
