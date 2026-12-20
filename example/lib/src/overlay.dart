@@ -1,5 +1,5 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pure_qr/pure_qr.dart' hide Point, Size;
+import 'package:pure_qr/pure_qr.dart';
 
 import 'captured.dart';
 import 'geometry.dart';

@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 import 'test_utils.dart';
 
 /// Changes the color of each module of [code] at the [positions].
-void _flip(Bitmap code, Iterable<Point> positions) {
+void _flip(Bitmap code, Iterable<BitmapPoint> positions) {
   for (final (:x, :y) in positions) {
     code.set(
       x: x,

@@ -75,22 +75,22 @@ int? _findNearest(List<int> words, int copy1, int copy2) {
   return fewest <= _maxWrongBits ? nearest : null;
 }
 
-int _readBits(Bitmap code, List<Point> positions) =>
+int _readBits(Bitmap code, List<BitmapPoint> positions) =>
     positions.fold(0, (bits, position) => (bits << 1) | (code.get(x: position.x, y: position.y) ? 1 : 0));
 
 /// The positions of the format information around the top left finder pattern, from the first bit to the last bit.
-const List<Point> _formatCopy1 = [
+const List<BitmapPoint> _formatCopy1 = [
   (x: 0, y: 8), (x: 1, y: 8), (x: 2, y: 8), (x: 3, y: 8), (x: 4, y: 8), (x: 5, y: 8), (x: 7, y: 8), (x: 8, y: 8), //
   (x: 8, y: 7), (x: 8, y: 5), (x: 8, y: 4), (x: 8, y: 3), (x: 8, y: 2), (x: 8, y: 1), (x: 8, y: 0),
 ];
 
-List<Point> _formatCopy2(int size) => [
+List<BitmapPoint> _formatCopy2(int size) => [
   for (var y = size - 1; y >= size - 7; y--) (x: 8, y: y),
   for (var x = size - 8; x < size; x++) (x: x, y: 8),
 ];
 
 /// The positions of the version information at the top right. The other copy is the transpose of this copy.
-List<Point> _versionCopy1(int size) => [
+List<BitmapPoint> _versionCopy1(int size) => [
   for (var y = 5; y >= 0; y--)
     for (var x = size - 9; x >= size - 11; x--) (x: x, y: y),
 ];

@@ -65,7 +65,7 @@ Bitmap blankBitmap(int side, {bool isNegative = false}) =>
     Bitmap(width: side, height: side)..rectV(c: (x: 0, y: 0), size: (width: side, height: side), v: isNegative);
 
 /// Draws a finder pattern with modules of 1 pixel. Its top left corner is [corner].
-void drawFinder(Bitmap bitmap, Point corner, {bool isNegative = false}) {
+void drawFinder(Bitmap bitmap, BitmapPoint corner, {bool isNegative = false}) {
   final (:x, :y) = corner;
   bitmap
     ..rectV(c: corner, size: (width: 7, height: 7), v: !isNegative)

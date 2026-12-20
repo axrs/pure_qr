@@ -64,8 +64,8 @@ int _startNext(Int32List runs, {required bool isFound}) {
 int? measureRuns(
   Bitmap bitmap,
   Int32List runs, {
-  required Point center,
-  required Point step,
+  required BitmapPoint center,
+  required BitmapPoint step,
   required List<bool> pattern,
   int? maxLength,
 }) {
@@ -81,8 +81,8 @@ int? measureRuns(
 int? _walkRuns(
   Bitmap bitmap,
   Int32List runs, {
-  required Point from,
-  required Point step,
+  required BitmapPoint from,
+  required BitmapPoint step,
   required int direction,
   required List<bool> pattern,
   required int? max,

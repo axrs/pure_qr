@@ -41,7 +41,7 @@ Pure QR needs Dart 3.14.2 or later.
 
 ```yaml
 dependencies:
-  pure_qr: ^1.1.0
+  pure_qr: ^2.0.0
 ```
 
 ## Generate a code

@@ -2,7 +2,7 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import 'package:pure_qr/pure_qr.dart' hide Point, Size;
+import 'package:pure_qr/pure_qr.dart';
 
 /// Returns the pixels of [image] as RGBA bytes, with no padding.
 Uint8List rgbaOf(QrResultImage image) {

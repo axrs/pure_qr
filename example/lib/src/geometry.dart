@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'dart:ui';
 
-import 'package:pure_qr/pure_qr.dart' hide Point, Size;
+import 'package:pure_qr/pure_qr.dart';
 
 /// The distance from the center of a finder pattern to the edge of the code, in modules.
 const _finderToEdge = 3.5;

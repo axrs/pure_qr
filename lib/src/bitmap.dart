@@ -4,11 +4,11 @@ import 'dart:typed_data';
 import 'package:pure_qr/src/debug.dart';
 import 'package:pure_qr/src/transpose.dart';
 
-/// Represents a 2D point.
-typedef Point = ({int x, int y});
+/// A position in a [Bitmap]: the column `x` and the row `y`.
+typedef BitmapPoint = ({int x, int y});
 
-/// Represents a 2D size.
-typedef Size = ({int width, int height});
+/// The size of an area in a [Bitmap], in modules or pixels.
+typedef BitmapSize = ({int width, int height});
 
 /// A rectangle that is fully in a bitmap.
 typedef _Area = ({int x, int y, int width, int height});
@@ -19,10 +19,10 @@ typedef _Area = ({int x, int y, int width, int height});
 typedef DrawValue = bool?;
 
 /// A function that determines a pixel value based on its coordinates and current value.
-typedef DrawFn = DrawValue Function(Point c, DrawValue curr);
+typedef DrawFn = DrawValue Function(BitmapPoint c, DrawValue curr);
 
 /// A function that reads a pixel value.
-typedef ReadFn = void Function(Point c, DrawValue curr);
+typedef ReadFn = void Function(BitmapPoint c, DrawValue curr);
 
 /// Internal utility functions.
 int _mod(int a, int b) {
@@ -261,17 +261,17 @@ class Bitmap {
 
   /// Applies [fn] to every pixel of the rectangle at [c] of [size],
   /// clipped to the bitmap; coordinates wrap modulo the dimensions.
-  void rectFn({required Point c, required Size size, required DrawFn? fn}) {
+  void rectFn({required BitmapPoint c, required BitmapSize size, required DrawFn? fn}) {
     _rect(c: c, size: size, fn: fn, v: null);
   }
 
   /// Fills the rectangle at [c] of [size] with the constant value [v],
   /// clipped to the bitmap; coordinates wrap modulo the dimensions.
-  void rectV({required Point c, required Size size, required DrawValue? v}) {
+  void rectV({required BitmapPoint c, required BitmapSize size, required DrawValue? v}) {
     _rect(c: c, size: size, fn: null, v: v);
   }
 
-  void _rect({required Point c, required Size size, required DrawFn? fn, required DrawValue? v}) {
+  void _rect({required BitmapPoint c, required BitmapSize size, required DrawFn? fn, required DrawValue? v}) {
     assert(fn != null || v != null, 'A DrawFn OR DrawValue IS required');
     final area = _clip(c, size);
     if (v != null) _fillArea(area, v: v);
@@ -279,7 +279,7 @@ class Bitmap {
   }
 
   /// Returns the part of a rectangle that is in the bitmap.
-  _Area _clip(Point c, Size size) {
+  _Area _clip(BitmapPoint c, BitmapSize size) {
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
     return (x: x, y: y, width: math.min(size.width, width - x), height: math.min(size.height, height - y));
@@ -301,7 +301,7 @@ class Bitmap {
 
   /// Copies all defined pixels of [src] into this bitmap at offset [c],
   /// clipped to the bitmap; coordinates wrap modulo the dimensions.
-  void embed({required Point c, required Bitmap src}) {
+  void embed({required BitmapPoint c, required Bitmap src}) {
     final area = _clip(c, (width: src.width, height: src.height));
     for (var row = 0; row < area.height; row++) {
       _embedRow(src, srcY: row, x: area.x, y: area.y + row, width: area.width);
@@ -388,17 +388,17 @@ class Bitmap {
 
   /// Applies [fn] along a horizontal line starting at [c] of length [len];
   /// a [len] of -1 extends to the right edge.
-  void hLineFn({required Point c, required int len, required DrawFn fn}) {
+  void hLineFn({required BitmapPoint c, required int len, required DrawFn fn}) {
     _hLine(c: c, len: len, fn: fn, v: null);
   }
 
   /// Draws a horizontal line of constant value [v] starting at [c] of
   /// length [len]; a [len] of -1 extends to the right edge.
-  void hLineV({required Point c, required int len, required DrawValue v}) {
+  void hLineV({required BitmapPoint c, required int len, required DrawValue v}) {
     _hLine(c: c, len: len, fn: null, v: v);
   }
 
-  void _hLine({required Point c, required int len, required DrawFn? fn, required DrawValue? v}) {
+  void _hLine({required BitmapPoint c, required int len, required DrawFn? fn, required DrawValue? v}) {
     assert(fn != null || v != null, 'DrawFn OR a DrawValue is required');
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
@@ -418,20 +418,20 @@ class Bitmap {
 
   /// Applies [fn] along a vertical line starting at [c] of length [len];
   /// a [len] of -1 extends to the bottom edge.
-  void vLineFn({required Point c, required int len, required DrawFn fn}) {
+  void vLineFn({required BitmapPoint c, required int len, required DrawFn fn}) {
     vLine(c: c, len: len, fn: fn, v: null);
   }
 
   /// Draws a vertical line of constant value [v] starting at [c] of
   /// length [len]; a [len] of -1 extends to the bottom edge.
-  void vLineV({required Point c, required int len, required DrawValue v}) {
+  void vLineV({required BitmapPoint c, required int len, required DrawValue v}) {
     vLine(c: c, len: len, fn: null, v: v);
   }
 
   /// Draws a vertical line starting at [c] of length [len] using either a
   /// per-pixel function [fn] or a constant value [v] (exactly one required);
   /// a [len] of -1 extends to the bottom edge.
-  void vLine({required Point c, required int len, required DrawFn? fn, required DrawValue? v}) {
+  void vLine({required BitmapPoint c, required int len, required DrawFn? fn, required DrawValue? v}) {
     assert(fn != null || v != null, 'DrawFn OR DrawValue is required');
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);

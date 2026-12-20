@@ -61,7 +61,7 @@ int _rowFromMiddle(_Area area, int index) {
 }
 
 /// Returns the pattern with the horizontal [runs] if the vertical line through it agrees.
-Pattern? _confirm(Bitmap bitmap, Int32List runs, {required Point end, required double moduleSize}) {
+Pattern? _confirm(Bitmap bitmap, Int32List runs, {required BitmapPoint end, required double moduleSize}) {
   if (!hasRatios(runs, ratios: _ratios, moduleSize: moduleSize)) return null;
   final x = centerOfRuns(runs, end: end.x);
   final vertical = Int32List(_colors.length);

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pure_qr/pure_qr.dart' hide Point, Size;
+import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr_example/src/captured.dart';
 import 'package:pure_qr_example/src/engine.dart';
 import 'package:pure_qr_example/src/settings.dart';

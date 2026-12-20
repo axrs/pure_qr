@@ -1,4 +1,4 @@
-## 1.1.0
+## 2.0.0
 
 - feature: stride-aware image access
 - feature: Isolate Worker
@@ -27,6 +27,7 @@
 - feature: use less time for the masks and for the conversion to black and white
 - feature: encode small codes in less time
 - feature: read codes that a camera sees from a steeper angle
+- fix!: rename Size and Point to names that do not clash with Flutter
 
 ## 1.0.0
 

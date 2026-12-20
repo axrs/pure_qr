@@ -129,7 +129,7 @@ bool _canBeFinder(_Runs runs) {
 bool _canBeModule(int length, int total) => 14 * length >= total && 14 * length <= 3 * total;
 
 /// Returns the pattern with the horizontal [runs] if the vertical line and the diagonal line through it agree.
-Pattern? _confirm(Bitmap bitmap, Int32List runs, {required Point end, double maxStretch = 1}) {
+Pattern? _confirm(Bitmap bitmap, Int32List runs, {required BitmapPoint end, double maxStretch = 1}) {
   if (!_isFinder(runs)) return null;
   final column = centerOfRuns(runs, end: end.x).toInt();
   final offsetY = _measureLine(bitmap, runs, center: (x: column, y: end.y), step: (x: 0, y: 1), maxStretch: maxStretch);
@@ -146,8 +146,8 @@ Pattern? _confirm(Bitmap bitmap, Int32List runs, {required Point end, double max
 double? _measureLine(
   Bitmap bitmap,
   Int32List horizontal, {
-  required Point center,
-  required Point step,
+  required BitmapPoint center,
+  required BitmapPoint step,
   double maxStretch = 1,
 }) {
   final runs = Int32List(_colors.length);
@@ -169,7 +169,7 @@ bool _canAgree(int length, int expected, {required double maxStretch}) {
   return length <= expected * maxStretch && expected <= length * maxStretch;
 }
 
-bool _isFinderOnDiagonal(Bitmap bitmap, Point center) {
+bool _isFinderOnDiagonal(Bitmap bitmap, BitmapPoint center) {
   final runs = Int32List(_colors.length);
   final end = measureRuns(bitmap, runs, center: center, step: (x: 1, y: 1), pattern: _colors);
   return end != null && _isFinder(runs, varianceFactor: _diagonalVariance);

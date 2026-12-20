@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pure_qr/pure_qr.dart' hide Point, Size;
+import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr_example/src/result_image.dart';
 
 QrResultImage imageOf(List<int> data, QrResultImageFormat format, {int width = 2, int stride = 1, int? bytesPerRow}) =>

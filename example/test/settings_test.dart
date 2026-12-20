@@ -1,6 +1,6 @@
 import 'package:camera/camera.dart' show ResolutionPreset;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pure_qr/pure_qr.dart' hide Point, Size;
+import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr_example/src/settings.dart';
 
 void main() {

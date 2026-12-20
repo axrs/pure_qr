@@ -11,7 +11,7 @@ import 'package:test/test.dart';
 import 'test_utils.dart';
 
 /// Returns a bitmap of 200 x 200 pixels with a finder pattern at each of the [corners].
-Bitmap _bitmapWithFinders(List<Point> corners, {bool isNegative = false}) {
+Bitmap _bitmapWithFinders(List<BitmapPoint> corners, {bool isNegative = false}) {
   final bitmap = blankBitmap(200, isNegative: isNegative);
   for (final corner in corners) {
     drawFinder(bitmap, corner, isNegative: isNegative);

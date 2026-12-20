@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:pure_qr/pure_qr.dart' hide Point, Size;
+import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr_example/src/frame.dart';
 
 /// Returns a frame with the code of [text], [scale] pixels for each module, and [padding] bytes at the end of each row.
