@@ -67,7 +67,7 @@ A commit message has **no scope**: write `fix: …`, never `fix(decoder): …`. 
 
 Follow [semver](https://semver.org). A `feature` or `fix` updates, in the same change:
 
-- **`CHANGELOG.md`:** a heading for the new version at the top, with one line for each user-visible change.
+- **`CHANGELOG.md`:** a heading for the new version at the top, with the message of each `feature` and `fix` commit, word for word.
 - **`pubspec.yaml`:** `version:`.
 
 | Change | Version |
