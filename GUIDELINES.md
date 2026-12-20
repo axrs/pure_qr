@@ -55,7 +55,7 @@ Where possible, a step is a small **pure** function: its result depends only on 
 
 - **Push the effects to the edges.** The messages of `QrWorker`, the log and the buffers of `QrDecoderState` stay in a few steps of the public function. The steps between them are pure.
 - **Pass in what changes.** Give a step the value as an argument instead of reading a field inside it.
-- **Return, don't mutate.** Return a new value instead of changing an argument or a field. The exceptions are the buffers of `QrDecoderState` and the `Bitmap` that a function draws into; say so in the doc comment.
+- **Return, don't mutate.** Return a new value instead of changing an argument or a field. A private step may change an argument for performance: see [Immutability is preferred](#immutability-is-preferred).
 - **Small.** A pure step does one thing and stays under the 20-line ceiling; most are a few lines.
 - **Static or top-level.** A pure step needs no `this`: make it a private top-level function or a `static` method, so that the reader sees that it reads no state.
 - **Easy to test.** A pure function is tested with arguments and a result, with no fakes. If a private pure step has enough logic to need its own tests, move it to its own library as a public function, and test it there.
@@ -65,7 +65,7 @@ Where possible, a step is a small **pure** function: its result depends only on 
 The loops over pixels, modules and code words run up to millions of times for one image. There, speed comes before the other rules of this page. A hot path may:
 
 - have a body of more than 20 lines, when a split costs a call for each pixel;
-- change a buffer in place, and reuse the buffers of `QrDecoderState`;
+- change an internal argument or a buffer in place, and reuse the buffers of `QrDecoderState` (see [Immutability is preferred](#immutability-is-preferred));
 - use an index loop instead of `map`, `where` or a collection literal;
 - read `Uint8List`, `Uint32List` and the packed words of `Bitmap` directly.
 
@@ -127,7 +127,17 @@ Wrap values that belong together in a record or a small type: a point, not two `
 
 Don't add a `default` or a `_` case to a `switch` over an enum: without it, the analyzer finds each `switch` that a new value breaks.
 
-### Immutable by default
+### Immutability is preferred
+
+Prefer values that do not change. The public API always obeys this: a public function never changes an argument of the caller, except for an object whose purpose is to change, such as a `Bitmap` or a `QrDecoderState`.
+
+**Internal arguments may be mutable for performance.** A function that is private, or that `lib/pure_qr.dart` does not export, may change an argument: for example a list of runs, a buffer, or the `Bitmap` that it draws into. The conditions are:
+
+- The change cannot be seen through the public API. The caller inside the package made the object, or owns it.
+- A new object for each call costs time or memory, as in a loop over rows, blocks or modules.
+- The signature shows it: name the argument for its role (`out`, `runs`, `found`), or say in the doc comment that the function writes to it.
+
+For the rest:
 
 - Fields are `final`, and a class with only final fields has a `const` constructor. A mutable class, such as `Bitmap` or `QrDecoderState`, needs a reason.
 - No setters. To change a value, return a new one: a new object or a new list.
