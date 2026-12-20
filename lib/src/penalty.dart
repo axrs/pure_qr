@@ -27,6 +27,7 @@ int _linePenalty(MaskedCode code, {required int boxWeight}) {
   final (:width, :height, values: _, mask: _) = code;
   final perRow = (width + 31) >> 5;
   final limits = _limits[width] ??= (same: _firstBits(width - 1, perRow), finders: _firstBits(width - 10, perRow));
+  if (perRow == 1) return _smallLinePenalty(code, limits, boxWeight: boxWeight);
   // The last row has no row below.
   final below = (words: Uint32List(perRow), same: Uint32List(perRow));
   var penalty = 0;
@@ -63,6 +64,32 @@ int _rowPenalty(MaskedCode code, _Limits limits, _Row below, {required int base,
     below.words[i] = word;
     below.same[i] = same;
     (next, nextSame, nextLong, nextCenters) = (word, same, long, centers);
+  }
+  return penalty;
+}
+
+/// Does the same as [_rowPenalty] for all the rows of a code with a maximum of 32 modules in a row.
+///
+/// Such a row has no next word, so this is faster for the versions 1 to 3.
+int _smallLinePenalty(MaskedCode code, _Limits limits, {required int boxWeight}) {
+  final (width: _, :height, :values, :mask) = code;
+  final sameLimit = limits.same.first;
+  final finderLimit = limits.finders.first;
+  var (below, sameBelow, penalty) = (0, 0, 0);
+  for (var y = height - 1; y >= 0; y--) {
+    final word = values[y] ^ mask[y];
+    final same = ~(word ^ word >> 1) & sameLimit;
+    final pairs = same & same >> 1;
+    final long = pairs & pairs >> 2;
+    final boxes = same & sameBelow & ~(word ^ below);
+    final centers = word & pairs >> 2 & ~(same | same >> 1 | same >> 4 | same >> 5);
+    final light = centers & pairs >> 7 & same >> 9 & ~(same >> 6);
+    final finders = (light | pairs & same >> 2 & centers >> 4 & ~(word | same >> 3)) & finderLimit;
+    penalty += _sumBytes(
+      _countInBytes(long) + 2 * _countInBytes(long & ~(long >> 1)) + boxWeight * _countInBytes(boxes),
+    );
+    if (finders != 0) penalty += 40 * _sumBytes(_countInBytes(finders));
+    (below, sameBelow) = (word, same);
   }
   return penalty;
 }

@@ -25,6 +25,7 @@
 - fix: do not return an empty text for an image without a code
 - feature: decode in half of the time and encode large codes in two thirds
 - feature: use less time for the masks and for the conversion to black and white
+- feature: encode small codes in less time
 
 ## 1.0.0
 
