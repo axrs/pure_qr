@@ -537,7 +537,7 @@ class Bitmap {
       // Fast popcount for 32-bit integer
       v = v - ((v >> 1) & 0x55555555);
       v = (v & 0x33333333) + ((v >> 2) & 0x33333333);
-      count += (((v + (v >> 4)) & 0x0F0F0F0F) * 0x01010101) >> 24;
+      count += (((v + (v >> 4)) & 0x0F0F0F0F) * 0x01010101 >> 24) & 0xFF;
     }
     return count;
   }

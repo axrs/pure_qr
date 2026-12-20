@@ -8,6 +8,7 @@
 - fix: build the Galois field tables when assertions are off
 - fix: stop an image at an angle from throwing an Error
 - fix: complete a request to a disposed worker with an Exception
+- fix: count the dark pixels of a full word correctly in popcnt
 
 ## 1.0.0
 

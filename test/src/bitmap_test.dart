@@ -220,6 +220,11 @@ X
       expect(() => Bitmap.fromString('A'), throwsArgumentError);
     });
 
+    test('popcnt counts all the pixels of a full word', () {
+      final b = Bitmap(width: 40, height: 2)..rectV(c: (x: 0, y: 0), size: (width: 40, height: 2), v: true);
+      expect(b.popcnt(), equals(80));
+    });
+
     test('Bitmap popcnt should work', () {
       final b = Bitmap.fromString('X X X');
       expect(b.popcnt(), equals(3));
