@@ -101,7 +101,8 @@ tasks:
   coverage:
     desc: Run the tests and write the coverage to coverage/lcov.info.
     cmds:
-      - dart test --coverage-path=coverage/lcov.info
+      # Use one process. If many test files load at the same time, the connection that reads the coverage can fail.
+      - dart test --concurrency=1 --coverage-path=coverage/lcov.info
 
   benchmark:
     desc: Run the benchmarks. Run no other task at the same time, because it changes the results.
