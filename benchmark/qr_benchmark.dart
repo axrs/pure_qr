@@ -9,6 +9,10 @@ import 'package:pure_qr/pure_qr.dart';
 abstract class QrBenchmark extends BenchmarkBase {
   const QrBenchmark(super.name);
 
+  // The default runs the operation 10 times, and then the time is not the time of one operation.
+  @override
+  void exercise() => run();
+
   @override
   void report() {
     final runtime = measure();
