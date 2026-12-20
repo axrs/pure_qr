@@ -1,9 +1,4 @@
 {
-  "lib/pure_qr.dart": {
-    "encodeQR": {
-      "function-length": 35
-    }
-  },
   "lib/src/bitmap.dart": {
     "Bitmap._defined": {
       "mutable-field": 1
@@ -138,9 +133,6 @@
   "lib/src/encoder.dart": {
     "Interleaver.encode": {
       "function-length": 23
-    },
-    "encodeBytes": {
-      "function-length": 74
     }
   },
   "lib/src/gf.dart": {
@@ -149,14 +141,6 @@
     },
     "Rs.decode": {
       "function-length": 61
-    }
-  },
-  "lib/src/painter.dart": {
-    "calculatePenalty": {
-      "function-length": 51
-    },
-    "drawTemplate": {
-      "function-length": 87
     }
   },
   "lib/src/worker.dart": {

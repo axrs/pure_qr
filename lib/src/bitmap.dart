@@ -303,16 +303,29 @@ class Bitmap {
     if (w <= 0 || h <= 0) return;
 
     for (var yPos = 0; yPos < h; yPos++) {
-      for (var xPos = 0; xPos < w; xPos++) {
-        if (src.isDefined(x: xPos, y: yPos)) {
-          set(
-            x: x + xPos,
-            y: y + yPos,
-            v: src.get(x: xPos, y: yPos),
-          );
-        }
-      }
+      _embedRow(src, srcY: yPos, x: x, y: y + yPos, width: w);
     }
+  }
+
+  /// Copies the first [width] pixels of a row of [src], one word at a time, to the position ([x], [y]).
+  void _embedRow(Bitmap src, {required int srcY, required int x, required int y, required int width}) {
+    final from = srcY * src._words;
+    final to = _wordIndex(x, y);
+    final shift = x & 31;
+    for (var i = 0; i * 32 < width; i++) {
+      final defined = src._defined[from + i] & _rangeMask(0, math.min(32, width - i * 32));
+      final value = src._value[from + i] & defined;
+      _writeWord(to + i, mask: (defined << shift) & 0xFFFFFFFF, value: (value << shift) & 0xFFFFFFFF);
+      if (shift == 0) continue;
+      // The other pixels go to the next word. This word is in the row, because the caller clips the width.
+      final rest = defined >> (32 - shift);
+      if (rest != 0) _writeWord(to + i + 1, mask: rest, value: value >> (32 - shift));
+    }
+  }
+
+  void _writeWord(int index, {required int mask, required int value}) {
+    _defined[index] |= mask;
+    _value[index] = (_value[index] & ~mask) | value;
   }
 
   /// Returns a new bitmap with rows and columns swapped.
@@ -339,14 +352,15 @@ class Bitmap {
   Bitmap scale({required int factor}) {
     qrLog(() => 'Bitmap.scale(factor: $factor)');
     if (factor <= 0) throw ArgumentError('factor must be positive');
-    final res = Bitmap(width: width * factor, height: height * factor);
-    for (var y = 0; y < res.height; y++) {
-      for (var x = 0; x < res.width; x++) {
-        res.set(
-          x: x,
-          y: y,
-          v: get(x: x ~/ factor, y: y ~/ factor),
-        );
+    final res = Bitmap(width: width * factor, height: height * factor)
+      .._fillRectConst(0, 0, width * factor, height * factor, false);
+    for (var y = 0; y < height; y++) {
+      var x = 0;
+      while (x < width) {
+        x += scanRun(x: x, y: y, xEnd: width, v: false);
+        final run = scanRun(x: x, y: y, xEnd: width, v: true);
+        res._fillRectConst(x * factor, y * factor, run * factor, factor, true);
+        x += run;
       }
     }
     return res;

@@ -10,6 +10,7 @@
 - fix: complete a request to a disposed worker with an Exception
 - fix: count the dark pixels of a full word correctly in popcnt
 - feature: create the code words of a code without a string of bits
+- feature: compare the masks of a code 32 modules at a time
 
 ## 1.0.0
 
