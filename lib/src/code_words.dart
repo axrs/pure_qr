@@ -8,15 +8,19 @@ import 'package:pure_qr/src/rs.dart';
 
 /// Reads the data of [code] and corrects its errors.
 ///
-/// Throws an [Exception] if a block has more errors than the error correction can repair.
+/// Throws an [Exception] if a block has more errors than the error correction can repair, or if there is no data.
 Uint8List readData(Bitmap code, CodeInfo info) {
   final words = _readCodeWords(code, info);
   final rs = Rs(
     eccWords: QrInfo.capacity(version: info.version, ecc: info.ecc).words,
   );
-  return .fromList([
+  final data = Uint8List.fromList([
     for (final block in _splitBlocks(words, info)) ...rs.decode(block).take(block.length - rs.eccWords),
   ]);
+  // The error correction accepts a code with only zeros. An area with the pattern of a mask, such as a checkerboard, has
+  // them, but a code does not: it has a mode indicator or pad code words.
+  if (data.every((word) => word == 0)) throw Exception('decode: the code has no data');
+  return data;
 }
 
 /// Returns the code words in the order of the zigzag.

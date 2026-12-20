@@ -7,6 +7,9 @@ import 'package:pure_qr/src/info.dart';
 
 const _modeBits = 4;
 
+/// The mode indicator after the last segment.
+const _terminator = 0;
+
 /// Returns the text of the corrected [data] of a code.
 ///
 /// Throws an [Exception] if the data is too short, has a value that is not valid, or has a kanji segment.
@@ -16,7 +19,7 @@ String decodePayload(Uint8List data, {required int version}) {
   final end = data.length * 8;
   var position = 0;
   while (position + _modeBits <= end) {
-    final mode = _modeOf(_readBits(data, at: position, length: _modeBits));
+    final mode = _readMode(data, at: position, isFirst: text.isEmpty);
     position += _modeBits;
     if (mode == null) break;
     if (mode == .eci) {
@@ -33,8 +36,15 @@ String decodePayload(Uint8List data, {required int version}) {
   return text.toString();
 }
 
-/// Returns the mode of an indicator, or `null` for the terminator and for an indicator that is not known.
-EncodingType? _modeOf(int indicator) => QrInfo.modeFromBits(QrInfo.bin(indicator, _modeBits));
+/// Returns the mode of the indicator at the bit [at], or `null` for the terminator and for an indicator that is not known.
+///
+/// Throws an [Exception] if the first indicator is not known. The data is then not the data of a code.
+EncodingType? _readMode(Uint8List data, {required int at, required bool isFirst}) {
+  final indicator = _readBits(data, at: at, length: _modeBits);
+  final mode = QrInfo.modeFromBits(QrInfo.bin(indicator, _modeBits));
+  if (mode == null && isFirst && indicator != _terminator) throw Exception('Unknown mode: $indicator');
+  return mode;
+}
 
 /// Returns the number of bits of the ECI designator. The decoder does not use its value.
 int _eciLength(Uint8List data, {required int at}) {

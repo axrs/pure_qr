@@ -22,6 +22,7 @@
 - feature: read large codes on paper that is not flat with decodeMulti
 - feature: read bent codes and codes with two finder patterns with decodeMulti
 - feature: read blurred, very small and dark codes with decodeMulti
+- fix: do not return an empty text for an image without a code
 
 ## 1.0.0
 

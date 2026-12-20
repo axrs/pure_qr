@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:pure_qr/pure_qr.dart';
 import 'package:test/test.dart';
 
@@ -35,6 +37,35 @@ void main() {
 
   test('decodeBitmap throws an Exception for a bitmap with no code', () {
     expect(() => QrDecoder.decodeBitmap(Bitmap(width: 25, height: 25)), throwsException);
+  });
+
+  test('decodeBitmap throws an Exception for a code whose code words are all 0', () {
+    final code = drawTemplate(version: 1, ecc: .low, maskIdx: 0);
+    zigzag(
+      tpl: drawTemplate(version: 1, ecc: .low, maskIdx: 0),
+      maskIdx: 0,
+      fn: (x, y, isInverted) => code.set(x: x, y: y, v: isInverted),
+    );
+
+    expect(
+      () => QrDecoder.decodeBitmap(code),
+      throwsA(isA<Exception>().having((error) => '$error', 'message', contains('no data'))),
+    );
+  });
+
+  test('decodeBitmap throws an Exception for a code that starts with an unknown mode', () {
+    final data = Uint8List(16)..[0] = 0xD0;
+    final words = Uint8List.fromList([...data, ...const Rs(eccWords: 10).encode(data)]);
+    final code = drawQR(version: 1, ecc: .medium, data: words, maskIdx: 0);
+
+    expect(
+      () => QrDecoder.decodeBitmap(code),
+      throwsA(isA<Exception>().having((error) => '$error', 'message', contains('Unknown mode'))),
+    );
+  });
+
+  test('decodeBitmap reads a code with no text', () {
+    expect(QrDecoder.decodeBitmap(encodeQR(text: '', opts: const QrOpts(border: 0))), isEmpty);
   });
 
   test('decodeBitmap reads a code with 3 errors in one copy of the version information', () {
