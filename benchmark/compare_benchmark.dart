@@ -7,13 +7,13 @@ const _library = 'build/qr';
 const _repository = 'https://github.com/paulmillr/qr.git';
 const _data = 'build/benchmark';
 const _program = 'benchmark/compare/pure_qr_program.dart';
-const _rounds = 3;
+const _rounds = 5;
 
 /// Compares pure_qr with the latest commit of the `qr` library of Paul Miller, and writes a Markdown table to stdout.
 ///
 /// It needs git and Node.js 22.18 or later. The optional argument is the length of each measurement in milliseconds.
 void main(List<String> arguments) {
-  final window = arguments.firstOrNull ?? '2000';
+  final window = arguments.firstOrNull ?? '1000';
   final commit = _getLibrary();
   Directory(_data).createSync(recursive: true);
   final workloads = createWorkloads();
