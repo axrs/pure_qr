@@ -8,6 +8,15 @@ import 'package:test/test.dart';
 
 import 'test_utils.dart';
 
+/// Returns the text of the code in [image], or `null` if the decoder cannot read it.
+String? _tryDecode(QrImage image) {
+  try {
+    return QrDecoder.decode(image).text;
+  } on Exception {
+    return null;
+  }
+}
+
 void main() {
   const decoded = {
     'blurred': {
@@ -275,44 +284,16 @@ void main() {
     'shadows/image008.jpg',
   ];
 
-  const vectorPath = 'test/vectors/boofcv-v3/detection';
+  for (final MapEntry(key: category, value: photos) in decoded.entries) {
+    for (final MapEntry(key: name, value: texts) in photos.entries) {
+      final photo = '$category/$name';
+      if (exclude.contains(photo)) continue;
+      test('decode reads $photo', () {
+        final file = File('test/vectors/boofcv-v3/detection/$photo');
+        if (!file.existsSync()) return markTestSkipped('The fixtures are missing: task fixtures');
 
-  group('Decoding vectors', () {
-    for (final category in decoded.keys) {
-      test(category, () {
-        final categoryData = decoded[category]!;
-        final dir = Directory('$vectorPath/$category');
-        if (!dir.existsSync()) {
-          print('Directory not found: ${dir.path}');
-          return;
-        }
-
-        final files = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.jpg')).toList();
-
-        for (final file in files) {
-          final fileName = file.uri.pathSegments.last;
-          final relativePath = '$category/$fileName';
-
-          if (exclude.any(relativePath.endsWith)) {
-            continue;
-          }
-
-          final expectedList = categoryData[fileName];
-          if (expectedList == null) continue;
-
-          final qrImage = readJPEG(file.path);
-          String? result;
-          try {
-            result = QrDecoder.decode(qrImage).text;
-          } on Exception catch (_) {}
-
-          expect(
-            expectedList.contains(result),
-            isTrue,
-            reason: 'Failed to decode $relativePath. Expected one of $expectedList but got $result',
-          );
-        }
+        expect(texts, contains(_tryDecode(readJPEG(file.path))));
       });
     }
-  });
+  }
 }

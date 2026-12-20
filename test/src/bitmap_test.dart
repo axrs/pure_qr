@@ -1,35 +1,27 @@
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:test/test.dart';
 
+import 'test_utils.dart';
+
 void main() {
   group('Bitmap', () {
-    test('Constructor should initialize dimensions and data', () {
+    test('a new bitmap has no defined pixel', () {
       final b = Bitmap(width: 5, height: 10);
-      expect(b.width, equals(5));
-      expect(b.height, equals(10));
-      for (var y = 0; y < 10; y++) {
-        for (var x = 0; x < 5; x++) {
-          expect(b.isDefined(x: x, y: y), isFalse);
-        }
-      }
+
+      expect((b.width, b.height), (5, 10));
+      expect(b.definedWords, everyElement(0));
     });
 
-    test('Constructor with data should initialize values', () {
-      final data = [
+    test('a new bitmap gets the pixels of its data', () {
+      const data = [
         [true, false],
         [null, true],
       ];
-      final b = Bitmap(width: 2, height: 2, data: data);
-      expect(b.isDefined(x: 0, y: 0), isTrue);
-      expect(b.get(x: 0, y: 0), isTrue);
-      expect(b.isDefined(x: 1, y: 0), isTrue);
-      expect(b.get(x: 1, y: 0), isFalse);
-      expect(b.isDefined(x: 0, y: 1), isFalse);
-      expect(b.isDefined(x: 1, y: 1), isTrue);
-      expect(b.get(x: 1, y: 1), isTrue);
+
+      expect('${Bitmap(width: 2, height: 2, data: data)}', 'X \n?X');
     });
 
-    test('fromString should create bitmap from ASCII', () {
+    test('fromString reads X as a dark pixel', () {
       const s = '''
 X  
  X 
@@ -44,7 +36,7 @@ X
       expect(b.get(x: 1, y: 0), isFalse);
     });
 
-    test('isInside should work correctly', () {
+    test('isInside is true only for a position in the bitmap', () {
       final b = Bitmap(width: 10, height: 10);
       expect(b.isInside(x: 0, y: 0), isTrue);
       expect(b.isInside(x: 9, y: 9), isTrue);
@@ -52,24 +44,19 @@ X
       expect(b.isInside(x: 0, y: 10), isFalse);
     });
 
-    test('rect with boolean value should fill area', () {
-      final b = Bitmap(width: 10, height: 10)..rectV(c: (x: 2, y: 2), size: (width: 3, height: 3), v: true);
-      for (var y = 2; y < 5; y++) {
-        for (var x = 2; x < 5; x++) {
-          expect(b.get(x: x, y: y), isTrue);
-        }
-      }
-      expect(b.isDefined(x: 1, y: 2), isFalse);
+    test('rectV fills its area and nothing else', () {
+      final b = blankBitmap(4)..rectV(c: (x: 1, y: 1), size: (width: 2, height: 2), v: true);
+
+      expect('$b', '    \n XX \n XX \n    ');
     });
 
-    test('rect with wide area should work', () {
-      final b = Bitmap(width: 100, height: 10)..rectV(c: (x: 10, y: 0), size: (width: 80, height: 5), v: true);
-      for (var x = 10; x < 90; x++) {
-        expect(b.get(x: x, y: 2), isTrue);
-      }
+    test('rectV fills an area with more than 32 columns', () {
+      final b = blankBitmap(100)..rectV(c: (x: 10, y: 0), size: (width: 80, height: 1), v: true);
+
+      expect('$b'.split('\n').first, '${' ' * 10}${'X' * 80}${' ' * 10}');
     });
 
-    test('embed should copy another bitmap', () {
+    test('embed copies another bitmap', () {
       final b1 = Bitmap.fromString('X \n X');
       final b2 = Bitmap(width: 5, height: 5)..embed(c: (x: 1, y: 1), src: b1);
       expect(b2.get(x: 1, y: 1), isTrue);
@@ -77,39 +64,15 @@ X
       expect(b2.get(x: 2, y: 2), isTrue);
     });
 
-    test('transpose should swap coordinates', () {
-      final b = Bitmap.fromString('X  \n XX');
-      // b:
-      // x=0 y=0 : X
-      // x=1 y=0 :
-      // x=2 y=0 :
-      // x=0 y=1 : X
-      // x=1 y=1 : X
-      // x=2 y=1 :
-      final t = b.transpose();
-      expect(t.width, equals(2));
-      expect(t.height, equals(3));
-
-      expect(t.get(x: 0, y: 0), equals(b.get(x: 0, y: 0)));
-      expect(t.get(x: 1, y: 0), equals(b.get(x: 0, y: 1)));
-      expect(t.get(x: 0, y: 1), equals(b.get(x: 1, y: 0)));
-      expect(t.get(x: 1, y: 1), equals(b.get(x: 1, y: 1)));
-      expect(t.get(x: 0, y: 2), equals(b.get(x: 2, y: 0)));
-      expect(t.get(x: 1, y: 2), equals(b.get(x: 2, y: 1)));
+    test('transpose changes the rows to columns', () {
+      expect('${Bitmap.fromString('X  \n XX').transpose()}', 'X \n X\n X');
     });
 
-    test('scale should multiply pixel size', () {
-      final b = Bitmap.fromString('X ');
-      final s = b.scale(factor: 2);
-      expect(s.width, equals(4));
-      expect(s.height, equals(2));
-      expect(s.get(x: 0, y: 0), isTrue);
-      expect(s.get(x: 1, y: 0), isTrue);
-      expect(s.get(x: 2, y: 0), isFalse);
-      expect(s.get(x: 3, y: 0), isFalse);
+    test('scale makes each pixel larger', () {
+      expect('${Bitmap.fromString('X ').scale(factor: 2)}', 'XX  \nXX  ');
     });
 
-    test('rect with function should work', () {
+    test('rectFn fills an area with the values of a function', () {
       final b = Bitmap(width: 5, height: 5)
         ..rectFn(c: (x: 0, y: 0), size: (width: 5, height: 5), fn: (p, curr) => (p.x + p.y).isEven);
       expect(b.get(x: 0, y: 0), isTrue);
@@ -118,65 +81,48 @@ X
       expect(b.get(x: 1, y: 1), isTrue);
     });
 
-    test('rect with invalid arguments should be handled', () {
-      final b = Bitmap(width: 5, height: 5);
-      expect(() => Bitmap(width: 0, height: 5), throwsArgumentError);
-      expect(() => Bitmap(width: 5, height: 0), throwsArgumentError);
-      expect(() => b.scale(factor: 0), throwsArgumentError);
-      expect(() => Bitmap.fromString('X\nXX'), throwsArgumentError);
-      expect(
-        () => Bitmap(
-          width: 2,
-          height: 2,
-          data: [
-            [true],
-          ],
-        ),
-        throwsArgumentError,
-      );
-      expect(
-        () => Bitmap(
-          width: 2,
-          height: 2,
-          data: [
-            [true, true],
-            [true],
-          ],
-        ),
-        throwsArgumentError,
-      );
-    });
-    test('toString should return ASCII representation', () {
+    final Map<String, Bitmap Function()> invalid = {
+      'a width of 0': () => Bitmap(width: 0, height: 5),
+      'a height of 0': () => Bitmap(width: 5, height: 0),
+      'a scale of 0': () => Bitmap(width: 5, height: 5).scale(factor: 0),
+      'lines with different lengths': () => Bitmap.fromString('X\nXX'),
+      'an unknown symbol': () => Bitmap.fromString('A'),
+      'data with a missing row': () => Bitmap(
+        width: 1,
+        height: 2,
+        data: [
+          [true],
+        ],
+      ),
+      'data with a short row': () => Bitmap(
+        width: 2,
+        height: 2,
+        data: [
+          [true, true],
+          [true],
+        ],
+      ),
+    };
+    for (final MapEntry(key: name, value: create) in invalid.entries) {
+      test('$name is an ArgumentError', () {
+        expect(create, throwsArgumentError);
+      });
+    }
+
+    test('toString gives the text that fromString reads', () {
       final b = Bitmap.fromString('X?\n X');
       expect(b.toString(), equals('X?\n X'));
     });
 
-    test('toASCII should return block character representation', () {
-      final b = Bitmap(width: 2, height: 2)
-        ..set(x: 0, y: 0, v: true) // dark
-        ..set(x: 1, y: 0, v: false) // light
-        ..set(x: 0, y: 1, v: false) // light
-        ..set(x: 1, y: 1, v: true); // dark
+    // One character shows two rows. A dark pixel has no ink, because a terminal has a dark background.
+    const ascii = {'X \n X': '▄▀\n', ' \n ': '█\n', 'X\nX': ' \n'};
+    for (final MapEntry(key: pixels, value: text) in ascii.entries) {
+      test('toASCII of ${pixels.split('\n')} is "${text.trimRight()}"', () {
+        expect(Bitmap.fromString(pixels).toASCII(), text);
+      });
+    }
 
-      // y=0: [dark, light] -> [true, false] -> '▄', '▀' ?
-      // No, toASCII logic:
-      // x=0: first=T, second=F -> '▄'
-      // x=1: first=F, second=T -> '▀'
-      // Result: '▄▀\n'
-      expect(b.toASCII(), equals('▄▀\n'));
-
-      final b2 = Bitmap(width: 1, height: 2)
-        ..set(x: 0, y: 0, v: false)
-        ..set(x: 0, y: 1, v: false);
-      expect(b2.toASCII(), equals('█\n'));
-
-      final b3 = Bitmap(width: 1, height: 2)
-        ..set(x: 0, y: 0, v: true)
-        ..set(x: 0, y: 1, v: true);
-      expect(b3.toASCII(), equals(' \n'));
-    });
-
-    test('rectSlice should return a sub-bitmap', () {
+    test('rectSlice gives a part of the bitmap', () {
       final b = Bitmap.fromString('XXX\nX X\nXXX');
       final s = b.rectSlice(offset: 1, size: 1);
       expect(s.width, equals(1));
@@ -184,40 +130,31 @@ X
       expect(s.get(x: 0, y: 0), isFalse);
     });
 
-    test('hLine and vLine should draw lines', () {
-      final b = Bitmap(width: 5, height: 5)..hLineV(c: (x: 1, y: 1), len: 3, v: true);
-      expect(b.get(x: 1, y: 1), isTrue);
-      expect(b.get(x: 2, y: 1), isTrue);
-      expect(b.get(x: 3, y: 1), isTrue);
-      expect(b.get(x: 4, y: 1), isFalse);
+    test('hLineV draws a horizontal line', () {
+      final b = blankBitmap(4)..hLineV(c: (x: 1, y: 1), len: 2, v: true);
 
-      b.vLineV(c: (x: 2, y: 2), len: 3, v: true);
-      expect(b.get(x: 2, y: 2), isTrue);
-      expect(b.get(x: 2, y: 3), isTrue);
-      expect(b.get(x: 2, y: 4), isTrue);
+      expect('$b', '    \n XX \n    \n    ');
     });
 
-    test('getRuns and countBoxes should work', () {
-      final b = Bitmap.fromString('XXXXX');
+    test('vLineV draws a vertical line', () {
+      final b = blankBitmap(4)..vLineV(c: (x: 2, y: 1), len: 3, v: true);
+
+      expect('$b', '    \n  X \n  X \n  X ');
+    });
+
+    test('getRuns gives the length of each run of one color', () {
       final runs = <int>[];
-      b.getRuns(0, runs.add);
-      expect(runs, equals([5]));
+      Bitmap.fromString('XXX XX').getRuns(0, runs.add);
 
-      final b2 = Bitmap.fromString('XX\nXX');
-      expect(b2.countBoxes2x2(0), equals(1));
-
-      final b3 = Bitmap.fromString('X X X');
-      // X X X is T F T F T.
-      // 3-bit sliding window:
-      // x=2: bits = (bits << 1 | 1) & 7 = (010 | 1) = 5 (101)
-      // x=3: bits = (bits << 1 | 0) & 7 = (101 << 1 | 0) & 7 = 010 & 7 = 2 (010)
-      // x=4: bits = (bits << 1 | 1) & 7 = (010 << 1 | 1) & 7 = 101 & 7 = 5 (101)
-      // Pattern 5 (101) matches at x=2 and x=4.
-      expect(b3.countPatternInRow(0, 3, 5, 5), equals(2));
+      expect(runs, [3, 1, 2]);
     });
 
-    test('Bitmap fromString should throw on unknown symbol', () {
-      expect(() => Bitmap.fromString('A'), throwsArgumentError);
+    test('countBoxes2x2 counts the blocks with one color', () {
+      expect(Bitmap.fromString('XXX\nXXX').countBoxes2x2(0), 2);
+    });
+
+    test('countPatternInRow counts a pattern that overlaps', () {
+      expect(Bitmap.fromString('X X X').countPatternInRow(0, 3, 5, 5), 2);
     });
 
     test('popcnt counts all the pixels of a full word', () {
@@ -232,22 +169,19 @@ X
       expect(b.popcnt(), equals(0));
     });
 
-    test('Bitmap popcnt should work', () {
+    test('popcnt counts the dark pixels', () {
       final b = Bitmap.fromString('X X X');
       expect(b.popcnt(), equals(3));
     });
 
-    test('Bitmap set with null should do nothing', () {
+    test('set with null does not define the pixel', () {
       final b = Bitmap(width: 1, height: 1)..set(x: 0, y: 0, v: null);
       expect(b.isDefined(x: 0, y: 0), isFalse);
     });
 
-    test('Bitmap _mod utility should work', () {
-      // Since _mod is top-level in lib/src/bitmap.dart, it's not exported.
-      // But rect() uses it.
-      final b = Bitmap(width: 5, height: 5)
-        // rect() handles negative c.x by using _mod
-        ..rectV(c: (x: -1, y: 0), size: (width: 1, height: 1), v: true);
+    test('a rectangle with a negative x starts from the right edge', () {
+      final b = Bitmap(width: 5, height: 5)..rectV(c: (x: -1, y: 0), size: (width: 1, height: 1), v: true);
+
       expect(b.get(x: 4, y: 0), isTrue);
     });
   });

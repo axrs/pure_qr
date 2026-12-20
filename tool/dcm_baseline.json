@@ -12,19 +12,6 @@
   "lib/src/worker.dart": {
     "avoid-missing-completer-stack-trace": 3
   },
-  "test/src/debug_test.dart": {
-    "prefer-shorthands-with-enums": 1
-  },
-  "test/src/decoder_test.dart": {
-    "avoid-multi-assignment": 6
-  },
-  "test/src/result_image_test.dart": {
-    "prefer-shorthands-with-enums": 21
-  },
-  "test/src/worker_test.dart": {
-    "avoid-nullable-tostring": 2,
-    "prefer-shorthands-with-enums": 8
-  },
   "test/src/yomu_fixtures_test.dart": {
     "avoid-misused-test-matchers": 1,
     "move-variable-closer-to-its-usage": 1

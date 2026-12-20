@@ -40,3 +40,35 @@ QrImage imageOfCodes(List<String> texts) {
   }
   return imageOfBitmap(row);
 }
+
+/// Returns a gray image. The function [brightnessAt] gives the brightness of a pixel, from 0 to 255.
+QrImage imageOf(
+  int Function(int x, int y) brightnessAt, {
+  required int width,
+  required int height,
+  ImageFormat format = .grayscale,
+}) {
+  List<int> pixel(int value) => switch (format) {
+    .grayscale => [value],
+    .rgb => [value, value, value],
+    .rgba => [value, value, value, 255],
+  };
+  final data = Uint8List.fromList([
+    for (var y = 0; y < height; y++)
+      for (var x = 0; x < width; x++) ...pixel(brightnessAt(x, y)),
+  ]);
+  return QrImage(width: width, height: height, data: data, format: format);
+}
+
+/// Returns a bitmap in which each pixel is light. If [isNegative] is `true`, each pixel is dark.
+Bitmap blankBitmap(int side, {bool isNegative = false}) =>
+    Bitmap(width: side, height: side)..rectV(c: (x: 0, y: 0), size: (width: side, height: side), v: isNegative);
+
+/// Draws a finder pattern with modules of 1 pixel. Its top left corner is [corner].
+void drawFinder(Bitmap bitmap, Point corner, {bool isNegative = false}) {
+  final (:x, :y) = corner;
+  bitmap
+    ..rectV(c: corner, size: (width: 7, height: 7), v: !isNegative)
+    ..rectV(c: (x: x + 1, y: y + 1), size: (width: 5, height: 5), v: isNegative)
+    ..rectV(c: (x: x + 2, y: y + 2), size: (width: 3, height: 3), v: !isNegative);
+}

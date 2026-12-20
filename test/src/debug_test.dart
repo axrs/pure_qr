@@ -1,86 +1,41 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:pure_qr/pure_qr.dart';
 import 'package:test/test.dart';
 
+import 'test_utils.dart';
+
+/// Runs [body] and returns the lines that it prints.
+List<String> _printsOf(void Function() body) {
+  final lines = <String>[];
+  runZoned(body, zoneSpecification: ZoneSpecification(print: (_, _, _, line) => lines.add(line)));
+  return lines;
+}
+
 void main() {
-  group('Debug Logging', () {
-    test('logs when qrDebugEnabled is true', () {
-      qrDebugEnabled = true;
+  setUp(() => qrDebugEnabled = true);
+  tearDown(() => qrDebugEnabled = false);
 
-      final prints = <String>[];
-      final spec = ZoneSpecification(
-        print: (self, parent, zone, line) {
-          prints.add(line);
-        },
-      );
+  test('encodeQR prints its steps', () {
+    expect(_printsOf(() => encodeQR(text: 'HELLO')), contains(contains('[QR] encodeBytes')));
+  });
 
-      Zone.current.fork(specification: spec).run(() {
-        encodeQR(text: 'HELLO');
-      });
+  test('decode prints its steps', () {
+    final image = imageOfCodes(['HELLO']);
 
-      expect(prints, isNotEmpty);
-      expect(prints.any((p) => p.contains('[QR] encodeBytes')), isTrue);
+    expect(
+      _printsOf(() => QrDecoder.decode(image)),
+      containsAll([contains('[QR] QrDecoder.decode'), contains('[QR] Binarizer.toBitmap')]),
+    );
+  });
 
-      qrDebugEnabled = false;
-    });
+  test('encodeQR prints nothing if the flag is off', () {
+    qrDebugEnabled = false;
 
-    test('logs verbose correctly', () {
-      qrDebugEnabled = true;
-      qrLogVerbose('test verbose');
-      qrDebugEnabled = false;
-      // We can't easily capture dev.log in Zone, but we at least hit the code
-    });
+    expect(_printsOf(() => encodeQR(text: 'HELLO')), isEmpty);
+  });
 
-    test('does not log when qrDebugEnabled is false', () {
-      qrDebugEnabled = false;
-
-      final prints = <String>[];
-      final spec = ZoneSpecification(
-        print: (self, parent, zone, line) {
-          prints.add(line);
-        },
-      );
-
-      Zone.current.fork(specification: spec).run(() {
-        encodeQR(text: 'HELLO');
-      });
-
-      expect(prints, isEmpty);
-    });
-
-    test('decoding also logs', () {
-      qrDebugEnabled = true;
-
-      final prints = <String>[];
-      final spec = ZoneSpecification(
-        print: (self, parent, zone, line) {
-          prints.add(line);
-        },
-      );
-
-      // We need a real QR image or at least a dummy one that doesn't crash immediately
-      final qrImage = QrImage(
-        width: 21,
-        height: 21,
-        data: Uint8List(21 * 21 * 4),
-        format: ImageFormat.rgba,
-      );
-
-      Zone.current.fork(specification: spec).run(() {
-        try {
-          QrDecoder.decode(qrImage);
-        } on Exception catch (_) {
-          // It might fail to decode but should log the attempt
-        }
-      });
-
-      expect(prints, isNotEmpty);
-      expect(prints.any((p) => p.contains('[QR] QrDecoder.decode')), isTrue);
-      expect(prints.any((p) => p.contains('[QR] Binarizer.toBitmap')), isTrue);
-
-      qrDebugEnabled = false;
-    });
+  test('qrLogVerbose writes to the developer log and does not print', () {
+    expect(_printsOf(() => qrLogVerbose('a message')), isEmpty);
   });
 }
