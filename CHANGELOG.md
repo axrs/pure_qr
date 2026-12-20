@@ -1,3 +1,12 @@
+## 1.1.0
+
+- feature: stride-aware image access
+- feature: Isolate Worker
+- feature: Add reusable buffer state
+- feature: Optionally return the image as part of the request
+- fix: close the receive port when a worker is disposed
+- fix: build the Galois field tables when assertions are off
+
 ## 1.0.0
 
 - Initial version ported from Paul Millr's QR and Koji Wakamiya's Yomu.

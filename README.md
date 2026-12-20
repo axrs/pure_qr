@@ -24,7 +24,7 @@ Started as a port of [Paul Millr's QR](https://github.com/paulmillr/qr) (generat
 
 ```yaml
 dependencies:
-  pure_qr: ^1.0.0
+  pure_qr: ^1.1.0
 ```
 
 ```dart
