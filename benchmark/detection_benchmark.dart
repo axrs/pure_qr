@@ -112,13 +112,15 @@ QrImage _readImage(String path) {
 /// Reads the four corners of each code.
 ///
 /// The file has the `x` and the `y` of each corner. Some files have a line for each code, and others for each corner.
+/// Some files mark one code two times. The function keeps the first mark.
 List<List<_Corner>> _readCorners(String path) {
   final numbers = [
     for (final line in File(path).readAsLinesSync())
       if (line.startsWith(RegExp('[-0-9]'))) ...line.trim().split(RegExp(r'\s+')).map(double.parse),
   ];
+  final marks = {for (final code in numbers.slices(8)) code.join(' '): code};
   return [
-    for (final code in numbers.slices(8)) [for (final corner in code.slices(2)) (x: corner.first, y: corner.last)],
+    for (final code in marks.values) [for (final corner in code.slices(2)) (x: corner.first, y: corner.last)],
   ];
 }
 
