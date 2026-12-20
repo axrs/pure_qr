@@ -252,16 +252,16 @@ libraries encode the same text and decode the same pixels. Lower is better.
 
 | Workload | pure_qr, JIT | pure_qr, AOT | `qr`, Node | `qr` is faster by |
 |---|---:|---:|---:|---:|
-| Encode version 1 (11 characters) | 0.147 ms | 0.177 ms | 0.005 ms | 35× |
-| Encode version 22 (768 bytes) | 5.817 ms | 6.149 ms | 0.163 ms | 38× |
-| Encode version 40 (768 bytes) | 20.057 ms | 20.742 ms | 0.403 ms | 51× |
-| Decode version 1 (100×100) | 0.054 ms | 0.058 ms | 0.047 ms | 1.2× |
-| Decode version 22 (218×218) | 1.456 ms | 1.454 ms | 0.459 ms | 3.2× |
-| Decode version 40 (362×362) | 5.078 ms | 5.049 ms | 1.172 ms | 4.3× |
+| Encode version 1 (11 characters) | 0.011 ms | 0.010 ms | 0.006 ms | 1.7× |
+| Encode version 22 (768 bytes) | 0.229 ms | 0.224 ms | 0.164 ms | 1.4× |
+| Encode version 40 (768 bytes) | 0.571 ms | 0.600 ms | 0.394 ms | 1.5× |
+| Decode version 1 (100×100) | 0.050 ms | 0.055 ms | 0.047 ms | 1.2× |
+| Decode version 22 (218×218) | 1.365 ms | 1.867 ms | 0.466 ms | 4.0× |
+| Decode version 40 (362×362) | 4.821 ms | 7.373 ms | 1.192 ms | 6.2× |
 
 - **JIT** is `dart run` and the debug mode of Flutter. **AOT** is a compiled program and the release mode of Flutter.
 - The last column compares `qr` with AOT.
-- Each time is the average of one operation in 2 seconds, and the median of 3 rounds.
+- Each time is the average of one operation in 1 second, and the median of 5 rounds.
 - A reused `QrDecoderState` gave almost the same times. It saves memory allocations, not time.
 - Versions: Dart 3.14.2, Node 25.2.1, and `qr` at commit
   [`0ba1015`](https://github.com/paulmillr/qr/commit/0ba1015), 5 commits after 0.7.2.
