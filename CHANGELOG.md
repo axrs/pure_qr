@@ -13,6 +13,7 @@
 - feature: compare the masks of a code 32 modules at a time
 - fix: ignore the bytes after the last pixel of an image
 - fix: read two codes with noise when decodeMulti has a state
+- fix: throw an Exception for a value that is not alphanumeric
 
 ## 1.0.0
 

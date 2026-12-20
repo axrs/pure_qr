@@ -45,4 +45,13 @@ void main() {
     expect(results.map((result) => result.text), unorderedEquals(['FIRST', 'SECOND']));
     expect('${QrDecoder.decodeMulti(image, state: QrDecoderState())}', '$results');
   });
+
+  test('a value that is not in the alphanumeric alphabet throws an Exception', () {
+    // The mode 0010, the count 000000010, and the value 11111111111.
+    final data = Uint8List.fromList([0x20, 0x17, 0xFF, for (var i = 0; i < 13; i++) 0]);
+    final words = Uint8List.fromList([...data, ...const Rs(eccWords: 10).encode(data)]);
+    final code = drawQR(version: 1, ecc: .medium, data: words, maskIdx: 0);
+
+    expect(() => QrDecoder.decodeBitmap(code), throwsException);
+  });
 }

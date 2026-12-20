@@ -2507,6 +2507,12 @@ class QrDecoder {
     return (text: text, version: version, ecc: ecc, mask: mask);
   }
 
+  static String _alphanumericAt(int index) {
+    const alphabet = QrInfo.alphanumericAlphabet;
+    if (index >= alphabet.length) throw Exception('Invalid alphanumeric value: $index');
+    return alphabet[index];
+  }
+
   static String _decodePayload({required int version, required Uint8List data}) {
     qrLog(() => 'QrDecoder._decodePayload: version=$version, dataLen=${data.length}');
     var bits = data.map((b) => QrInfo.bin(b, 8)).join();
@@ -2564,13 +2570,13 @@ class QrDecoder {
           final c1 = v ~/ 45;
           final c2 = v % 45;
           resBuffer
-            ..write(QrInfo.alphanumericAlphabet[c1])
-            ..write(QrInfo.alphanumericAlphabet[c2]);
+            ..write(_alphanumericAt(c1))
+            ..write(_alphanumericAt(c2));
           count -= 2;
         }
         if (count == 1) {
           final v = toNum(readBits(6));
-          resBuffer.write(QrInfo.alphanumericAlphabet[v]);
+          resBuffer.write(_alphanumericAt(v));
         }
       } else if (mode == .byte) {
         final byteList = <int>[];
