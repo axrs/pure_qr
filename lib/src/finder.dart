@@ -105,14 +105,13 @@ bool _isInLargestVersion(double side, List<double> sizes) {
 ///
 /// Two trios can look valid but have patterns of different codes. Thus a pattern belongs to a trio only after [read] has
 /// a result for it.
-List<T> readEachTrio<T extends Object>(Bitmap bitmap, {required T? Function(FinderPoints trio) read}) {
+Iterable<T> readEachTrio<T extends Object>(Bitmap bitmap, {required T? Function(FinderPoints trio) read}) sync* {
   final found = collectFinderCandidates(bitmap, exhaustive: true);
   qrLog(() => 'Detector.readEachTrio: found ${found.length} candidates');
   // Noise has few confirmations, so the real patterns come first.
   found.sort((a, b) => b.count.compareTo(a.count));
 
   final used = <Pattern>{};
-  final results = <T>[];
   for (var i = 0; i < found.length - 2; i++) {
     if (used.contains(found[i])) continue;
     final match = _readTrioOf(found[i], [
@@ -121,9 +120,8 @@ List<T> readEachTrio<T extends Object>(Bitmap bitmap, {required T? Function(Find
     ], read);
     if (match == null) continue;
     used.addAll(match.patterns);
-    results.add(match.result);
+    yield match.result;
   }
-  return results;
 }
 
 /// Returns the first result for [first] and two patterns of [others].

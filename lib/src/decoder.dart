@@ -42,8 +42,8 @@ class QrDecoder {
 
   /// Decodes all the QR codes in [image].
   ///
-  /// Returns each text only one time, and an empty list if there is no code. The function skips a code that it cannot
-  /// decode. See [decode] for [state] and [options].
+  /// Returns an empty list if there is no code. The function skips a code that it cannot decode. The [options] can stop
+  /// at the first code, and can return each text only one time, which is the default. See [decode] for [state].
   ///
   /// Throws an [Exception] if the image is too small, and an [ArgumentError] if the options are not valid.
   static List<QrDecodeResult> decodeMulti(
@@ -53,15 +53,30 @@ class QrDecoder {
   }) {
     options.resultImage.validate();
     qrLog(() => 'QrDecoder.decodeMulti(size: ${image.width}x${image.height})');
-    final buffers = buffersOf(state);
-    for (final bitmap in _variantsOf(Binarizer.toBitmap(image, state: state), buffers)) {
-      final results = readEachTrio(
-        bitmap,
-        read: (trio) => _tryDecode(image, options, (bitmap, trio), buffers: buffers),
-      );
-      if (results.isNotEmpty) return _withoutDuplicates(results);
+    final bitmap = Binarizer.toBitmap(image, state: state);
+    // The decoder looks for the next code only when the list needs it.
+    final results = _readAll(image, options, bitmap, buffers: buffersOf(state));
+    final selected = options.uniqueOnly ? _withoutDuplicates(results) : results;
+    return [...options.stopAtFirst ? selected.take(1) : selected];
+  }
+
+  static Iterable<QrDecodeResult> _readAll(
+    QrImage image,
+    QrDecodeOptions options,
+    Bitmap bitmap, {
+    required DecoderBuffers buffers,
+  }) sync* {
+    var isFound = false;
+    for (final variant in _variantsOf(bitmap, buffers)) {
+      for (final result in readEachTrio(
+        variant,
+        read: (trio) => _tryDecode(image, options, (variant, trio), buffers: buffers),
+      )) {
+        isFound = true;
+        yield result;
+      }
+      if (isFound) return;
     }
-    return [];
   }
 
   /// Returns the bitmap, then its negative for a light code on a dark background, then the same two without noise.
@@ -89,9 +104,9 @@ class QrDecoder {
     }
   }
 
-  static List<QrDecodeResult> _withoutDuplicates(List<QrDecodeResult> results) {
+  static Iterable<QrDecodeResult> _withoutDuplicates(Iterable<QrDecodeResult> results) {
     final texts = <String>{};
-    return results.where((result) => texts.add(result.text)).toList();
+    return results.where((result) => texts.add(result.text));
   }
 
   static QrDecodeResult _toResult(QrImage image, QrDecodeOptions options, DetectedCode code) {

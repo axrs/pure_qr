@@ -36,10 +36,14 @@ QrImage readImage(Message message) => .new(
 );
 
 /// Returns [options] as a message.
-Message writeOptions(QrDecodeOptions options) {
-  final QrResultImageOptions(:mode, :format, :padding, :maxDimension) = options.resultImage;
-  return {'mode': mode.name, 'format': format.name, 'padding': padding, 'maxDimension': maxDimension};
-}
+Message writeOptions(QrDecodeOptions options) => {
+  'mode': options.resultImage.mode.name,
+  'format': options.resultImage.format.name,
+  'padding': options.resultImage.padding,
+  'maxDimension': options.resultImage.maxDimension,
+  'stopAtFirst': options.stopAtFirst,
+  'uniqueOnly': options.uniqueOnly,
+};
 
 /// Returns the options of a message of [writeOptions].
 QrDecodeOptions readOptions(Message message) => .new(
@@ -49,6 +53,8 @@ QrDecodeOptions readOptions(Message message) => .new(
     padding: message['padding']! as int,
     maxDimension: message['maxDimension'] as int?,
   ),
+  stopAtFirst: message['stopAtFirst']! as bool,
+  uniqueOnly: message['uniqueOnly']! as bool,
 );
 
 /// Returns [result] as a message.

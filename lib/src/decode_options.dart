@@ -82,8 +82,17 @@ class QrDecodeOptions {
   /// Creates decoding options.
   const QrDecodeOptions({
     this.resultImage = const QrResultImageOptions(),
+    this.stopAtFirst = false,
+    this.uniqueOnly = true,
   });
 
   /// Options for returning image data.
   final QrResultImageOptions resultImage;
+
+  /// If `true`, `QrDecoder.decodeMulti` stops when it has one code. This is faster if one code is sufficient.
+  final bool stopAtFirst;
+
+  /// If `true`, `QrDecoder.decodeMulti` returns only one code for each text. If `false`, it returns all the codes, so two
+  /// labels with the same text give two results.
+  final bool uniqueOnly;
 }

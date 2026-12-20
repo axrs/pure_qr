@@ -29,3 +29,14 @@ QrImage imageOfBitmap(Bitmap bitmap, {ImageFormat format = .grayscale}) {
   ]);
   return QrImage(width: bitmap.width, height: bitmap.height, data: data, format: format);
 }
+
+/// Returns an image with a code of version 1 for each text, from left to right.
+QrImage imageOfCodes(List<String> texts) {
+  final codes = [for (final text in texts) encodeQR(text: text, opts: const QrOpts(version: 1, scale: 4, border: 4))];
+  final side = codes.first.width;
+  final row = Bitmap(width: side * codes.length, height: side);
+  for (final (index, code) in codes.indexed) {
+    row.embed(c: (x: index * side, y: 0), src: code);
+  }
+  return imageOfBitmap(row);
+}

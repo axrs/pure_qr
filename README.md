@@ -128,9 +128,24 @@ void main() {
 | Method | Returns | If there is no code |
 |---|---|---|
 | `QrDecoder.decode` | The most prominent code | Throws an `Exception` |
-| `QrDecoder.decodeMulti` | Every code, with each text only one time | Returns an empty list |
+| `QrDecoder.decodeMulti` | Every code | Returns an empty list |
 
 Both methods throw an `ArgumentError` for options that are not valid.
+
+Use `QrDecodeOptions` to choose what `decodeMulti` returns:
+
+```dart
+// One result for each label, also if two labels have the same text.
+final labels = QrDecoder.decodeMulti(image, options: const QrDecodeOptions(uniqueOnly: false));
+
+// Stop when one code is found.
+final first = QrDecoder.decodeMulti(image, options: const QrDecodeOptions(stopAtFirst: true)).firstOrNull;
+```
+
+| Option | Effect on `decodeMulti` | Default |
+|---|---|---|
+| `uniqueOnly` | Returns only one code for each text | `true` |
+| `stopAtFirst` | Stops when it has one code | `false` |
 
 ### From a camera
 
@@ -267,7 +282,7 @@ implemented in the same way.
 | `QrImage` | The pixels to decode: `width`, `height`, `data`, `format`, `bytesPerRow`, `pixelStride` |
 | `QrDecoder` | Decodes one code (`decode`) or every code (`decodeMulti`) |
 | `QrDecodeResult` | `text`, `bounds`, `points`, `version`, `size`, `ecc`, `mask`, `moduleSize`, `resultImage` |
-| `QrDecodeOptions`, `QrResultImageOptions` | Ask for an image of the code |
+| `QrDecodeOptions`, `QrResultImageOptions` | Choose which codes to return, and ask for an image of the code |
 | `QrResultImage` | The image of the code, and its `sourceRect` in the source |
 | `QrDecoderState` | Buffers to reuse between decodes |
 | `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `decodeMulti`, `dispose` |
