@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/detector.dart';
+import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/perspective.dart';
 
@@ -11,8 +12,11 @@ const kShapeLength = 16;
 /// The color of a position that is not in the image.
 const kNoColor = 2;
 
-/// The positions around the center of a module that the sampler also reads, in modules.
-const _sampleOffsets = [(x: 0.0, y: 0.0), (x: -0.2, y: 0.0), (x: 0.2, y: 0.0), (x: 0.0, y: -0.2), (x: 0.0, y: 0.2)];
+/// The distance from the center of a module to the other positions that the sampler reads, in modules.
+const _sampleOffset = 0.2;
+
+/// The positions in a module that give its color.
+const _colorOffsets = [(x: 0, y: 0), (x: -1, y: 0), (x: 1, y: 0), (x: 0, y: -1), (x: 0, y: 1)];
 
 /// The first estimate of the position of a code.
 ///
@@ -75,9 +79,9 @@ final class BentGrid {
   final double _h;
   final double _i;
 
-  /// Returns the color of the image at the position ([u], [v]) of the code: 1 is dark, 0 is light, or [kNoColor].
+  /// Returns the position in the image of the position ([u], [v]) of the code.
   @pragma('vm:prefer-inline')
-  int colorAt(Bitmap bitmap, double u, double v) {
+  ImagePoint positionOf(double u, double v) {
     final side = _size - 2 * kFinderCenter;
     final s = (u - kFinderCenter) / side;
     final t = (v - kFinderCenter) / side;
@@ -92,6 +96,13 @@ final class BentGrid {
         (_d * u + _e * v + _f) / divisor +
         alongRow * (_shape[9] + _shape[13] * t) +
         alongColumn * (_shape[11] + _shape[15] * s);
+    return (x: x, y: y);
+  }
+
+  /// Returns the color of the image at the position ([u], [v]) of the code: 1 is dark, 0 is light, or [kNoColor].
+  @pragma('vm:prefer-inline')
+  int colorAt(Bitmap bitmap, double u, double v) {
+    final (:x, :y) = positionOf(u, v);
     // This is also false if the position is not a number.
     if (!(x >= 0 && y >= 0 && x < bitmap.width && y < bitmap.height)) return kNoColor;
     return bitmap.get(x: x.toInt(), y: y.toInt()) ? 1 : 0;
@@ -108,11 +119,58 @@ final class BentGrid {
     return code;
   }
 
+  /// Returns the average brightness of the center of each module of [image], which is grayscale with no padding.
+  ///
+  /// One pixel of the grid is [scale] pixels of the image. The result also has one line of modules on each side of the
+  /// code.
+  Float64List brightnessOf(QrImage image, {required double scale}) {
+    final side = _size + 2;
+    final values = Float64List(side * side);
+    for (var y = 0; y < side; y++) {
+      for (var x = 0; x < side; x++) {
+        values[y * side + x] = _averageOf(image, x - 0.5, y - 0.5, scale: scale);
+      }
+    }
+    return values;
+  }
+
+  double _averageOf(QrImage image, double u, double v, {required double scale}) {
+    var sum = 0.0;
+    for (var y = -1; y <= 1; y++) {
+      for (var x = -1; x <= 1; x++) {
+        final position = positionOf(u + x * _sampleOffset, v + y * _sampleOffset);
+        sum += _brightnessAt(image, (x: position.x * scale, y: position.y * scale));
+      }
+    }
+    return sum / 9;
+  }
+
   bool _isDark(Bitmap bitmap, double u, double v) {
     var dark = 0;
-    for (final offset in _sampleOffsets) {
-      if (colorAt(bitmap, u + offset.x, v + offset.y) == 1) dark++;
+    for (final offset in _colorOffsets) {
+      if (colorAt(bitmap, u + offset.x * _sampleOffset, v + offset.y * _sampleOffset) == 1) dark++;
     }
-    return dark > _sampleOffsets.length ~/ 2;
+    return dark > _colorOffsets.length ~/ 2;
   }
+}
+
+/// Returns the brightness between the centers of the 4 pixels around [position]. Outside the image, returns the
+/// brightness of the nearest position.
+double _brightnessAt(QrImage image, ImagePoint position) {
+  final QrImage(:data, :width) = image;
+  final x = _limit(position.x - 0.5, width);
+  final y = _limit(position.y - 0.5, image.height);
+  final (column, row) = (x.toInt(), y.toInt());
+  final (right, down) = (x - column, y - row);
+  final i = row * width + column;
+  final above = data[i] * (1 - right) + data[i + 1] * right;
+  final below = data[i + width] * (1 - right) + data[i + width + 1] * right;
+  return above * (1 - down) + below * down;
+}
+
+/// Returns the nearest position that has a pixel before it and a pixel after it.
+double _limit(double position, int size) {
+  // This is also false if the position is not a number.
+  if (!(position >= 0)) return 0;
+  return position < size - 1 ? position : size - 1 - 1e-3;
 }

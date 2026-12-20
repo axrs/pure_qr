@@ -21,6 +21,7 @@
 - feature: read large, tilted, pale and close codes with decodeMulti
 - feature: read large codes on paper that is not flat with decodeMulti
 - feature: read bent codes and codes with two finder patterns with decodeMulti
+- feature: read blurred, very small and dark codes with decodeMulti
 
 ## 1.0.0
 

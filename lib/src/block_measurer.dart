@@ -3,13 +3,19 @@ import 'dart:typed_data';
 
 import 'package:pure_qr/src/block_grid.dart';
 
+/// The largest drop for the sensitivities that also find noise.
+const _smallDrop = 10;
+
 /// How small a difference in brightness can be between light and dark pixels.
 enum Sensitivity {
   /// For most images.
   normal(minContrast: 24, maxDrop: 0xFF),
 
+  /// For images that are sharper than the source. They have more contrast, and also more noise.
+  medium(minContrast: 16, maxDrop: _smallDrop),
+
   /// For dark images and pale codes. It also finds noise.
-  high(minContrast: 5, maxDrop: 10);
+  high(minContrast: 5, maxDrop: _smallDrop);
 
   const Sensitivity({required this.minContrast, required this.maxDrop});
 

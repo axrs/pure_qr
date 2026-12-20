@@ -49,5 +49,5 @@ class Pattern {
 /// Moves a pattern from a copy of an image to the image.
 extension PatternScale on Pattern {
   /// Returns this pattern in an image that is [factor] times larger.
-  Pattern scaledBy(int factor) => .new(x: x * factor, y: y * factor, moduleSize: moduleSize * factor, count: count);
+  Pattern scaledBy(double factor) => .new(x: x * factor, y: y * factor, moduleSize: moduleSize * factor, count: count);
 }

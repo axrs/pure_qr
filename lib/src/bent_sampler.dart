@@ -10,6 +10,7 @@ import 'package:pure_qr/src/module_size.dart';
 import 'package:pure_qr/src/pair_search.dart';
 import 'package:pure_qr/src/pattern.dart';
 import 'package:pure_qr/src/timing_check.dart';
+import 'package:pure_qr/src/variants.dart';
 
 /// The largest code that the sampler bends. A larger code has many alignment patterns, which are faster.
 const _maxSize = 69;
@@ -24,7 +25,8 @@ const _minPairTiming = 0.85;
 /// Samples the code of [trio] on paper that is not flat. The result is empty if [trio] is not a code.
 ///
 /// The samples share the buffer for the modules, so use a sample before the next one.
-Iterable<DetectedCode> sampleBentTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuffers? buffers}) {
+Iterable<DetectedCode> sampleBentTrio(Variant variant, FinderPoints trio, {DecoderBuffers? buffers}) {
+  final bitmap = variant.bitmap;
   final measured = measureTrio(bitmap, trio);
   if (measured == null) return const [];
   final (:size, :moduleSize) = measured;
@@ -33,13 +35,14 @@ Iterable<DetectedCode> sampleBentTrio(Bitmap bitmap, FinderPoints trio, {Decoder
       if (timingShare(bitmap, trio, size: candidate) >= _minTiming)
         GridFitter(bitmap, _baseOf(trio, size: candidate, moduleSize: moduleSize))..placeCorner(),
   ];
-  return _samplesOf(_bestOf(fitters), moduleSize: moduleSize, buffers: buffers);
+  return _samplesOf(_bestOf(fitters), variant, moduleSize: moduleSize, buffers: buffers);
 }
 
 /// Samples the code of [trio], which has a pattern that is only a guess. The result is empty if it is not a code.
 ///
 /// The samples share the buffer for the modules, so use a sample before the next one.
-Iterable<DetectedCode> samplePartialTrio(Bitmap bitmap, PartialTrio trio, {DecoderBuffers? buffers}) {
+Iterable<DetectedCode> samplePartialTrio(Variant variant, PartialTrio trio, {DecoderBuffers? buffers}) {
+  final bitmap = variant.bitmap;
   final (:points, :missing) = trio;
   final measured = _measurePair(bitmap, trio);
   if (measured == null) return const [];
@@ -51,7 +54,7 @@ Iterable<DetectedCode> samplePartialTrio(Bitmap bitmap, PartialTrio trio, {Decod
           ..placePattern(missing)
           ..placeCorner(),
   ];
-  return _samplesOf(_bestOf(fitters), moduleSize: moduleSize, buffers: buffers);
+  return _samplesOf(_bestOf(fitters), variant, moduleSize: moduleSize, buffers: buffers);
 }
 
 /// Measures a code from the two patterns that are not a guess.
@@ -94,15 +97,27 @@ GridFitter? _bestOf(List<GridFitter> fitters) {
 }
 
 /// Samples the code after each step of the [fitter], because more steps are not better for each image.
-Iterable<DetectedCode> _samplesOf(GridFitter? fitter, {required double moduleSize, DecoderBuffers? buffers}) sync* {
+///
+/// The samples from the grayscale image are for a code that is not sharp.
+Iterable<DetectedCode> _samplesOf(
+  GridFitter? fitter,
+  Variant variant, {
+  required double moduleSize,
+  DecoderBuffers? buffers,
+}) sync* {
   if (fitter == null) return;
-  DetectedCode sample() => (
-    bits: fitter.sample(out: buffers?.sampled),
+  final out = buffers?.sampled;
+  final (image: gray, scale: grayScale) = variant.gray;
+  final scale = variant.scale / grayScale;
+  DetectedCode codeOf(Bitmap bits) => (
+    bits: bits,
     points: [for (final point in fitter.points) Pattern(x: point.x, y: point.y, moduleSize: moduleSize)],
   );
-  yield sample();
+  yield codeOf(fitter.sample(out: out));
   fitter.fitKnown();
-  yield sample();
+  yield codeOf(fitter.sample(out: out));
+  yield codeOf(fitter.sampleGray(gray, scale: scale, out: out));
   fitter.fitAll();
-  yield sample();
+  yield codeOf(fitter.sample(out: out));
+  yield codeOf(fitter.sampleGray(gray, scale: scale, out: out));
 }

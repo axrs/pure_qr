@@ -1,5 +1,4 @@
 import 'package:pure_qr/src/bent_sampler.dart';
-import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/code_frame.dart';
 import 'package:pure_qr/src/code_reader.dart';
 import 'package:pure_qr/src/debug.dart';
@@ -19,7 +18,7 @@ import 'package:pure_qr/src/variants.dart';
 typedef _View = ({Variant variant, List<Pattern> patterns, Iterable<FinderPoints> trios});
 
 /// Reads the modules of a candidate in different ways.
-typedef _Sampler<T> = Iterable<DetectedCode> Function(Bitmap bitmap, T candidate, {DecoderBuffers? buffers});
+typedef _Sampler<T> = Iterable<DetectedCode> Function(Variant variant, T candidate, {DecoderBuffers? buffers});
 
 /// Finds all the codes of one image.
 ///
@@ -44,7 +43,7 @@ final class FrameScanner {
     for (final variant in variantsOf(_image, state: _state)) {
       final view = _viewOf(variant);
       views.add(view);
-      yield* _readAll(view.trios, variant, sampleTrio);
+      if (!variant.hasNoise) yield* _readAll(view.trios, variant, _sampleFlat);
     }
     for (final (:variant, :trios, patterns: _) in views) {
       yield* _readAll(trios, variant, sampleBentTrio);
@@ -64,7 +63,7 @@ final class FrameScanner {
   /// Returns the code of each of the [candidates] that is a code. The function [sample] reads its modules.
   Iterable<QrDecodeResult> _readAll<T>(Iterable<T> candidates, Variant variant, _Sampler<T> sample) sync* {
     for (final candidate in candidates) {
-      final result = _tryRead(variant, sample(variant.bitmap, candidate, buffers: buffersOf(_state)));
+      final result = _tryRead(variant, sample(variant, candidate, buffers: buffersOf(_state)));
       if (result != null) yield result;
     }
   }
@@ -94,3 +93,6 @@ final class FrameScanner {
     }
   }
 }
+
+Iterable<DetectedCode> _sampleFlat(Variant variant, FinderPoints trio, {DecoderBuffers? buffers}) =>
+    sampleTrio(variant.bitmap, trio, buffers: buffers);

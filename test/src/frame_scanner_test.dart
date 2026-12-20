@@ -50,6 +50,20 @@ ImagePoint Function(ImagePoint) _bent(int modules, {required double bend}) =>
       y: (position.y + 0.5) * modules - bend * math.cos(math.pi * position.x),
     );
 
+/// Returns a copy of [image] in which each pixel is the average of the pixels up to [radius] pixels away.
+QrImage _blurred(QrImage image, {required int radius}) {
+  int averageAt(int x, int y) {
+    final values = [
+      for (var v = math.max(0, y - radius); v <= math.min(image.height - 1, y + radius); v++)
+        for (var u = math.max(0, x - radius); u <= math.min(image.width - 1, x + radius); u++)
+          image.data[v * image.width + u],
+    ];
+    return values.reduce((a, b) => a + b) ~/ values.length;
+  }
+
+  return imageOf(averageAt, width: image.width, height: image.height);
+}
+
 /// Returns a copy of [code] with light modules in place of the finder pattern at [corner]. The border has 4 modules.
 Bitmap _withoutFinder(Bitmap code, Point corner) =>
     Bitmap.fromString('$code')..rectV(c: (x: corner.x + 4, y: corner.y + 4), size: (width: 7, height: 7), v: false);
@@ -124,6 +138,22 @@ void main() {
       opts: const QrOpts(version: 40, ecc: .low, border: 6),
     );
     final image = _photoOf(large, locate: _bent(large.width, bend: 3), side: 4 * large.width);
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads a code with a blur that is larger than its modules', () {
+    // A module has 3.4 pixels, and each pixel is the average of 5 x 5 pixels.
+    final image = _blurred(_photoOf(code, locate: _flat(modules), side: 100), radius: 2);
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads a dark code next to a bright light', () {
+    final image = _photoOf(code, locate: _flat(modules), side: 203, dark: 4, light: 24);
+    for (var y = 0; y < image.height; y++) {
+      image.data.fillRange(y * image.width, y * image.width + 16, 255);
+    }
 
     expect(read(image), [_text]);
   });

@@ -3,6 +3,8 @@ import 'dart:typed_data';
 
 import 'package:pure_qr/src/bent_grid.dart';
 import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/equalizer.dart';
+import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/known_modules.dart';
 
@@ -65,6 +67,15 @@ final class GridFitter {
 
   /// Reads the modules at the positions of the grid, and writes them to [out].
   Bitmap sample({Bitmap? out}) => _grid.sample(_bitmap, out: out);
+
+  /// Reads the modules from [gray], and writes them to [out]. A pixel of the bitmap is [scale] pixels of the image.
+  ///
+  /// This is slower than [sample], but it can read modules that are not sharp.
+  Bitmap sampleGray(QrImage gray, {required double scale, Bitmap? out}) => equalize(
+    _grid.brightnessOf(gray, scale: scale),
+    size: _base.size,
+    out: out,
+  );
 
   /// Searches the position of the finder pattern [index], which is only a guess. The corner moves with it.
   void placePattern(int index) {
