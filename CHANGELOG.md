@@ -11,6 +11,7 @@
 - fix: count the dark pixels of a full word correctly in popcnt
 - feature: create the code words of a code without a string of bits
 - feature: compare the masks of a code 32 modules at a time
+- fix: ignore the bytes after the last pixel of an image
 
 ## 1.0.0
 

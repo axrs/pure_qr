@@ -491,7 +491,7 @@ class Binarizer {
         }
       } else {
         // Fallback for unaligned RGBA
-        for (var i = 0, j = 0; i < data.length; i += 4) {
+        for (var i = 0, j = 0; j < pixLen; i += 4) {
           final r = data[i];
           final g = data[i + 1];
           final b = data[i + 2];
@@ -499,7 +499,7 @@ class Binarizer {
         }
       }
     } else if (image.format == .grayscale && pixelStride == 1 && bytesPerRow == width) {
-      brightness.setAll(0, data);
+      brightness.setRange(0, pixLen, data);
     } else {
       var j = 0;
       for (var y = 0; y < height; y++) {
