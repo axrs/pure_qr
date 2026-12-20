@@ -7,6 +7,7 @@
 - fix: close the receive port when a worker is disposed
 - fix: build the Galois field tables when assertions are off
 - fix: stop an image at an angle from throwing an Error
+- fix: complete a request to a disposed worker with an Exception
 
 ## 1.0.0
 

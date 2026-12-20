@@ -28,6 +28,9 @@ class QrWorker {
   _DecodeRequest? _nextRequest;
   bool _isProcessing = false;
 
+  /// Completes when [dispose] starts.
+  final Completer<void> _disposed = Completer<void>();
+
   /// Spawns a new [QrWorker] and waits for it to be ready.
   static Future<QrWorker> spawn() async {
     final receivePort = ReceivePort();
@@ -70,6 +73,8 @@ class QrWorker {
   }
 
   Future<Object?> _enqueue(QrImage image, {required bool multi, required QrDecodeOptions options}) {
+    if (_disposed.isCompleted) return Future.error(Exception('Worker disposed'));
+
     final completer = Completer<Object?>();
     final id = _nextId++;
     _pending[id] = completer;
@@ -84,15 +89,17 @@ class QrWorker {
     if (!_isProcessing) {
       _sendRequest(request);
     } else {
-      // Latest wins: replace the next request if one exists.
-      if (_nextRequest != null) {
-        final oldCompleter = _pending.remove(_nextRequest!.id);
-        oldCompleter?.completeError(Exception('Superseded by a newer frame'));
-      }
-      _nextRequest = request;
+      _replaceNextRequest(request);
     }
 
     return completer.future;
+  }
+
+  /// Makes [request] the next request. The request that it replaces completes with an [Exception].
+  void _replaceNextRequest(_DecodeRequest request) {
+    final oldCompleter = _pending.remove(_nextRequest?.id);
+    oldCompleter?.completeError(Exception('Superseded by a newer frame'));
+    _nextRequest = request;
   }
 
   void _sendRequest(_DecodeRequest request) {
@@ -203,7 +210,11 @@ class QrWorker {
   }
 
   /// Shuts down the worker isolate.
+  ///
+  /// The requests that are not complete, and each later request, complete with an [Exception].
   Future<void> dispose() async {
+    if (_disposed.isCompleted) return;
+    _disposed.complete();
     _sendPort.send('shutdown');
     await _subscription.cancel();
     // An open port keeps the isolate of the caller alive.

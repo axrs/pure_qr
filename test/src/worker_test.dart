@@ -13,6 +13,8 @@ import 'test_utils.dart';
 /// Spawns a worker and disposes it. The isolate that runs this function stops only if it has no open port.
 void _spawnAndDispose(Object? _) => unawaited(QrWorker.spawn().then((worker) => worker.dispose()));
 
+final _disposed = predicate<Exception>((e) => e.toString().contains('Worker disposed'));
+
 void main() {
   test('dispose closes each port, so the isolate that owns the worker can stop', () async {
     final exit = ReceivePort();
@@ -21,6 +23,16 @@ void main() {
     addTearDown(() => isolate.kill(priority: Isolate.immediate));
 
     await expectLater(exit.first.timeout(const Duration(seconds: 10)), completes);
+  });
+
+  test('a request after dispose completes with an Exception', () async {
+    final image = QrImage(width: 40, height: 40, data: Uint8List(40 * 40), format: .grayscale);
+    final worker = await QrWorker.spawn();
+    await worker.dispose();
+
+    const limit = Duration(seconds: 10);
+    await expectLater(worker.decode(image).timeout(limit), throwsA(_disposed));
+    await expectLater(worker.decodeMulti(image).timeout(limit), throwsA(_disposed));
   });
 
   group('QrWorker', () {

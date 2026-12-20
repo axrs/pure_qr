@@ -163,9 +163,6 @@
     "QrWorker._deserializeResult": {
       "function-length": 50
     },
-    "QrWorker._enqueue": {
-      "function-length": 23
-    },
     "QrWorker._handleResponse": {
       "function-length": 25
     },
