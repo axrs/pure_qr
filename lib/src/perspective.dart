@@ -18,7 +18,7 @@ Bitmap sampleCode(
   required List<ImagePoint> to,
   Bitmap? out,
 }) {
-  final code = (out ?? Bitmap(width: size, height: size))..reset(width: size, height: size);
+  final code = _lightCode(size, out: out);
   final all = (start: 0, end: size);
   _readModules(
     perspectiveOf(from: from, to: to),
@@ -34,7 +34,7 @@ Bitmap sampleCode(
 ///
 /// Each cell of the [grid] has its own transform. Thus the function can read a code on paper that is not flat.
 Bitmap sampleGrid(Bitmap bitmap, AlignmentGrid grid, {required int size, Bitmap? out}) {
-  final code = (out ?? Bitmap(width: size, height: size))..reset(width: size, height: size);
+  final code = _lightCode(size, out: out);
   final (:lines, :nodes) = grid;
   final spans = _spansOf(lines, size: size);
   for (final (row, rows) in spans.indexed) {
@@ -71,6 +71,15 @@ ImagePoint project(Perspective transform, ImagePoint module) {
   return (x: (a * module.x + b * module.y + c) / divisor, y: (d * module.x + e * module.y + f) / divisor);
 }
 
+/// Returns a bitmap for a code with only light modules. It is [out], if [out] is not `null`.
+Bitmap _lightCode(int size, {Bitmap? out}) {
+  final code = out ?? Bitmap(width: size, height: size);
+  return code
+    ..reset(width: size, height: size)
+    ..rectV(c: (x: 0, y: 0), size: (width: size, height: size), v: false);
+}
+
+/// Adds the dark modules of a part of the code to [out].
 void _readModules(
   Perspective transform,
   Bitmap bitmap, {
@@ -79,18 +88,19 @@ void _readModules(
   required _Span columns,
 }) {
   final [[a, b, c], [d, e, f], [g, h, i]] = transform;
+  final Bitmap(:width, :height, wordsPerRow: perRow, valueWords: pixels) = bitmap;
+  final modules = out.valueWords;
   for (var row = rows.start; row < rows.end; row++) {
     final v = row + 0.5;
+    final (bv, ev, hv) = (b * v, e * v, h * v);
+    final base = row * out.wordsPerRow;
     for (var column = columns.start; column < columns.end; column++) {
       final u = column + 0.5;
-      final divisor = g * u + h * v + i;
-      final x = _limit((a * u + b * v + c) / divisor, bitmap.width);
-      final y = _limit((d * u + e * v + f) / divisor, bitmap.height);
-      out.set(
-        x: column,
-        y: row,
-        v: bitmap.get(x: x, y: y),
-      );
+      final divisor = g * u + hv + i;
+      final x = _limit((a * u + bv + c) / divisor, width);
+      final y = _limit((d * u + ev + f) / divisor, height);
+      final isDark = (pixels[y * perRow + (x >> 5)] >> (x & 31)) & 1;
+      modules[base + (column >> 5)] |= isDark << (column & 31);
     }
   }
 }

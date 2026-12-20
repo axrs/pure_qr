@@ -79,8 +79,54 @@ void _scanUntilTrusted(Bitmap bitmap, List<Pattern> found) {
   }
 }
 
-void _scanRow(Bitmap bitmap, int y, bool Function(Int32List runs, int end) onRuns) =>
-    scanLine(bitmap, y: y, xStart: 0, xEnd: bitmap.width, pattern: _colors, onRuns: onRuns);
+/// Calls [onRuns] for each sequence of five runs in the row [y] that can be a finder pattern.
+///
+/// The function gets the lengths of the runs and the position after the last run. It returns `true` if the sequence is a
+/// pattern. The next pattern then starts after this sequence.
+///
+/// This does the same as `scanLine`, but reads 32 pixels at a time. Most images have many more runs than patterns, so a
+/// short test first removes the sequences that cannot be a pattern.
+void _scanRow(Bitmap bitmap, int y, bool Function(Int32List runs, int end) onRuns) {
+  final Bitmap(:width, valueWords: words, wordsPerRow: perRow) = bitmap;
+  // The positions where the color changes, from the oldest to the newest.
+  var (p0, p1, p2, p3, p4) = (0, 0, 0, 0, 0);
+  var previous = 0;
+  for (var i = 0; i <= perRow; i++) {
+    // After the last pixel, the row is light. Thus the last run also gets an end.
+    final word = i < perRow ? words[y * perRow + i] : 0;
+    var changes = (word ^ (word << 1 | previous >> 31)) & 0xFFFFFFFF;
+    previous = word;
+    for (; changes != 0; changes &= changes - 1) {
+      final end = 32 * i + (changes & -changes).bitLength - 1;
+      final runs = (p1 - p0, p2 - p1, p3 - p2, p4 - p3, end - p4);
+      if ((word >> (end & 31)) & 1 == 0 && _canBeFinder(runs) && !_isCut(runs, end: end, width: width)) {
+        final lengths = Int32List.fromList([runs.$1, runs.$2, runs.$3, runs.$4, runs.$5]);
+        if (onRuns(lengths, end)) (p1, p2, p3, p4) = (end, end, end, end);
+      }
+      (p0, p1, p2, p3, p4) = (p1, p2, p3, p4, end);
+    }
+  }
+}
+
+/// The lengths of five runs in a row: dark, light, dark, light, dark.
+typedef _Runs = (int, int, int, int, int);
+
+/// Returns `true` if the last run has only one pixel, at the edge. The pattern can then continue outside the image.
+@pragma('vm:prefer-inline')
+bool _isCut(_Runs runs, {required int end, required int width}) => end == width && runs.$5 == 1;
+
+/// Returns `false` if the five runs are not a finder pattern. The result `true` is not sure: see [_isFinder].
+@pragma('vm:prefer-inline')
+bool _canBeFinder(_Runs runs) {
+  final (a, b, c, d, e) = runs;
+  final total = a + b + c + d + e;
+  // The expected length of the middle run is 3/7 of the total, and the limit of its error is 3/14.
+  if (14 * c < 3 * total || 14 * c > 9 * total) return false;
+  return _canBeModule(a, total) && _canBeModule(b, total) && _canBeModule(d, total) && _canBeModule(e, total);
+}
+
+@pragma('vm:prefer-inline')
+bool _canBeModule(int length, int total) => 14 * length >= total && 14 * length <= 3 * total;
 
 /// Returns the pattern with the horizontal [runs] if the vertical line and the diagonal line through it agree.
 Pattern? _confirm(Bitmap bitmap, Int32List runs, {required Point end, double maxStretch = 1}) {

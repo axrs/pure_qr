@@ -13,6 +13,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/pure_qr.dart` | The exports: the public API |
 | `lib/src/encode_qr.dart`, `opts.dart`, `codec.dart` | `encodeQR`, its options, and `QrCodec`, which a test can replace |
 | `lib/src/encoder.dart`, `segment.dart`, `painter.dart`, `penalty.dart` | Text to code words, code words to modules, and the score of a mask |
+| `lib/src/template.dart`, `code_layout.dart`, `masks.dart` | The function patterns, the order of the data modules, and the masks, for the encoder and the decoder |
 | `lib/src/decoder.dart` | `QrDecoder`: the outline of a decode. The next rows are its steps, in order |
 | `lib/src/frame_scanner.dart`, `variants.dart`, `pyramid.dart`, `tone.dart`, `enlarger.dart`, `trio_search.dart`, `timing_check.dart`, `corner_estimator.dart` | The search of `decodeMulti` for all the codes, in smaller, negative and smooth forms of the image |
 | `lib/src/bent_sampler.dart`, `bent_grid.dart`, `grid_fitter.dart`, `equalizer.dart`, `known_modules.dart`, `pair_search.dart` | The slow passes of `decodeMulti`: codes on paper that is not flat, codes that are not sharp, and codes with only two finder patterns |
@@ -22,7 +23,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/format_info.dart`, `code_words.dart`, `payload.dart` | Modules to text |
 | `lib/src/code_frame.dart`, `result_image_extractor.dart` | The position of the code and the optional image of the result |
 | `lib/src/image.dart`, `pattern.dart`, `bounds.dart`, `decode_options.dart`, `decode_result.dart`, `result_image.dart`, `decoder_state.dart` | The types of the input, the options, the result and the buffers |
-| `lib/src/bitmap.dart`, `gf.dart`, `gf_tables.dart`, `rs.dart`, `info.dart` | The packed bitmap, Galois field and Reed-Solomon arithmetic, and the tables of the QR standard |
+| `lib/src/bitmap.dart`, `transpose.dart`, `gf.dart`, `gf_tables.dart`, `rs.dart`, `info.dart` | The packed bitmap, Galois field and Reed-Solomon arithmetic, and the tables of the QR standard |
 | `lib/src/worker.dart`, `worker_isolate.dart`, `worker_messages.dart` | `QrWorker`, which decodes in a background isolate |
 | `benchmark/` | The benchmarks of the encoder and the decoder |
 | `tool/` | The scripts of the checks, with their tests in `test/tool/` |

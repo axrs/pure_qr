@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pure_qr/src/debug.dart';
+import 'package:pure_qr/src/transpose.dart';
 
 /// Represents a 2D point.
 typedef Point = ({int x, int y});
@@ -330,19 +331,10 @@ class Bitmap {
 
   /// Returns a new bitmap with rows and columns swapped.
   Bitmap transpose() {
-    final dst = Bitmap(width: height, height: width);
-    for (var y = 0; y < height; y++) {
-      for (var x = 0; x < width; x++) {
-        if (isDefined(x: x, y: y)) {
-          dst.set(
-            x: y,
-            y: x,
-            v: get(x: x, y: y),
-          );
-        }
-      }
-    }
-    return dst;
+    final res = Bitmap(width: height, height: width);
+    transposeWords(_value, width: width, height: height, out: res._value);
+    transposeWords(_defined, width: width, height: height, out: res._defined);
+    return res;
   }
 
   /// Returns a new bitmap enlarged by the integer [factor], where each
