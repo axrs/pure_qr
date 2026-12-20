@@ -15,8 +15,8 @@ const _maxSizeRatio = 1.7;
 /// The largest difference between the two arms of a trio, as a factor.
 const _maxArmRatio = 2.5;
 
-/// The largest cosine of the angle between the two arms. The angle is thus between 41 and 139 degrees.
-const _maxCosine = 0.75;
+/// The largest cosine of the angle between the two arms. The angle is thus between 37 and 143 degrees.
+const _maxCosine = 0.8;
 
 /// The limits for the length of an arm, in modules. A code has from 14 to 170, but a tilted pattern has a wrong size.
 const _minArmModules = 5.0;

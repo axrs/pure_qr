@@ -26,6 +26,7 @@
 - feature: decode in half of the time and encode large codes in two thirds
 - feature: use less time for the masks and for the conversion to black and white
 - feature: encode small codes in less time
+- feature: read codes that a camera sees from a steeper angle
 
 ## 1.0.0
 
