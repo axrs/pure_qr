@@ -12,6 +12,7 @@
 - feature: create the code words of a code without a string of bits
 - feature: compare the masks of a code 32 modules at a time
 - fix: ignore the bytes after the last pixel of an image
+- fix: read two codes with noise when decodeMulti has a state
 
 ## 1.0.0
 

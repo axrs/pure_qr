@@ -36,4 +36,13 @@ void main() {
   test('a decode ignores the bytes after an RGBA image that is not aligned', () {
     expect(QrDecoder.decode(_imageOf(.rgba, extraBytes: 100, offset: 1)).text, _text);
   });
+
+  test('decodeMulti with a state reads two codes with noise as it does without a state', () {
+    final image = _imageOf(.grayscale, texts: ['FIRST', 'SECOND'], noise: 0.06);
+
+    final results = QrDecoder.decodeMulti(image);
+
+    expect(results.map((result) => result.text), unorderedEquals(['FIRST', 'SECOND']));
+    expect('${QrDecoder.decodeMulti(image, state: QrDecoderState())}', '$results');
+  });
 }

@@ -380,6 +380,7 @@ class QrDecoderState {
   Uint32List _blockState = Uint32List(0);
   final Bitmap _binarized = Bitmap(width: 1, height: 1);
   final Bitmap _sampled = Bitmap(width: 1, height: 1);
+  final Bitmap _despeckled = Bitmap(width: 1, height: 1);
   final List<Pattern> _finderCandidates = [];
 
   /// Resizes [buffer] to [size] if it's currently smaller, returning the
@@ -1846,7 +1847,7 @@ class Detector {
     results = detectAll(_negate(oBm));
     if (results.isNotEmpty) return results;
     // Retrying with a despeckled bitmap for noisy inputs
-    final smooth = despeckle(oBm, outBitmap: state?._sampled);
+    final smooth = despeckle(oBm, outBitmap: state?._despeckled);
     results = detectAll(smooth);
     if (results.isNotEmpty) return results;
     return detectAll(_negate(smooth));
@@ -2182,7 +2183,7 @@ class QrDecoder {
     results = _decodeAllInBitmap(Detector._negate(bmp), image: image, options: options, state: state);
     if (results.isNotEmpty) return results;
     // Retrying with a despeckled bitmap for noisy inputs
-    final smooth = Detector.despeckle(bmp, outBitmap: state?._sampled);
+    final smooth = Detector.despeckle(bmp, outBitmap: state?._despeckled);
     results = _decodeAllInBitmap(smooth, image: image, options: options, state: state);
     if (results.isNotEmpty) return results;
     return _decodeAllInBitmap(
