@@ -15,7 +15,13 @@ const _minBlocks = 5;
 ///
 /// The measurements need most of the time. One measured image can give a bitmap for each [Sensitivity].
 final class MeasuredImage {
-  const MeasuredImage._(this._grid, {required this._brightness, required this._blocks, required this._colorSpread});
+  const MeasuredImage._(
+    this._grid, {
+    required this._brightness,
+    required this._packed,
+    required this._blocks,
+    required this._colorSpread,
+  });
 
   /// Measures [image]. The result uses the [buffers], so it is not valid after the next image.
   ///
@@ -26,12 +32,20 @@ final class MeasuredImage {
     final brightness = buffers.brightness(image.width * image.height);
     writeBrightness(image, out: brightness);
     final blocks = buffers.blocks(grid.length);
-    measureBlocks(grid, brightness, out: blocks);
-    return ._(grid, brightness: brightness, blocks: blocks, colorSpread: measureColorSpread(image));
+    final packed = packPixels(grid, brightness);
+    measureBlocks(grid, brightness, packed, out: blocks);
+    return ._(
+      grid,
+      brightness: brightness,
+      packed: packed,
+      blocks: blocks,
+      colorSpread: measureColorSpread(image),
+    );
   }
 
   final BlockGrid _grid;
   final Uint8List _brightness;
+  final PackedPixels _packed;
   final Uint32List _blocks;
   final double _colorSpread;
 
@@ -45,8 +59,28 @@ final class MeasuredImage {
     final threshold = Threshold(grid: _grid, blocks: blocks, colorSpread: _colorSpread);
     final bitmap = (out ?? Bitmap(width: _grid.width, height: _grid.height))
       ..reset(width: _grid.width, height: _grid.height);
-    _writeDarkPixels(_grid, threshold, _brightness, out: bitmap);
+    _writeDarkPixels(threshold, out: bitmap);
     return bitmap;
+  }
+
+  void _writeDarkPixels(Threshold threshold, {required Bitmap out}) {
+    final bits = Uint8List(BlockGrid.side);
+    for (var row = 0, index = 0; row < _grid.rows; row++) {
+      final y = _grid.pixelY(row);
+      for (var column = 0; column < _grid.columns; column++, index++) {
+        final cut = threshold.cutOf(column: column, row: row);
+        if (cut == Threshold.noDarkPixels) continue;
+        final x = _grid.pixelX(column);
+        if (cut >= Block(_blocks[index]).max) {
+          bits.fillRange(0, bits.length, 0xFF);
+        } else if (x & 3 == 0) {
+          _compareWords(_packed, y * _packed.stride + (x >> 2), cut: cut, out: bits);
+        } else {
+          _compareBytes(_brightness, y * _grid.width + x, stride: _grid.width, cut: cut, out: bits);
+        }
+        _addBlock(bits, out, x: x, y: y);
+      }
+    }
   }
 }
 
@@ -59,35 +93,47 @@ void _checkImage(QrImage image) {
   if (width < minSide || height < minSide) throw Exception('image too small');
 }
 
-void _writeDarkPixels(BlockGrid grid, Threshold threshold, Uint8List brightness, {required Bitmap out}) {
-  for (var row = 0; row < grid.rows; row++) {
-    final y = grid.pixelY(row);
-    for (var column = 0; column < grid.columns; column++) {
-      final cut = threshold.cutOf(column: column, row: row);
-      if (cut == Threshold.noDarkPixels) continue;
-      _writeBlock(brightness, out, x: grid.pixelX(column), y: y, cut: cut);
+/// Writes a byte for each row of a block to [out]. A bit of it is set if the pixel is not brighter than [cut].
+void _compareBytes(Uint8List brightness, int start, {required int stride, required int cut, required Uint8List out}) {
+  for (var y = 0; y < BlockGrid.side; y++) {
+    var bits = 0;
+    for (var x = 0; x < BlockGrid.side; x++) {
+      if (brightness[start + y * stride + x] <= cut) bits |= 1 << x;
     }
+    out[y] = bits;
   }
 }
 
-/// Writes the pixels of a block that are not brighter than [cut].
+/// Does the same as [_compareBytes], but compares 4 pixels at the same time.
 ///
-/// This only adds dark pixels, so a block can overlap another block.
-void _writeBlock(Uint8List brightness, Bitmap out, {required int x, required int y, required int cut}) {
-  final Bitmap(valueWords: values, definedWords: defined, :width, :wordsPerRow) = out;
+/// Each pixel gets 16 bits of a word. The bit 8 of `256 + cut - pixel` is set if the pixel is not brighter than [cut].
+void _compareWords(PackedPixels packed, int start, {required int cut, required Uint8List out}) {
+  final (:words, :stride) = packed;
+  final limits = 0x01000100 + cut * 0x00010001;
+  for (var y = 0, i = start; y < BlockGrid.side; y++, i += stride) {
+    final left = words[i];
+    final right = words[i + 1];
+    // The bits for the pixels 0, 1, 4 and 5 go to the same positions, and those for 2, 3, 6 and 7 go 14 bits higher.
+    final bits =
+        ((limits - (left & 0x00FF00FF)) & 0x01000100) >> 8 |
+        ((limits - (left >> 8 & 0x00FF00FF)) & 0x01000100) >> 7 |
+        ((limits - (right & 0x00FF00FF)) & 0x01000100) >> 4 |
+        ((limits - (right >> 8 & 0x00FF00FF)) & 0x01000100) >> 3;
+    out[y] = bits | bits >> 14;
+  }
+}
+
+/// Adds the dark pixels of a block to [out]. Thus a block can overlap another block.
+void _addBlock(Uint8List rows, Bitmap out, {required int x, required int y}) {
+  final Bitmap(valueWords: values, definedWords: defined, :wordsPerRow) = out;
   final shift = x & 31;
-  for (var row = y; row < y + BlockGrid.side; row++) {
-    final start = row * width + x;
-    var bits = 0;
-    for (var i = 0; i < BlockGrid.side; i++) {
-      if (brightness[start + i] <= cut) bits |= 1 << i;
-    }
-    final index = row * wordsPerRow + (x >> 5);
-    final low = (bits << shift) & 0xFFFFFFFF;
+  var index = y * wordsPerRow + (x >> 5);
+  for (var i = 0; i < BlockGrid.side; i++, index += wordsPerRow) {
+    final low = (rows[i] << shift) & 0xFFFFFFFF;
     values[index] |= low;
     defined[index] |= low;
     if (shift <= 32 - BlockGrid.side) continue;
-    final high = bits >> (32 - shift);
+    final high = rows[i] >> (32 - shift);
     values[index + 1] |= high;
     defined[index + 1] |= high;
   }

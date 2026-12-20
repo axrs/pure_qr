@@ -24,10 +24,10 @@ const int _maskRows = 12;
 const int _maskWords = 3;
 
 /// The modules that each mask inverts, 32 modules in a word.
-final List<Uint32List> rowMasks = [for (final pattern in patterns) _packMask(pattern)];
+final List<Uint32List> _rowMasks = [for (final pattern in patterns) _packMask(pattern)];
 
-/// The same as [rowMasks], for the transpose of a code.
-final List<Uint32List> columnMasks = [for (final pattern in patterns) _packMask((x, y) => pattern(y, x))];
+/// The same as [_rowMasks], for the transpose of a code.
+final List<Uint32List> _columnMasks = [for (final pattern in patterns) _packMask((x, y) => pattern(y, x))];
 
 Uint32List _packMask(MaskPattern pattern) {
   final words = Uint32List(_maskRows * _maskWords);
@@ -39,19 +39,30 @@ Uint32List _packMask(MaskPattern pattern) {
   return words;
 }
 
-/// Writes the [values] of a code to [out], and inverts the data modules that the mask selects.
-///
-/// The argument [masks] is an element of [rowMasks] or [columnMasks]. The data modules are those that [template] does not
-/// define.
-void writeMasked(Bitmap template, Uint32List values, {required Uint32List masks, required Uint32List out}) {
+/// Returns the data modules of [template] that each mask inverts. The function patterns do not change.
+List<Uint32List> rowMasksOf(Bitmap template) => [for (final mask in _rowMasks) _limitToData(mask, template)];
+
+/// The same as [rowMasksOf], for the transpose of a code. The [template] is equal to its transpose.
+List<Uint32List> columnMasksOf(Bitmap template) => [for (final mask in _columnMasks) _limitToData(mask, template)];
+
+Uint32List _limitToData(Uint32List mask, Bitmap template) {
   final Bitmap(:height, :tailMask, wordsPerRow: perRow, definedWords: defined) = template;
-  var index = 0;
-  for (var y = 0; y < height; y++) {
-    final base = y % _maskRows * _maskWords;
-    for (var i = 0, word = 0; i < perRow; i++, index++) {
-      final tail = i == perRow - 1 ? tailMask : 0xFFFFFFFF;
-      out[index] = values[index] ^ (masks[base + word] & ~defined[index] & tail);
-      word = word == _maskWords - 1 ? 0 : word + 1;
-    }
+  return .fromList([
+    for (var y = 0; y < height; y++)
+      for (var i = 0; i < perRow; i++)
+        mask[y % _maskRows * _maskWords + i % _maskWords] &
+            ~defined[y * perRow + i] &
+            (i == perRow - 1 ? tailMask : 0xFFFFFFFF),
+  ]);
+}
+
+/// Returns [values] with the modules of [mask] inverted.
+///
+/// The [values] can be a buffer that is longer than the code.
+Uint32List applyMask(Uint32List values, Uint32List mask) {
+  final result = Uint32List(mask.length);
+  for (var i = 0; i < result.length; i++) {
+    result[i] = values[i] ^ mask[i];
   }
+  return result;
 }

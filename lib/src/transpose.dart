@@ -1,9 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// The modules that each step of [_transposeBlock] exchanges, and the distance between them.
-const _steps = [(16, 0x0000FFFF), (8, 0x00FF00FF), (4, 0x0F0F0F0F), (2, 0x33333333), (1, 0x55555555)];
-
 /// Writes the transpose of a packed bitmap to [out]: the pixel (x, y) goes to (y, x).
 ///
 /// The [words] have [height] rows of [width] pixels. The function changes blocks of 32 x 32 pixels, because this is much
@@ -29,11 +26,23 @@ void transposeWords(Uint32List words, {required int width, required int height, 
 
 /// Exchanges the two halves of the block that are not on the diagonal, and then does the same in smaller parts.
 void _transposeBlock(Uint32List block) {
-  for (final (distance, mask) in _steps) {
-    for (var i = 0; i < 32; i = (i + distance + 1) & ~distance) {
-      final difference = ((block[i] >> distance) ^ block[i + distance]) & mask;
-      block[i] ^= difference << distance;
-      block[i + distance] ^= difference;
+  _exchange(block, distance: 16, mask: 0x0000FFFF);
+  _exchange(block, distance: 8, mask: 0x00FF00FF);
+  _exchange(block, distance: 4, mask: 0x0F0F0F0F);
+  _exchange(block, distance: 2, mask: 0x33333333);
+  _exchange(block, distance: 1, mask: 0x55555555);
+}
+
+/// Exchanges pixels with the row that is [distance] rows below. The [mask] has the first pixels of each pair.
+@pragma('vm:prefer-inline')
+void _exchange(Uint32List block, {required int distance, required int mask}) {
+  for (var start = 0; start < 32; start += 2 * distance) {
+    for (var i = start; i < start + distance; i++) {
+      final above = block[i];
+      final below = block[i + distance];
+      final difference = ((above >> distance) ^ below) & mask;
+      block[i] = above ^ (difference << distance);
+      block[i + distance] = below ^ difference;
     }
   }
 }

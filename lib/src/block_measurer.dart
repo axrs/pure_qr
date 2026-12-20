@@ -54,8 +54,10 @@ extension type const Block(int _bits) implements Object {
 }
 
 /// Measures each block of [grid] and writes it to [out]. Each block gets the average of its pixels.
-void measureBlocks(BlockGrid grid, Uint8List brightness, {required Uint32List out}) {
-  final (:words, :stride) = _toWords(grid, brightness);
+///
+/// The pixels of [packed] are the same as those of [brightness].
+void measureBlocks(BlockGrid grid, Uint8List brightness, PackedPixels packed, {required Uint32List out}) {
+  final (:words, :stride) = packed;
   for (var row = 0, index = 0; row < grid.rows; row++) {
     final y = grid.pixelY(row);
     for (var column = 0; column < grid.columns; column++, index++) {
@@ -91,8 +93,11 @@ extension type const _Measured(int _bits) implements Object {
   int get sum => _bits >> 16;
 }
 
+/// The brightness of an image as words of 4 pixels. Each row has `stride` words.
+typedef PackedPixels = ({Uint32List words, int stride});
+
 /// Returns [brightness] as words of 4 pixels. Each row starts at a new word.
-({Uint32List words, int stride}) _toWords(BlockGrid grid, Uint8List brightness) {
+PackedPixels packPixels(BlockGrid grid, Uint8List brightness) {
   final BlockGrid(:width, :height) = grid;
   final stride = (width + 3) >> 2;
   if (width & 3 == 0) {
@@ -107,21 +112,29 @@ extension type const _Measured(int _bits) implements Object {
   return (words: .view(bytes.buffer), stride: stride);
 }
 
+// These are faster than `math.min` and `math.max`, which also accept a `double`.
+@pragma('vm:prefer-inline')
+int _minOf(int a, int b) => a < b ? a : b;
+
+@pragma('vm:prefer-inline')
+int _maxOf(int a, int b) => a > b ? a : b;
+
 _Measured _measureWords(int stride, Uint32List words, int start) {
   var sum = 0;
   var min = 0xFF;
   var max = 0;
+  var (left, right, rowSum) = (-1, -1, 0);
   for (var row = 0, position = start; row < BlockGrid.side; row++, position += stride) {
-    for (var i = 0; i < 2; i++) {
-      final word = words[position + i];
-      final low = word & 0xFFFF;
-      final high = word >> 16;
-      sum += _pairSums[low] + _pairSums[high];
-      if (_pairMins[low] < min) min = _pairMins[low];
-      if (_pairMins[high] < min) min = _pairMins[high];
-      if (_pairMaxs[low] > max) max = _pairMaxs[low];
-      if (_pairMaxs[high] > max) max = _pairMaxs[high];
+    // In a picture with large modules, many rows are equal to the row above. They change only the sum.
+    if (words[position] != left || words[position + 1] != right) {
+      left = words[position];
+      right = words[position + 1];
+      final (a, b, c, d) = (left & 0xFFFF, left >> 16, right & 0xFFFF, right >> 16);
+      rowSum = _pairSums[a] + _pairSums[b] + _pairSums[c] + _pairSums[d];
+      min = _minOf(_minOf(_minOf(_minOf(min, _pairMins[a]), _pairMins[b]), _pairMins[c]), _pairMins[d]);
+      max = _maxOf(_maxOf(_maxOf(_maxOf(max, _pairMaxs[a]), _pairMaxs[b]), _pairMaxs[c]), _pairMaxs[d]);
     }
+    sum += rowSum;
   }
   return .of(sum, min, max);
 }

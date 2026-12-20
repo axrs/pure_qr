@@ -31,9 +31,8 @@ Uint8List readData(Bitmap code, CodeInfo info) {
 
 /// Returns the code words in the order of the zigzag.
 Uint8List _readCodeWords(Bitmap code, CodeInfo info) {
-  final CodeLayout(:template, :positions) = .of(version: info.version);
-  final modules = Uint32List(template.valueWords.length);
-  writeMasked(template, code.valueWords, masks: rowMasks[info.mask], out: modules);
+  final CodeLayout(:positions, :rowMasks) = .of(version: info.version);
+  final modules = applyMask(code.valueWords, rowMasks[info.mask]);
   final words = Uint8List(QrInfo.capacity(version: info.version, ecc: info.ecc).total);
   // Some versions have up to 7 modules more than the code words need.
   for (var i = 0, next = 0; i < words.length; i++) {

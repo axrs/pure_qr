@@ -51,7 +51,12 @@ Bitmap drawQR({
 /// Calculates the mask penalty score of bitmap [b] per ISO/IEC 18004:2024
 /// §7.8.3: adjacent same-color runs, 2x2 blocks, finder-like patterns, and
 /// dark-module proportion. Lower is better.
-int calculatePenalty(Bitmap b) => penaltyOf(rows: b, columns: b.transpose());
+int calculatePenalty(Bitmap b) => penaltyOf(rows: _withoutMask(b), columns: _withoutMask(b.transpose()));
+
+MaskedCode _withoutMask(Bitmap code) {
+  final Bitmap(:width, :height, :valueWords) = code;
+  return (width: width, height: height, values: valueWords, mask: Uint32List(height * code.wordsPerRow));
+}
 
 /// Draws a complete QR code bitmap, selecting the mask pattern with the
 /// lowest [calculatePenalty] score when [maskIdx] is `null`.
@@ -105,18 +110,17 @@ class _Canvas {
 
   /// Returns the index of the mask with the lowest penalty.
   int findBestMask() {
-    final size = _layout.template.width;
-    final rows = Bitmap(width: size, height: size);
-    final columns = Bitmap(width: size, height: size);
-    // The template is equal to its transpose, so the same layout applies to the two directions.
-    final transposed = Uint32List(_rows.length);
-    transposeWords(_rows, width: size, height: size, out: transposed);
+    final CodeLayout(:template, :rowMasks, :columnMasks) = _layout;
+    final size = template.width;
+    final columns = Uint32List(_rows.length);
+    transposeWords(_rows, width: size, height: size, out: columns);
     var best = 0;
     var bestPenalty = double.infinity;
     for (var maskIdx = 0; maskIdx < patterns.length; maskIdx++) {
-      writeMasked(_layout.template, _rows, masks: rowMasks[maskIdx], out: rows.valueWords);
-      writeMasked(_layout.template, transposed, masks: columnMasks[maskIdx], out: columns.valueWords);
-      final penalty = penaltyOf(rows: rows, columns: columns);
+      final penalty = penaltyOf(
+        rows: (width: size, height: size, values: _rows, mask: rowMasks[maskIdx]),
+        columns: (width: size, height: size, values: columns, mask: columnMasks[maskIdx]),
+      );
       if (penalty >= bestPenalty) continue;
       best = maskIdx;
       bestPenalty = penalty.toDouble();
@@ -128,7 +132,7 @@ class _Canvas {
   Bitmap draw({required ErrorCorrection ecc, required int maskIdx, bool test = false}) {
     final size = _layout.template.width;
     final code = Bitmap(width: size, height: size)..rectV(c: (x: 0, y: 0), size: (width: size, height: size), v: false);
-    writeMasked(_layout.template, _rows, masks: rowMasks[maskIdx], out: code.valueWords);
+    code.valueWords.setAll(0, applyMask(_rows, _layout.rowMasks[maskIdx]));
     final formatBits = QrInfo.formatBits(ecc: ecc, maskIdx: maskIdx);
     drawInformation(code, version: version, formatBits: formatBits, test: test);
     return code;

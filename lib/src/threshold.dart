@@ -45,8 +45,13 @@ final class Threshold {
   /// Returns the largest brightness of a dark pixel in the block at ([column], [row]), or [noDarkPixels].
   int cutOf({required int column, required int row}) {
     final block = Block(_blocks[row * _grid.columns + column]);
-    final window = _Window.around(_grid, column: column, row: row);
-    final average = window.sumOf(_sums) ~/ _windowArea;
+    final stride = _grid.columns + 1;
+    final window =
+        _limit(row - _radius, min: 0, max: _grid.rows - _windowSide) * stride +
+        _limit(column - _radius, min: 0, max: _grid.columns - _windowSide);
+    final below = window + _windowSide * stride;
+    final sum = _sums[below + _windowSide] - _sums[window + _windowSide] - _sums[below] + _sums[window];
+    final average = sum ~/ _windowArea;
     if (average < block.min) return noDarkPixels;
     if (average >= block.max) return 0xFF;
 
@@ -54,14 +59,22 @@ final class Threshold {
         average +
         _adjustToBlock(average, block) +
         _adjustToColor(_traits, average, block) +
-        _adjustToVariance(average, block, squares: _squares, window: window) +
+        _adjustToVariance(average, block, sumOfSquares: _sumOfSquares(window, below)) +
         _adjustToContrast(_traits, average, block) +
         _traits.spotBias;
     return math.max(block.min, math.min(block.max, cut));
   }
+
+  /// Returns the sum for a window, from its corners in the integral image. Returns `null` if the image does not need it.
+  double? _sumOfSquares(int window, int below) {
+    final squares = _squares;
+    if (squares == null) return null;
+    return squares[below + _windowSide] - squares[window + _windowSide] - squares[below] + squares[window];
+  }
 }
 
-int _limit(int value, {required int min, required int max}) => math.max(min, math.min(max, value));
+@pragma('vm:prefer-inline')
+int _limit(int value, {required int min, required int max}) => value < min ? min : (value > max ? max : value);
 
 int _adjustToBlock(int average, Block block) => _limit((block.average - average) >> 4, min: 0, max: 1);
 
@@ -72,9 +85,9 @@ int _adjustToColor(_Traits traits, int average, Block block) {
   return math.min(1, ((boost * (block.range - 6) * middle) / 2200000).toInt());
 }
 
-int _adjustToVariance(int average, Block block, {required Float32List? squares, required _Window window}) {
-  if (squares == null || block.range < 6 || block.range > 128) return 0;
-  final variance = math.max(0, window.sumOfSquares(squares) / _windowArea - average * average);
+int _adjustToVariance(int average, Block block, {required double? sumOfSquares}) {
+  if (sumOfSquares == null || block.range < 6 || block.range > 128) return 0;
+  final variance = math.max(0, sumOfSquares / _windowArea - average * average);
   final gap = average - block.min;
   return _limit((gap * (variance - 196) / ((variance + 832) * 9)).toInt(), min: -1, max: 4);
 }
@@ -119,28 +132,6 @@ final class _Traits {
     final isFlat = flatShare > 0.55 && flatShare < 0.66 && contrastShare < 0.02;
     return isFlat && colorSpread > 10 && colorSpread < 20 ? -1 : 0;
   }
-}
-
-/// The positions, in an integral image, of the corners of the window around a block.
-final class _Window {
-  const _Window({required this.top, required this.bottom, required this.left, required this.right});
-
-  factory _Window.around(BlockGrid grid, {required int column, required int row}) {
-    final stride = grid.columns + 1;
-    final top = _limit(row - _radius, min: 0, max: grid.rows - _windowSide);
-    final left = _limit(column - _radius, min: 0, max: grid.columns - _windowSide);
-    return _Window(top: top * stride, bottom: (top + _windowSide) * stride, left: left, right: left + _windowSide);
-  }
-
-  final int top;
-  final int bottom;
-  final int left;
-  final int right;
-
-  int sumOf(Uint32List table) => table[bottom + right] - table[top + right] - table[bottom + left] + table[top + left];
-
-  double sumOfSquares(Float32List table) =>
-      table[bottom + right] - table[top + right] - table[bottom + left] + table[top + left];
 }
 
 /// Returns the integral image of the averages: the sum of all the blocks above and to the left of each position.
