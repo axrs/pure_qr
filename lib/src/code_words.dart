@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/format_info.dart';
-import 'package:pure_qr/src/gf.dart';
 import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/painter.dart';
+import 'package:pure_qr/src/rs.dart';
 
 /// Reads the data of [code] and corrects its errors.
 ///

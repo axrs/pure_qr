@@ -9,6 +9,9 @@ typedef Point = ({int x, int y});
 /// Represents a 2D size.
 typedef Size = ({int width, int height});
 
+/// A rectangle that is fully in a bitmap.
+typedef _Area = ({int x, int y, int width, int height});
+
 /// A boolean or null (undefined in JS) value for a pixel:
 /// `true` = black (foreground), `false` = white (background),
 /// `null` = not written.
@@ -235,26 +238,24 @@ class Bitmap {
     _maskWord(_wordIndex(x, y), _bitMask(x), v);
   }
 
-  void _fillRectConst(int x0, int y0, int w, int h, bool v) {
-    if (w <= 0 || h <= 0) return;
-    final startWord = x0 >> 5;
-    final endWord = (x0 + w - 1) >> 5;
-    final startBit = x0 & 31;
-    final endBit = (x0 + w - 1) & 31;
-    for (var ry = 0; ry < h; ry++) {
-      final rowBase = (y0 + ry) * _words;
-      if (startWord == endWord) {
-        final mask = _rangeMask(startBit, endBit - startBit + 1);
-        _maskWord(rowBase + startWord, mask, v);
-        continue;
-      }
-      _maskWord(rowBase + startWord, _rangeMask(startBit, 32 - startBit), v);
-      for (var i = startWord + 1; i < endWord; i++) {
-        _defined[rowBase + i] = 0xFFFFFFFF;
-        _value[rowBase + i] = v ? 0xFFFFFFFF : 0;
-      }
-      _maskWord(rowBase + endWord, _rangeMask(0, endBit + 1), v);
+  void _fillArea(_Area area, {required bool v}) {
+    final (:x, :y, :width, :height) = area;
+    if (width <= 0) return;
+    final last = x + width - 1;
+    for (var row = y; row < y + height; row++) {
+      _fillRow(_wordIndex(x, row), _wordIndex(last, row), from: x & 31, to: last & 31, v: v);
     }
+  }
+
+  /// Fills the pixels between the bit [from] of the word [first] and the bit [to] of the word [last].
+  void _fillRow(int first, int last, {required int from, required int to, required bool v}) {
+    if (first == last) return _maskWord(first, _rangeMask(from, to - from + 1), v);
+    _maskWord(first, _rangeMask(from, 32 - from), v);
+    for (var i = first + 1; i < last; i++) {
+      _defined[i] = 0xFFFFFFFF;
+      _value[i] = v ? 0xFFFFFFFF : 0;
+    }
+    _maskWord(last, _rangeMask(0, to + 1), v);
   }
 
   /// Applies [fn] to every pixel of the rectangle at [c] of [size],
@@ -271,24 +272,28 @@ class Bitmap {
 
   void _rect({required Point c, required Size size, required DrawFn? fn, required DrawValue? v}) {
     assert(fn != null || v != null, 'A DrawFn OR DrawValue IS required');
+    final area = _clip(c, size);
+    if (v != null) _fillArea(area, v: v);
+    if (fn != null) _drawArea(area, fn);
+  }
+
+  /// Returns the part of a rectangle that is in the bitmap.
+  _Area _clip(Point c, Size size) {
     final x = _mod(c.x, width);
     final y = _mod(c.y, height);
-    final w = math.min(size.width, width - x);
-    final h = math.min(size.height, height - y);
+    return (x: x, y: y, width: math.min(size.width, width - x), height: math.min(size.height, height - y));
+  }
 
-    if (v != null) {
-      _fillRectConst(x, y, w, h, v);
-    }
-
-    if (fn != null) {
-      for (var yPos = 0; yPos < h; yPos++) {
-        for (var xPos = 0; xPos < w; xPos++) {
-          final curX = x + xPos;
-          final curY = y + yPos;
-          final p = (x: xPos, y: yPos);
-          final val = fn(p, get(x: curX, y: curY));
-          set(x: curX, y: curY, v: val);
-        }
+  void _drawArea(_Area area, DrawFn fn) {
+    for (var row = 0; row < area.height; row++) {
+      for (var column = 0; column < area.width; column++) {
+        final x = area.x + column;
+        final y = area.y + row;
+        set(
+          x: x,
+          y: y,
+          v: fn((x: column, y: row), get(x: x, y: y)),
+        );
       }
     }
   }
@@ -296,14 +301,9 @@ class Bitmap {
   /// Copies all defined pixels of [src] into this bitmap at offset [c],
   /// clipped to the bitmap; coordinates wrap modulo the dimensions.
   void embed({required Point c, required Bitmap src}) {
-    final x = _mod(c.x, width);
-    final y = _mod(c.y, height);
-    final w = math.min(src.width, width - x);
-    final h = math.min(src.height, height - y);
-    if (w <= 0 || h <= 0) return;
-
-    for (var yPos = 0; yPos < h; yPos++) {
-      _embedRow(src, srcY: yPos, x: x, y: y + yPos, width: w);
+    final area = _clip(c, (width: src.width, height: src.height));
+    for (var row = 0; row < area.height; row++) {
+      _embedRow(src, srcY: row, x: area.x, y: area.y + row, width: area.width);
     }
   }
 
@@ -353,13 +353,13 @@ class Bitmap {
     qrLog(() => 'Bitmap.scale(factor: $factor)');
     if (factor <= 0) throw ArgumentError('factor must be positive');
     final res = Bitmap(width: width * factor, height: height * factor)
-      .._fillRectConst(0, 0, width * factor, height * factor, false);
+      .._fillArea((x: 0, y: 0, width: width * factor, height: height * factor), v: false);
     for (var y = 0; y < height; y++) {
       var x = 0;
       while (x < width) {
         x += scanRun(x: x, y: y, xEnd: width, v: false);
         final run = scanRun(x: x, y: y, xEnd: width, v: true);
-        res._fillRectConst(x * factor, y * factor, run * factor, factor, true);
+        res._fillArea((x: x * factor, y: y * factor, width: run * factor, height: factor), v: true);
         x += run;
       }
     }

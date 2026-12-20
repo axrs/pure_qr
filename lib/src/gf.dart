@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:pure_qr/src/debug.dart';
+import 'package:pure_qr/src/gf_tables.dart';
 
 /// Galois Field (GF(2^8)) arithmetic for QR code encoding and decoding.
 ///
@@ -8,34 +8,9 @@ import 'package:pure_qr/src/debug.dart';
 ///
 /// This implementation uses a primitive polynomial of 0x11d (x^8 + x^4 + x^3 + x^2 + 1).
 class Gf {
-  // Dart builds each table on its first use. Do not build them in an `assert`, because a release build removes it.
-  static final Uint8List _exp = _buildExp();
-  static final Uint8List _log = _buildLog(_exp);
-
-  static Uint8List _buildExp() {
-    const pPoly = 0x11d;
-    // The powers repeat after 255. The second period lets `mul` read the sum of two logarithms with no modulo.
-    final exp = Uint8List(512);
-    var x = 1;
-    for (var i = 0; i < exp.length; i++) {
-      exp[i] = x;
-      x <<= 1;
-      if ((x & 0x100) != 0) x ^= pPoly;
-    }
-    return exp;
-  }
-
-  static Uint8List _buildLog(Uint8List exp) {
-    final log = Uint8List(256);
-    for (var i = 0; i < 256; i++) {
-      log[exp[i]] = i;
-    }
-    return log;
-  }
-
   /// Returns α^x in GF(2^8).
   static int exp({required int x}) {
-    return _exp[x & 0xFF];
+    return kGfExp[x & 0xFF];
   }
 
   /// Returns the logarithm of x in GF(2^8).
@@ -45,13 +20,13 @@ class Gf {
     if (x == 0) {
       throw ArgumentError('Gf.log: invalid arg=0');
     }
-    return _log[x & 0xFF] % 255;
+    return kGfLog[x & 0xFF] % 255;
   }
 
   /// Multiplies two elements in GF(2^8).
   static int mul({required int x, required int y}) {
     if (x == 0 || y == 0) return 0;
-    return _exp[_log[x & 0xFF] + _log[y & 0xFF]];
+    return kGfExp[kGfLog[x & 0xFF] + kGfLog[y & 0xFF]];
   }
 
   /// Adds (or subtracts) two elements in GF(2^8).
@@ -65,7 +40,7 @@ class Gf {
     // JS implementation: GF.tables.exp[(GF.tables.log[x] * e) % 255]
     // Note: JS % operator can return negative values if the left side is negative.
     // However, e is expected to be non-negative in QR usage.
-    return _exp[(_log[x & 0xFF] * e) % 255];
+    return kGfExp[(kGfLog[x & 0xFF] * e) % 255];
   }
 
   /// Returns the multiplicative inverse of x in GF(2^8).
@@ -75,7 +50,7 @@ class Gf {
     if (x == 0) {
       throw ArgumentError('Gf.inv: invalid arg=0');
     }
-    return _exp[255 - _log[x & 0xFF]];
+    return kGfExp[255 - kGfLog[x & 0xFF]];
   }
 
   // Polynomials below are lists of GF(2^8) coefficients ordered from the
@@ -206,37 +181,13 @@ class Gf {
   /// used for Reed-Solomon error correction. Throws an [Exception] if the
   /// algorithm fails to converge.
   static List<List<int>> euclidian(List<int> a, List<int> b, int R) {
-    var rLast = a;
-    var r = b;
-    if (degree(rLast) < degree(r)) {
-      final tmp = rLast;
-      rLast = r;
-      r = tmp;
-    }
-    var tLast = [0];
-    var t = [1];
-
+    var (rLast, r) = degree(a) < degree(b) ? (b, a) : (a, b);
+    var (tLast, t) = (const [0], const [1]);
     while (2 * degree(r) >= R) {
-      final rLastLast = rLast;
-      final tLastLast = tLast;
-      rLast = r;
-      tLast = t;
-      if (rLast[0] == 0) throw Exception('rLast[0] === 0');
-      r = rLastLast;
-
-      var q = [0];
-      final dltInverse = inv(x: rLast[0]);
-      while (degree(r) >= degree(rLast) && r[0] != 0) {
-        final degreeDiff = degree(r) - degree(rLast);
-        final scale = mul(x: r[0], y: dltInverse);
-        q = addPoly(q, monomial(degreeDiff, scale));
-        r = addPoly(r, mulPolyMonomial(rLast, degreeDiff, scale));
-      }
-      q = mulPoly(q, tLast);
-      t = addPoly(q, tLastLast);
-      if (degree(r) >= degree(rLast)) {
-        throw Exception('Division failed');
-      }
+      final (:quotient, :remainder) = _divide(rLast, r);
+      if (degree(remainder) >= degree(r)) throw Exception('Division failed');
+      (tLast, t) = (t, addPoly(mulPoly(quotient, t), tLast));
+      (rLast, r) = (r, remainder);
     }
 
     final sigmaTildeAtZero = coefficient(t, 0);
@@ -244,111 +195,19 @@ class Gf {
     final inverse = inv(x: sigmaTildeAtZero);
     return [mulPolyScalar(t, inverse), mulPolyScalar(r, inverse)];
   }
-}
 
-/// Reed-Solomon encoder/decoder over GF(2^8)
-/// (ISO/IEC 18004:2024 §7.5.2 / Annex B).
-class Rs {
-  /// Creates a Reed-Solomon codec producing [eccWords] error correction
-  /// codewords per block.
-  const Rs({required this.eccWords});
-
-  /// Number of error correction codewords per block.
-  final int eccWords;
-
-  /// Returns the [eccWords] error correction codewords for the data
-  /// block [from].
-  Uint8List encode(Uint8List from) {
-    final divisor = _divisorLogs[eccWords] ??= _logsOf(Gf.divisorPoly(degree: eccWords));
-    final exp = Gf._exp;
-    // This is the remainder of a polynomial division. The buffer moves to the right, and not its contents to the left.
-    final buffer = Uint8List(from.length + eccWords)..setAll(0, from);
-    for (var i = 0; i < from.length; i++) {
-      final lead = buffer[i];
-      if (lead == 0) continue;
-      final leadLog = Gf._log[lead];
-      for (var j = 0; j < divisor.length; j++) {
-        buffer[i + 1 + j] ^= exp[leadLog + divisor[j]];
-      }
+  static ({List<int> quotient, List<int> remainder}) _divide(List<int> dividend, List<int> divisor) {
+    if (divisor[0] == 0) throw Exception('rLast[0] === 0');
+    final inverse = inv(x: divisor[0]);
+    var quotient = const [0];
+    var remainder = dividend;
+    while (degree(remainder) >= degree(divisor) && remainder[0] != 0) {
+      final difference = degree(remainder) - degree(divisor);
+      final scale = mul(x: remainder[0], y: inverse);
+      quotient = addPoly(quotient, monomial(difference, scale));
+      remainder = addPoly(remainder, mulPolyMonomial(divisor, difference, scale));
     }
-    return buffer.sublist(from.length);
-  }
-
-  /// The logarithms of the divisor for each number of error correction codewords, without the first coefficient.
-  static final Map<int, Uint8List> _divisorLogs = {};
-
-  static Uint8List _logsOf(List<int> divisor) => .fromList([
-    // A coefficient of a divisor is never 0, so it always has a logarithm.
-    for (final coefficient in divisor.skip(1)) Gf.log(x: coefficient),
-  ]);
-
-  /// Corrects errors in the codeword block [to] (data followed by error
-  /// correction bytes) and returns the corrected copy.
-  ///
-  /// Throws an [Exception] if there are more errors than the code can
-  /// correct.
-  Uint8List decode(Uint8List to) {
-    qrLog(() => 'Rs.decode(eccWords: $eccWords, length: ${to.length})');
-    final res = Uint8List.fromList(to);
-    final poly = Gf.polynomial(List.of(to));
-
-    final syndrome = List.filled(eccWords, 0);
-    var hasError = false;
-    for (var i = 0; i < eccWords; i++) {
-      final evl = Gf.evalPoly(poly, Gf.exp(x: i));
-      syndrome[syndrome.length - 1 - i] = evl;
-      if (evl != 0) hasError = true;
-    }
-
-    if (!hasError) return res;
-
-    qrLog(() => 'Rs.decode: errors detected, attempting correction');
-
-    final syndromePoly = Gf.polynomial(syndrome);
-    final monomial = Gf.monomial(eccWords, 1);
-    final resEuclidian = Gf.euclidian(monomial, syndromePoly, eccWords);
-    final errorLocator = resEuclidian[0];
-    final errorEvaluator = resEuclidian[1];
-
-    final locations = List.filled(Gf.degree(errorLocator), 0);
-    var e = 0;
-    for (var i = 1; i < 256 && e < locations.length; i++) {
-      if (Gf.evalPoly(errorLocator, i) == 0) {
-        locations[e++] = Gf.inv(x: i);
-      }
-    }
-
-    if (e != locations.length) {
-      qrLog(() => 'Rs.decode: failed to locate all errors (found $e, expected ${locations.length})');
-      throw Exception('RS.decode: invalid errors number');
-    }
-
-    qrLog(() => 'Rs.decode: correcting ${locations.length} errors');
-
-    for (var i = 0; i < locations.length; i++) {
-      final pos = res.length - 1 - Gf.log(x: locations[i]);
-      if (pos < 0) throw Exception('RS.decode: invalid error location');
-      final xiInverse = Gf.inv(x: locations[i]);
-      var denominator = 1;
-      for (var j = 0; j < locations.length; j++) {
-        if (i == j) continue;
-        denominator = Gf.mul(
-          x: denominator,
-          y: Gf.add(
-            x: 1,
-            y: Gf.mul(x: locations[j], y: xiInverse),
-          ),
-        );
-      }
-      res[pos] = Gf.add(
-        x: res[pos],
-        y: Gf.mul(
-          x: Gf.evalPoly(errorEvaluator, xiInverse),
-          y: Gf.inv(x: denominator),
-        ),
-      );
-    }
-    return res;
+    return (quotient: quotient, remainder: remainder);
   }
 }
 

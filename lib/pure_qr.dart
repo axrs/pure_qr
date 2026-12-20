@@ -21,6 +21,7 @@ export 'src/info.dart';
 export 'src/painter.dart';
 export 'src/pattern.dart' show Pattern;
 export 'src/result_image.dart';
+export 'src/rs.dart';
 export 'src/worker.dart';
 
 /// Options controlling QR code generation in [encodeQR].

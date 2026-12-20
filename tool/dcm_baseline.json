@@ -10,11 +10,7 @@
     "avoid-default-tostring": 2
   },
   "lib/src/worker.dart": {
-    "avoid-enum-values-by-index": 6,
-    "avoid-missing-completer-stack-trace": 3,
-    "move-variable-closer-to-its-usage": 1,
-    "prefer-correct-json-casts": 1,
-    "prefer-shorthands-with-enums": 5
+    "avoid-missing-completer-stack-trace": 3
   },
   "test/src/debug_test.dart": {
     "prefer-shorthands-with-enums": 1

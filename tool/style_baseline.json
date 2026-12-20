@@ -3,17 +3,11 @@
     "Bitmap._defined": {
       "mutable-field": 1
     },
-    "Bitmap._fillRectConst": {
-      "positional-parameters": 5
-    },
     "Bitmap._fullWords": {
       "mutable-field": 1
     },
     "Bitmap._height": {
       "mutable-field": 1
-    },
-    "Bitmap._rect": {
-      "function-length": 21
     },
     "Bitmap._tailMask": {
       "mutable-field": 1
@@ -37,40 +31,6 @@
     },
     "DecoderBuffers._brightness": {
       "mutable-field": 1
-    }
-  },
-  "lib/src/gf.dart": {
-    "Gf.euclidian": {
-      "function-length": 37
-    },
-    "Rs.decode": {
-      "function-length": 61
-    }
-  },
-  "lib/src/worker.dart": {
-    "QrWorker._deserializeResult": {
-      "function-length": 50
-    },
-    "QrWorker._handleResponse": {
-      "function-length": 25
-    },
-    "QrWorker._isProcessing": {
-      "mutable-field": 1
-    },
-    "QrWorker._nextId": {
-      "mutable-field": 1
-    },
-    "QrWorker._nextRequest": {
-      "mutable-field": 1
-    },
-    "QrWorker._sendRequest": {
-      "function-length": 23
-    },
-    "QrWorker._serializeResult": {
-      "function-length": 45
-    },
-    "QrWorker._workerEntry": {
-      "function-length": 73
     }
   }
 }

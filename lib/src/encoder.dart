@@ -3,8 +3,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pure_qr/src/debug.dart';
-import 'package:pure_qr/src/gf.dart';
 import 'package:pure_qr/src/info.dart';
+import 'package:pure_qr/src/rs.dart';
 import 'package:pure_qr/src/segment.dart';
 
 /// Encodes [str] as UTF-8 bytes; the default encoder for [encodeBytes].

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:pure_qr/src/gf.dart';
+import 'package:pure_qr/src/rs.dart';
 import 'package:test/test.dart';
 
 void main() {

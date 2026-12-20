@@ -17,9 +17,11 @@ const allowedLibraries = {
   'dart:typed_data',
 };
 
-/// The other Dart libraries that one file of `lib` can import. Only the worker starts an isolate.
+/// The other Dart libraries that some files of `lib` can import. Only the worker starts an isolate.
 const allowedInFile = {
   'lib/src/worker.dart': {'dart:isolate'},
+  'lib/src/worker_isolate.dart': {'dart:isolate'},
+  'lib/src/worker_messages.dart': {'dart:isolate'},
 };
 
 /// A broken import rule.
