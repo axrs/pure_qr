@@ -88,6 +88,15 @@ tasks:
     cmds:
       - dart run tool/check_dcm.dart {{.CLI_ARGS}}
 
+  example:
+    desc: Check the Android example app in example. It needs Flutter, so CI does not run it.
+    dir: example
+    cmds:
+      - flutter pub get
+      - dart format --output=none --set-exit-if-changed lib test
+      - dart analyze --fatal-infos
+      - flutter test
+
   workflows:
     desc: Fail if a GitHub workflow does more than call task.
     cmds:

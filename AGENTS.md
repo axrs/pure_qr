@@ -27,6 +27,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/worker.dart`, `worker_isolate.dart`, `worker_messages.dart` | `QrWorker`, which decodes in a background isolate |
 | `benchmark/` | The benchmarks of the encoder and the decoder |
 | `tool/` | The scripts of the checks, with their tests in `test/tool/` |
+| `example/` | A Flutter app for Android that reads codes from the camera. It has its own `pubspec.yaml` and tests |
 | `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
 
 The package started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (generation and core decoding) and [Yomu](https://github.com/rebaz94/yomu) (detection). When behaviour is unclear, compare with them and with the QR standard, ISO/IEC 18004.
@@ -54,6 +55,7 @@ task benchmark:detection             # the codes that the decoder reads in photo
 task benchmark                       # the benchmarks; run nothing else at the same time
 task benchmark:compare               # the comparison with the JavaScript qr, for the README
 task lint                            # DCM, only when the user asks for it; never on CI
+task example                         # the format, analysis and tests of the example app; needs Flutter, never on CI
 ```
 
 Run `task check` before you stop at a commit point. CI calls the same tasks.

@@ -15,6 +15,8 @@ analyzer:
     # The submodules have code and fixtures of other projects.
     - 'yomu/**'
     - 'test/vectors/**'
+    # The example is a Flutter app with its own analysis. "task example" checks it.
+    - 'example/**'
 
 linter:
   rules:

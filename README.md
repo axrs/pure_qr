@@ -195,6 +195,10 @@ await worker.dispose();
 
 After `dispose`, each request completes with an `Exception`.
 
+The [`example`](example) folder has a complete Android app with this code. It draws a box around each code on the
+camera preview, keeps a list of the codes, shows the decode time and the frames per second, and lets you change the
+options while the camera runs.
+
 ### Many images with no worker
 
 If you decode many images in one isolate, use one `QrDecoderState` to reuse the large buffers. This gives the garbage
@@ -441,6 +445,7 @@ task check      # Run every check: format, analysis, imports, style, workflows a
 task coverage   # Run the tests and write coverage/lcov.info
 task benchmark  # Run the benchmarks of pure_qr
 task benchmark:detection  # Count the codes that decodeMulti reads in photos
+task example    # Check the Android example app (needs Flutter)
 ```
 
 The tests cover 97% of the lines of `lib`. [AGENTS.md](AGENTS.md) has the rules of the workflow, and
