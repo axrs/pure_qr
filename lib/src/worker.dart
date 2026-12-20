@@ -9,12 +9,14 @@ import 'package:pure_qr/src/info.dart';
 /// Use [spawn] to create a new worker.
 class QrWorker {
   QrWorker._({
+    required this._receivePort,
     required this._sendPort,
     required this._responses,
   }) {
     _subscription = _responses.listen(_handleResponse);
   }
 
+  final ReceivePort _receivePort;
   final SendPort _sendPort;
   final Stream<Object?> _responses;
   late final StreamSubscription<Object?> _subscription;
@@ -35,6 +37,7 @@ class QrWorker {
     final sendPort = await responses.first as SendPort;
 
     return QrWorker._(
+      receivePort: receivePort,
       sendPort: sendPort,
       responses: responses,
     );
@@ -203,6 +206,8 @@ class QrWorker {
   Future<void> dispose() async {
     _sendPort.send('shutdown');
     await _subscription.cancel();
+    // An open port keeps the isolate of the caller alive.
+    _receivePort.close();
     for (final completer in _pending.values) {
       completer.completeError(Exception('Worker disposed'));
     }

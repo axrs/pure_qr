@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:pure_qr/pure_qr.dart';
@@ -8,7 +10,19 @@ import 'package:test/test.dart';
 
 import 'test_utils.dart';
 
+/// Spawns a worker and disposes it. The isolate that runs this function stops only if it has no open port.
+void _spawnAndDispose(Object? _) => unawaited(QrWorker.spawn().then((worker) => worker.dispose()));
+
 void main() {
+  test('dispose closes each port, so the isolate that owns the worker can stop', () async {
+    final exit = ReceivePort();
+    addTearDown(exit.close);
+    final isolate = await Isolate.spawn(_spawnAndDispose, null, onExit: exit.sendPort);
+    addTearDown(() => isolate.kill(priority: Isolate.immediate));
+
+    await expectLater(exit.first.timeout(const Duration(seconds: 10)), completes);
+  });
+
   group('QrWorker', () {
     late QrImage sampleImage;
 
