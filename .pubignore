@@ -1,0 +1,28 @@
+# The files that the published package does not have. Pub reads this file instead of .gitignore, so it repeats the
+# rules of .gitignore.
+
+# The fixtures of the tests. They are git submodules of other projects.
+/yomu/
+/test/vectors/
+
+# https://dart.dev/tools/private-files
+# Created by `dart pub`
+.dart_tool/
+
+# Avoid committing pubspec.lock for library packages; see
+# https://dart.dev/tools/pub/private-files#pubspec-lock.
+pubspec.lock
+
+# Build output, API docs and coverage.
+build/
+coverage/
+doc/api/
+*.js.deps
+*.js.map
+
+# IDEs and OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
