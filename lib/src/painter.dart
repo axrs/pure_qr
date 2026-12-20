@@ -139,7 +139,8 @@ Uint32List _dataPositions(Bitmap tpl) {
     }
     up = !up;
   }
-  return .sublistView(positions, 0, count);
+  // This is a copy, and not a view. See the note about views in GUIDELINES.md.
+  return positions.sublist(0, count);
 }
 
 /// Draws a complete QR code bitmap from encoded [data] (see `encodeBytes`)

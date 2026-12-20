@@ -59,6 +59,7 @@ In return:
 - **Keep it local.** The public function around the hot path still reads as a list of steps.
 - **Explain it.** A comment says why the code has this form.
 - **Don't allocate in the loop.** Make lists, records and closures before the loop. Wrap a log message in the closure of `qrLog`, and don't call `qrLog` for each pixel.
+- **Copy a list, don't make a view of it.** Use `sublist`, not `sublistView` or `view`. When a compiled program has a view of a `Uint8List` or a `Uint32List`, the compiler makes other reads of such lists slower: one view in the encoder made the decoder need 50% more time.
 - **Mind the web.** In JavaScript, bitwise operators give 32-bit results and an `int` is exact only to 2^53. Keep words at 32 bits, and mask them with `0xFFFFFFFF`.
 
 ## Arguments

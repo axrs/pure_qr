@@ -130,11 +130,6 @@
       "function-length": 26
     }
   },
-  "lib/src/encoder.dart": {
-    "Interleaver.encode": {
-      "function-length": 23
-    }
-  },
   "lib/src/gf.dart": {
     "Gf.euclidian": {
       "function-length": 37

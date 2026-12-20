@@ -47,29 +47,32 @@ class Interleaver {
   /// correction codewords, and returns the interleaved data followed by
   /// the interleaved error correction bytes.
   Uint8List encode(Uint8List bytes) {
-    final cap = QrInfo.capacity(version: version, ecc: ecc);
-    final rs = Rs(eccWords: cap.words);
+    final blocks = _splitBlocks(bytes);
+    final rs = Rs(
+      eccWords: QrInfo.capacity(version: version, ecc: ecc).words,
+    );
+    final data = interleaveBytes(blocks);
+    final correction = interleaveBytes([for (final block in blocks) rs.encode(block)]);
+    return Uint8List(data.length + correction.length)
+      ..setAll(0, data)
+      ..setAll(data.length, correction);
+  }
 
+  /// Splits [bytes] into the short blocks, and then the long blocks, which have one more byte.
+  List<Uint8List> _splitBlocks(Uint8List bytes) {
+    final (:numBlocks, :shortBlocks, :blockLen, words: _, capacity: _, total: _) = QrInfo.capacity(
+      version: version,
+      ecc: ecc,
+    );
     final blocks = <Uint8List>[];
-    final eccBlocks = <Uint8List>[];
-
-    var offset = 0;
-    for (var i = 0; i < cap.numBlocks; i++) {
-      final isShort = i < cap.shortBlocks;
-      final len = cap.blockLen + (isShort ? 0 : 1);
-      final block = Uint8List.sublistView(bytes, offset, offset + len);
-      blocks.add(block);
-      eccBlocks.add(rs.encode(block));
-      offset += len;
+    var start = 0;
+    for (var i = 0; i < numBlocks; i++) {
+      final end = start + blockLen + (i < shortBlocks ? 0 : 1);
+      // This is a copy, and not a view. See the note about views in GUIDELINES.md.
+      blocks.add(bytes.sublist(start, end));
+      start = end;
     }
-
-    final resBlocks = interleaveBytes(blocks);
-    final resECC = interleaveBytes(eccBlocks);
-
-    final res = Uint8List(resBlocks.length + resECC.length)
-      ..setAll(0, resBlocks)
-      ..setAll(resBlocks.length, resECC);
-    return res;
+    return blocks;
   }
 }
 
