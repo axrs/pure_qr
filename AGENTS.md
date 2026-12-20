@@ -39,6 +39,7 @@ task analysis                        # the checks with no tests, and the STE war
 task test -- test/src/gf_test.dart   # the tests of one file
 task coverage                        # the tests, with coverage/lcov.info
 task benchmark                       # the benchmarks; run nothing else at the same time
+task benchmark:compare               # the comparison with the JavaScript qr, for the README
 task lint                            # DCM, only when the user asks for it; never on CI
 ```
 
@@ -87,7 +88,7 @@ Each symbol that `lib/pure_qr.dart` exports is public API. Some exports have no 
 - **State is optional and not shared.** `QrDecoderState` only reuses buffers: a decode with a state gives the same result as a decode without it. One state belongs to one isolate.
 - **The worker mirrors the decoder.** `QrWorker` sends options and results between isolates as maps. When you add a field to `QrImage`, `QrDecodeOptions` or `QrDecodeResult`, add it to both sides of `worker.dart`, with a test.
 - **Performance is a feature.** Measure a change to a hot path with `task benchmark` before and after, and report the two results. See [GUIDELINES.md](GUIDELINES.md#hot-paths).
-- **Coverage.** The README promises 100% coverage of the business logic. New code comes with its tests.
+- **Coverage.** New code comes with its tests. Do not let the number in the README go down.
 
 ## Code comments: ASD-STE100
 

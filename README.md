@@ -1,227 +1,194 @@
 # Pure QR
 
-A minimal, **zero-dependency**, pure Dart QR code generator & reader.
+A QR code generator and reader in pure Dart, with **no runtime dependencies** and no native code.
 
-Started as a port of [Paul Millr's QR](https://github.com/paulmillr/qr) (generation and core decoding) and the Dart 
-[Yomu](https://github.com/rebaz94/yomu) library (detection and reading), combined into a single package.
+It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (generation and core decoding) and
+[Yomu](https://github.com/rebaz94/yomu) (detection), combined into one package.
 
 > [!NOTE]
-> **This project is mainly driven by AI.** The vast majority of the code, tests, and documentation
-> were written by AI agents working under human direction and review. Treat it accordingly: read the
-> code, run the tests, and report anything suspicious.
+> **This project is mainly driven by AI.** AI agents wrote most of the code, tests and documentation, under human
+> direction and review. Read the code, run the tests, and report anything suspicious.
+
+- [Features](#features)
+- [Installation](#installation)
+- [Generate a code](#generate-a-code)
+- [Read a code](#read-a-code)
+- [API overview](#api-overview)
+- [Performance](#performance)
+- [Development](#development)
 
 ## Features
 
-- **Generate** QR codes (versions 1–40, all error correction levels, automatic or manual
-  encoding/version/mask selection).
-- **Read** QR codes from raw pixel data (RGB, RGBA, or grayscale) — including **multiple codes in
-  one image**.
-- **Zero runtime dependencies** — pure Dart, no native code, usable everywhere Dart runs (VM,
-  Flutter, Web).
-- Fully tested with 100% business logic coverage.
+- **Generate** QR codes of versions 1–40 with every error correction level. The encoding, version and mask are
+  automatic, or you choose them.
+- **Read** one or more QR codes from raw RGB, RGBA or grayscale pixels, including rows with padding.
+- **Get the image of a code** that was read: cropped, normalized or as modules.
+- **Decode in the background** with `QrWorker`, which skips old camera frames.
+
+| Platform | Generate and read | `QrWorker` |
+|---|:---:|:---:|
+| Dart VM and Flutter on mobile and desktop | Yes | Yes |
+| Web | Yes | No, because the web has no isolates |
+
+**Not supported:** kanji mode, for both generation and reading. The reader skips an ECI designator and reads the bytes as
+UTF-8, or as Latin-1 if they are not valid UTF-8.
 
 ## Installation
+
+Pure QR needs Dart 3.14.2 or later.
 
 ```yaml
 dependencies:
   pure_qr: ^1.1.0
 ```
 
-```dart
-import 'package:pure_qr/pure_qr.dart';
-```
+## Generate a code
 
-## Examples
-
-### 1. Generating a QR code
+`encodeQR` returns a `Bitmap` in which `true` is a dark module. The defaults are medium error correction and a border of
+2 modules.
 
 ```dart
 import 'package:pure_qr/pure_qr.dart';
 
 void main() {
-  // Simple: sensible defaults (medium ECC, auto version/encoding/mask, 2-module border).
-  final qr = encodeQR(text: 'https://example.com');
+  final code = encodeQR(text: 'https://example.com');
+  print(code.toASCII());
+}
+```
 
-  // Print to the terminal.
-  print(qr.toASCII());
+Use `QrOpts` to control the result, and `get` to draw the code in any format:
 
-  // Full control over generation options.
-  final custom = encodeQR(
+```dart
+import 'package:pure_qr/pure_qr.dart';
+
+void main() {
+  final code = encodeQR(
     text: 'HELLO WORLD',
     opts: const QrOpts(
       ecc: ErrorCorrection.high,
-      // low | medium | quartile | high
       encoding: EncodingType.alphanumeric,
-      // auto-detected when omitted
       version: 2,
-      // 1..40, smallest fitting version when omitted
       mask: 3,
-      // 0..7, best mask when omitted
       border: 4,
-      // quiet-zone width in modules
-      scale: 4, // integer pixel scale factor
+      scale: 4,
     ),
   );
 
-  // Access the raw modules to render however you like (SVG, canvas, image, ...).
-  for (var y = 0; y < custom.height; y++) {
-    for (var x = 0; x < custom.width; x++) {
-      final bool dark = custom.get(x: x, y: y);
-      // draw a dark/light module at (x, y)
+  for (var y = 0; y < code.height; y++) {
+    for (var x = 0; x < code.width; x++) {
+      final isDark = code.get(x: x, y: y);
+      // Draw the pixel at (x, y).
     }
   }
 }
 ```
 
-### 2. Detecting & decoding from an image
+| Option | Values | Default |
+|---|---|---|
+| `ecc` | `low`, `medium`, `quartile`, `high` | `medium` |
+| `encoding` | `numeric`, `alphanumeric`, `byte` | The smallest that fits the text |
+| `version` | 1–40 | The smallest that fits the text |
+| `mask` | 0–7 | The mask with the lowest penalty |
+| `border` | Width of the quiet zone, in modules | 2 |
+| `scale` | Pixels for each module | 1 |
 
-`QrDecoder` works on raw pixel bytes wrapped in a `QrImage`, so you can pair it with any image
-loader. Here we use [`package:image`](https://pub.dev/packages/image) to load a PNG (only needed by
-*your* app — `pure_qr`
-itself has no dependencies):
+The QR standard asks for a border of 4 modules. Use `border: 4` if the area around the code is not light.
+
+`encodeQR` throws an `Exception` if the text does not fit.
+
+## Read a code
+
+### From an image file
+
+The decoder reads raw pixels, so you can use any image loader. This example uses
+[`image`](https://pub.dev/packages/image), which your app must add as a dependency:
 
 ```dart
 import 'dart:io';
 
-import 'package:pure_qr/pure_qr.dart';
 import 'package:image/image.dart' as img;
+import 'package:pure_qr/pure_qr.dart';
 
 void main() {
   final decoded = img.decodePng(File('qr.png').readAsBytesSync())!;
-  final rgba = decoded.convert(numChannels: 4).getBytes(order: img.ChannelOrder.rgba);
-
   final image = QrImage(
     width: decoded.width,
     height: decoded.height,
-    data: rgba,
-    format: ImageFormat.rgba, // also: ImageFormat.rgb, ImageFormat.grayscale
+    data: decoded.convert(numChannels: 4).getBytes(order: img.ChannelOrder.rgba),
+    format: ImageFormat.rgba,
   );
 
-  // Decode a single code (throws if nothing is found).
-  final result = QrDecoder.decode(image);
-  print(result.text); // decoded payload
-  print(result.bounds); // pixel bounding box in the source image
-  print('v${result.version} ecc=${result.ecc} mask=${result.mask}');
-
-  // Or decode every code in the image (never throws, deduplicated by payload).
-  for (final r in QrDecoder.decodeMulti(image)) {
-    print('${r.text} @ ${r.bounds}');
+  for (final result in QrDecoder.decodeMulti(image)) {
+    print('${result.text} at ${result.bounds}');
   }
 }
 ```
 
-Each `QrDecodeResult` includes the decoded `text`, pixel `bounds`, finder-pattern `points`,
-`version`, module `size`, `ecc` level, `mask` index, and estimated `moduleSize`.
+| Method | Returns | If there is no code |
+|---|---|---|
+| `QrDecoder.decode` | The most prominent code | Throws an `Exception` |
+| `QrDecoder.decodeMulti` | Every code, with each text only one time | Returns an empty list |
 
-### 3. Extracting QR result images
+Both methods throw an `ArgumentError` for options that are not valid.
 
-You can request optional image data for the decoded QR code (cropped, perspective-corrected, or the
-raw module matrix).
+### From a camera
 
-```dart
-final options = QrDecodeOptions(
-  resultImage: QrResultImageOptions(
-    mode: QrResultImageMode.normalized, // perspective-corrected square
-    format: QrResultImageFormat.grayscale,
-    maxDimension: 256, // limit output size
-  ),
-);
-
-final result = QrDecoder.decode(image, options: options);
-final resultImage = result.resultImage;
-
-if (resultImage != null) {
-  print('Extracted image: ${resultImage.width}x${resultImage.height}');
-  // use resultImage.data (Uint8List)
-}
-```
-
-### 4. Detecting from a camera stream (Flutter)
-
-Because the decoder consumes raw bytes, wiring it to a live camera feed (e.g. the
-[`camera`](https://pub.dev/packages/camera) plugin) is straightforward. Grayscale frames are the
-fastest path — on Android, the Y plane of a YUV420 frame is already a grayscale image:
+`QrWorker` decodes in a background isolate, so the UI stays smooth. While it decodes one frame, it keeps only the newest
+of the frames that arrive. This example uses the [`camera`](https://pub.dev/packages/camera) plugin of Flutter:
 
 ```dart
-import 'package:camera/camera.dart';
+import 'package:camera/camera.dart' hide ImageFormat;
 import 'package:pure_qr/pure_qr.dart';
 
-var busy = false;
+Future<void> startScanning(CameraController controller, QrWorker worker) async {
+  await controller.startImageStream((frame) async {
+    final plane = frame.planes.first;
+    final image = QrImage(
+      width: frame.width,
+      height: frame.height,
+      data: plane.bytes,
+      // Android: the first plane of YUV420 is the brightness. iOS: BGRA.
+      format: frame.format.group == ImageFormatGroup.bgra8888 ? ImageFormat.rgba : ImageFormat.grayscale,
+      bytesPerRow: plane.bytesPerRow,
+    );
 
-Future<void> startScanning(CameraController controller) async {
-  await controller.startImageStream((CameraImage frame) {
-    if (busy) return; // skip frames while a decode is in flight
-    busy = true;
     try {
-      // YUV420: plane 0 is luminance — use it directly as grayscale.
-      final image = QrImage(
-        width: frame.width,
-        height: frame.height,
-        data: frame.planes[0].bytes,
-        format: ImageFormat.grayscale,
-      );
-
-      final results = QrDecoder.decodeMulti(image);
-      for (final r in results) {
-        print('Found QR: ${r.text} at ${r.bounds}');
-      }
-    } finally {
-      busy = false;
+      final result = await worker.decode(image);
+      print('Found: ${result.text}');
+    } on Exception {
+      // The frame has no code, or a newer frame replaced it.
     }
   });
 }
 ```
 
-On iOS (BGRA8888) convert the frame to RGBA/grayscale first, or feed the bytes with
-`ImageFormat.rgba` after reordering channels. For best throughput, decode frames on a background
-isolate and throttle to a few frames per second.
+Always give `bytesPerRow`, because many cameras add padding to each row. `ImageFormat.rgba` also reads BGRA: the
+brightness gives the same weight to red and blue.
 
-### 5. High-performance decoding (State reuse)
-
-For video streams or high-frequency decoding, you can reuse internal buffers to significantly
-reduce garbage collection pressure. The `QrDecoderState` pools large allocations like the
-luminance buffer and binarization scratchpad:
-
-```dart
-
-final state = QrDecoderState();
-
-void onFrame(QrImage frame) {
-  // Pass the state to reuse its internal buffers.
-  // The state is not thread-safe; use one per isolate/thread.
-  final results = QrDecoder.decodeMulti(frame, state: state);
-  // ...
-}
-```
-
-### 6. Background decoding with QrWorker
-
-For even better performance, especially in UI apps, use `QrWorker` to move decoding to a
-background isolate. It handles isolate spawning, uses `TransferableTypedData` for efficient
-zero-copy memory sharing, and **automatically manages its own `QrDecoderState`** to reuse
-buffers between frames:
+Create one worker and use it for all the frames:
 
 ```dart
 final worker = await QrWorker.spawn();
-
-// The worker supports "latest wins" backpressure: if a new frame arrives
-// while the previous one is still decoding, the old one is dropped.
-// It also reuses internal buffers internally to minimize GC pressure.
-try {
-  final result = await worker.decode(image);
-  print('Found: ${result.text}');
-} catch (e) {
-  // Handle 'Superseded by a newer frame' or actual decode errors.
-}
-
-// When done:
+// Scan the frames.
 await worker.dispose();
 ```
 
-### 7. Working with custom strides
+After `dispose`, each request completes with an `Exception`.
 
-If your image data has padding at the end of rows (bytes-per-row > width * bytes-per-pixel)
-or non-standard pixel spacing, use `bytesPerRow` and `pixelStride`:
+### Many images with no worker
+
+If you decode many images in one isolate, use one `QrDecoderState` to reuse the large buffers. This gives the garbage
+collector less work. Do not share a state between isolates. `QrWorker` already has its own state.
+
+```dart
+final state = QrDecoderState();
+
+List<QrDecodeResult> readFrame(QrImage frame) => QrDecoder.decodeMulti(frame, state: state);
+```
+
+### Pixels with padding
+
+`QrImage` calculates the layout of the pixels from `format`. If your data is different, set these two values:
 
 ```dart
 final image = QrImage(
@@ -229,59 +196,80 @@ final image = QrImage(
   height: height,
   data: bytes,
   format: ImageFormat.rgb,
-  bytesPerRow: 2048,
-  // e.g. row alignment
-  pixelStride: 4, // e.g. RGB data in a 4-byte-per-pixel buffer
+  bytesPerRow: 2048, // Each row starts 2048 bytes after the previous row.
+  pixelStride: 4, // Each RGB pixel uses 4 bytes.
 );
 ```
 
+### The image of the code
+
+The options can ask for an image of each code:
+
+```dart
+final result = QrDecoder.decode(
+  image,
+  options: const QrDecodeOptions(
+    resultImage: QrResultImageOptions(mode: QrResultImageMode.crop, padding: 8, maxDimension: 256),
+  ),
+);
+
+final crop = result.resultImage!;
+print('${crop.width}×${crop.height} pixels, ${crop.data.length} bytes');
+```
+
+| `mode` | Image | `format` |
+|---|---|---|
+| `none` (default) | No image | Any |
+| `crop` | The part of the source around the code | `source`, `grayscale`, `rgba` |
+| `normalized` | The code without perspective, one pixel for each module | `grayscale`, `rgba`, `binary` |
+| `modules` | The modules that were decoded, one pixel for each module | `grayscale`, `binary` |
+| `full` | The whole source image | Any |
+
+The default `format` is `source`, so set it for `normalized` and `modules`. `padding` applies only to `crop`.
+`maxDimension` makes a large image smaller, but never makes an image larger.
+
 ## API overview
 
-| Symbol                         | Purpose                                                                                 |
-|--------------------------------|-----------------------------------------------------------------------------------------|
-| `encodeQR({text, opts})`       | Encode text into a QR code `Bitmap`.                                                    |
-| `QrOpts`                       | Generation options: `ecc`, `encoding`, `version`, `mask`, `border`, `scale`.            |
-| `Bitmap`                       | The module grid; `get(x:, y:)`, `toString()`, `toASCII()`, `scale(...)`, `border(...)`. |
-| `QrImage`                      | Raw pixel input for decoding: `width`, `height`, `data`, `format`.                      |
-| `QrDecoder.decode(image)`      | Decode a single QR code (throws when none found).                                       |
-| `QrDecoder.decodeMulti(image)` | Decode all QR codes in an image (never throws).                                         |
-| `QrDecodeOptions`              | Decoding options: `resultImage` extraction settings.                                    |
-| `QrResultImageOptions`         | Image extraction: `mode`, `format`, `padding`, `maxDimension`.                          |
-| `QrResultImage`                | Extracted image data: `width`, `height`, `data`, `format`, `sourceRect`.                |
-| `QrDecoderState`               | Reusable buffers to reduce GC pressure during repeated decodes.                         |
-| `QrWorker`                     | Background isolate decoder with zero-copy data transfer.                                |
-| `QrDecodeResult`               | Decoded payload plus location and code parameters.                                      |
+| Symbol | Purpose |
+|---|---|
+| `encodeQR` | Encodes text to a `Bitmap` |
+| `QrOpts` | The options of `encodeQR` |
+| `Bitmap` | A grid of modules: `get`, `width`, `height`, `scale`, `border`, `toASCII` |
+| `QrImage` | The pixels to decode: `width`, `height`, `data`, `format`, `bytesPerRow`, `pixelStride` |
+| `QrDecoder` | Decodes one code (`decode`) or every code (`decodeMulti`) |
+| `QrDecodeResult` | `text`, `bounds`, `points`, `version`, `size`, `ecc`, `mask`, `moduleSize`, `resultImage` |
+| `QrDecodeOptions`, `QrResultImageOptions` | Ask for an image of the code |
+| `QrResultImage` | The image of the code, and its `sourceRect` in the source |
+| `QrDecoderState` | Buffers to reuse between decodes |
+| `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `decodeMulti`, `dispose` |
+
+The package also exports its low-level parts, such as `QrInfo`, `Gf` and `Rs`.
 
 ## Performance
 
-`pure_qr` is benchmarked against the foundation JavaScript
-[`qr`](https://github.com/paulmillr/qr) library using identical workloads: the same texts are
-encoded with the same options, and the decoders consume byte-for-byte identical grayscale images.
-Numbers below were measured on the same machine (Dart 3.12.2 VM vs Node v25.9.0). Each figure is
-the **average time per operation** (total elapsed time ÷ operations completed) over a 2-second
-measurement window after a 500 ms warmup, alongside the resulting throughput in operations per
-second.
+The table compares pure_qr with the latest commit of the JavaScript [`qr`](https://github.com/paulmillr/qr). Both
+libraries encode the same text and decode the same pixels. Lower is better.
 
-| Workload                         | pure_qr (no reuse) | pure_qr (reuse) | qr js (reference) | Relative (reuse) |
-|----------------------------------|-------------------:|----------------:|------------------:|-----------------:|
-| encode small (v1, medium ECC)    |          186.52 µs |               - |         221.55 µs |     1.19× faster |
-| encode large (768 bytes, medium) |        4,745.58 µs |               - |       4,107.56 µs |          ~parity |
-| decode small v1 (scale 4)        |           70.51 µs |        72.23 µs |         131.86 µs |     1.83× faster |
-| decode large (scale 2)           |          832.54 µs |       829.67 µs |       1,205.00 µs |     1.45× faster |
+| Workload | pure_qr, JIT | pure_qr, AOT | `qr`, Node | `qr` is faster by |
+|---|---:|---:|---:|---:|
+| Encode version 1 (11 characters) | 0.147 ms | 0.177 ms | 0.005 ms | 35× |
+| Encode version 22 (768 bytes) | 5.817 ms | 6.149 ms | 0.163 ms | 38× |
+| Encode version 40 (768 bytes) | 20.057 ms | 20.742 ms | 0.403 ms | 51× |
+| Decode version 1 (100×100) | 0.054 ms | 0.058 ms | 0.047 ms | 1.2× |
+| Decode version 22 (218×218) | 1.456 ms | 1.454 ms | 0.459 ms | 3.2× |
+| Decode version 40 (362×362) | 5.078 ms | 5.049 ms | 1.172 ms | 4.3× |
 
-On average, `pure_qr` encodes a small QR code in ~0.19 ms and a large (768-byte) one in
-~4.7 ms; decoding averages ~0.07 ms for a small code and ~0.83 ms for a large one. Reusing
-`QrDecoderState` significantly reduces GC pressure for video streams, though raw CPU time per
-operation remains similar on the VM. In short: encoding performance is on par with the
-JavaScript original, and decoding is ~1.4–1.8× faster. Absolute numbers vary by hardware —
-rerun the benchmarks yourself:
+- **JIT** is `dart run` and the debug mode of Flutter. **AOT** is a compiled program and the release mode of Flutter.
+- The last column compares `qr` with AOT.
+- Each time is the average of one operation in 2 seconds, and the median of 3 rounds.
+- A reused `QrDecoderState` gave almost the same times. It saves memory allocations, not time.
+- Versions: Dart 3.14.2, Node 25.2.1, and `qr` at commit
+  [`0ba1015`](https://github.com/paulmillr/qr/commit/0ba1015), 5 commits after 0.7.2.
+
+The times depend on the computer. To measure them on yours, install git and Node.js 22.18 or later, then run:
 
 ```bash
-# Dart side (also exports the decode test images to benchmark/compare/data)
-dart run benchmark/compare/pmqr_compare_benchmark.dart
-
-# JavaScript side (runs the TypeScript sources cloned in ./qr, requires Node 22.6+)
-node benchmark/compare/js_compare_benchmark.mjs
+task benchmark:compare
 ```
 
 ## Development
@@ -289,23 +277,20 @@ node benchmark/compare/js_compare_benchmark.mjs
 Install the tools of `.tool-versions`. The checks are tasks of [task](https://taskfile.dev/installation):
 
 ```bash
-# Get the git submodules that have the fixtures of the tests (one time)
-task fixtures
-
-# Run every check: format, analysis, imports, style, workflows and tests
-task check
-
-# Run tests with coverage (100% business logic coverage is required)
-task coverage
+task fixtures   # Get the git submodules with the test fixtures (one time)
+task check      # Run every check: format, analysis, imports, style, workflows and tests
+task coverage   # Run the tests and write coverage/lcov.info
+task benchmark  # Run the benchmarks of pure_qr
 ```
 
-[AGENTS.md](AGENTS.md) has the rules of the workflow, and [GUIDELINES.md](GUIDELINES.md) has the rules of the code.
+The tests cover 97% of the lines of `lib`. [AGENTS.md](AGENTS.md) has the rules of the workflow, and
+[GUIDELINES.md](GUIDELINES.md) has the rules of the code.
 
 ## Credits
 
-- [Paul Millr's QR](https://github.com/paulmillr/qr) — the original TypeScript generator/reader this project ports.
-- [Yomu](https://github.com/rebaz94/yomu) — the Dart QR reading library that informed the detection pipeline.
+- [Paul Miller's qr](https://github.com/paulmillr/qr): the TypeScript generator and reader that this package ports.
+- [Yomu](https://github.com/rebaz94/yomu): the Dart reader that the detection comes from.
 
 ## License
 
-See the repository for license details.
+[MIT](LICENSE)
