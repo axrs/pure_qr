@@ -8,29 +8,32 @@ import 'package:pure_qr/src/debug.dart';
 ///
 /// This implementation uses a primitive polynomial of 0x11d (x^8 + x^4 + x^3 + x^2 + 1).
 class Gf {
-  static final Uint8List _exp = Uint8List(256);
-  static final Uint8List _log = Uint8List(256);
+  // Dart builds each table on its first use. Do not build them in an `assert`, because a release build removes it.
+  static final Uint8List _exp = _buildExp();
+  static final Uint8List _log = _buildLog(_exp);
 
-  static final bool _initialized = (() {
+  static Uint8List _buildExp() {
     const pPoly = 0x11d;
+    final exp = Uint8List(256);
     var x = 1;
     for (var i = 0; i < 256; i++) {
-      _exp[i] = x;
-      _log[x] = i;
+      exp[i] = x;
       x <<= 1;
       if ((x & 0x100) != 0) x ^= pPoly;
     }
-    return true;
-  })();
+    return exp;
+  }
 
-  /// Ensures the tables are initialized.
-  static void _ensureInitialized() {
-    assert(_initialized, 'The tables should be initialized before use');
+  static Uint8List _buildLog(Uint8List exp) {
+    final log = Uint8List(256);
+    for (var i = 0; i < 256; i++) {
+      log[exp[i]] = i;
+    }
+    return log;
   }
 
   /// Returns α^x in GF(2^8).
   static int exp({required int x}) {
-    _ensureInitialized();
     return _exp[x & 0xFF];
   }
 
@@ -38,7 +41,6 @@ class Gf {
   ///
   /// Throws [ArgumentError] if x is 0.
   static int log({required int x}) {
-    _ensureInitialized();
     if (x == 0) {
       throw ArgumentError('Gf.log: invalid arg=0');
     }
@@ -47,7 +49,6 @@ class Gf {
 
   /// Multiplies two elements in GF(2^8).
   static int mul({required int x, required int y}) {
-    _ensureInitialized();
     if (x == 0 || y == 0) return 0;
     return _exp[(_log[x & 0xFF] + _log[y & 0xFF]) % 255];
   }
@@ -59,7 +60,6 @@ class Gf {
 
   /// Returns x^e in GF(2^8).
   static int pow({required int x, required int e}) {
-    _ensureInitialized();
     if (x == 0) return 0;
     // JS implementation: GF.tables.exp[(GF.tables.log[x] * e) % 255]
     // Note: JS % operator can return negative values if the left side is negative.
@@ -71,7 +71,6 @@ class Gf {
   ///
   /// Throws [ArgumentError] if x is 0.
   static int inv({required int x}) {
-    _ensureInitialized();
     if (x == 0) {
       throw ArgumentError('Gf.inv: invalid arg=0');
     }
