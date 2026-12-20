@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pure_qr/src/bitmap.dart';
-import 'package:pure_qr/src/decoder.dart';
+import 'package:pure_qr/src/despeckle.dart';
 import 'package:test/test.dart';
 
 Bitmap _randomBitmap({required int width, required int height, required math.Random rng}) {
@@ -88,11 +88,11 @@ void main() {
     });
   });
 
-  group('Detector.despeckle', () {
+  group('despeckle', () {
     for (final (w, h) in sizes) {
       test('matches naive 3x3 majority filter for ${w}x$h', () {
         final bm = _randomBitmap(width: w, height: h, rng: rng);
-        expect(Detector.despeckle(bm).toString(), _naiveDespeckle(bm).toString());
+        expect(despeckle(bm).toString(), _naiveDespeckle(bm).toString());
       });
     }
 
@@ -103,7 +103,7 @@ void main() {
           bm.set(x: x, y: y, v: true);
         }
       }
-      final out = Detector.despeckle(bm);
+      final out = despeckle(bm);
       expect(out.get(x: 20, y: 2), isFalse);
       expect(out.get(x: 8, y: 8), isTrue);
     });

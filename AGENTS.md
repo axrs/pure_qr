@@ -9,8 +9,13 @@ pure_qr is a Dart package that generates QR codes and reads them from raw pixels
 | Path | What it has |
 |---|---|
 | `lib/pure_qr.dart` | The public API: `encodeQR`, `QrOpts` and the exports |
-| `lib/src/encoder.dart`, `painter.dart` | Text to code words, and code words to modules |
-| `lib/src/decoder.dart` | Pixels to text: `Binarizer`, `Detector`, `QrDecoder`, and the result types |
+| `lib/src/encoder.dart`, `segment.dart`, `painter.dart`, `penalty.dart` | Text to code words, code words to modules, and the score of a mask |
+| `lib/src/decoder.dart` | `QrDecoder`: the outline of a decode. The next four rows are its steps, in order |
+| `lib/src/binarizer.dart`, `brightness.dart`, `block_grid.dart`, `block_measurer.dart`, `threshold.dart`, `despeckle.dart` | Pixels to a black and white `Bitmap` |
+| `lib/src/detector.dart`, `finder.dart`, `finder_scanner.dart`, `run_scanner.dart`, `alignment.dart`, `module_size.dart`, `perspective.dart` | A `Bitmap` to the modules of a code |
+| `lib/src/format_info.dart`, `code_words.dart`, `payload.dart` | Modules to text |
+| `lib/src/code_frame.dart`, `result_image_extractor.dart` | The position of the code and the optional image of the result |
+| `lib/src/image.dart`, `pattern.dart`, `bounds.dart`, `decode_options.dart`, `decode_result.dart`, `result_image.dart`, `decoder_state.dart` | The types of the input, the options, the result and the buffers |
 | `lib/src/bitmap.dart`, `gf.dart`, `info.dart` | The packed bitmap, Galois field and Reed-Solomon arithmetic, and the tables of the QR standard |
 | `lib/src/worker.dart` | `QrWorker`, which decodes in a background isolate |
 | `benchmark/` | The benchmarks of the encoder and the decoder |

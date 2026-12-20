@@ -14,6 +14,7 @@
 - fix: ignore the bytes after the last pixel of an image
 - fix: read two codes with noise when decodeMulti has a state
 - fix: throw an Exception for a value that is not alphanumeric
+- feature: decode large codes in less than half of the time
 
 ## 1.0.0
 

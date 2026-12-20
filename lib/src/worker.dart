@@ -1,8 +1,15 @@
 import 'dart:async';
 import 'dart:isolate';
 
+import 'package:pure_qr/src/bounds.dart';
+import 'package:pure_qr/src/decode_options.dart';
+import 'package:pure_qr/src/decode_result.dart';
 import 'package:pure_qr/src/decoder.dart';
+import 'package:pure_qr/src/decoder_state.dart';
+import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/info.dart';
+import 'package:pure_qr/src/pattern.dart';
+import 'package:pure_qr/src/result_image.dart';
 
 /// A worker that handles QR decoding in a background isolate.
 ///

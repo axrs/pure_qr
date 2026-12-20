@@ -1,5 +1,8 @@
+import 'package:pure_qr/src/alignment.dart';
 import 'package:pure_qr/src/bitmap.dart';
-import 'package:pure_qr/src/decoder.dart';
+import 'package:pure_qr/src/detector.dart';
+import 'package:pure_qr/src/module_size.dart';
+import 'package:pure_qr/src/pattern.dart';
 import 'package:test/test.dart';
 
 /// Draws a finder pattern with the center ([x], [y]) and modules of 2 pixels.
@@ -18,13 +21,13 @@ void main() {
   test('the run length is not a number if the line leaves the bitmap with no run', () {
     final blank = Bitmap(width: 40, height: 40);
 
-    expect(Detector.bwbRunLength(bm: blank, fromX: 5.3, fromY: 5.6, toX: 30.1, toY: 2.2), isNaN);
+    expect(measureFinder(blank, (x: 5.3, y: 5.6), (x: 30.1, y: 2.2)), isNaN);
   });
 
   test('the search for an alignment pattern stays in the bitmap at the top edge', () {
     final blank = Bitmap(width: 40, height: 40);
 
-    expect(() => Detector.findAlignment(bm: blank, est: _at(20, 5), allowanceFactor: 4), throwsException);
+    expect(() => findAlignment(bm: blank, est: _at(20, 5), allowanceFactor: 4), throwsException);
   });
 
   test('a trio with no module size that the detector can measure throws an Exception', () {

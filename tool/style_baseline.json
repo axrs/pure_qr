@@ -31,103 +31,12 @@
       "positional-parameters": 4
     }
   },
-  "lib/src/decoder.dart": {
-    "Binarizer.toBitmap": {
-      "function-length": 326
-    },
-    "Detector._distance": {
-      "positional-parameters": 4
-    },
-    "Detector._distance2": {
-      "positional-parameters": 4
-    },
-    "Detector._readInfoBits": {
-      "function-length": 39
-    },
-    "Detector._single": {
-      "function-length": 48
-    },
-    "Detector.bwbRunLength": {
-      "function-length": 31
-    },
-    "Detector.checkPattern": {
-      "function-length": 36
-    },
-    "Detector.collectFinderCandidates": {
-      "function-length": 160
-    },
-    "Detector.collectFinderCandidates.check": {
-      "function-length": 53
-    },
-    "Detector.despeckle": {
-      "function-length": 103
-    },
-    "Detector.despeckle.hSum": {
-      "function-length": 21
-    },
-    "Detector.detectMulti": {
-      "function-length": 27
-    },
-    "Detector.detectTrio": {
-      "function-length": 74
-    },
-    "Detector.findAlignment": {
-      "function-length": 81
-    },
-    "Detector.findFinder": {
-      "function-length": 42
-    },
-    "Detector.findFinderMulti": {
-      "function-length": 31
-    },
-    "Detector.isValidTrio": {
-      "function-length": 26
-    },
-    "Detector.orderTrio": {
-      "function-length": 29
-    },
-    "Detector.parseInfo": {
-      "function-length": 77
-    },
-    "Detector.scanLine": {
-      "function-length": 43
-    },
-    "Detector.squareToQuadrilateral": {
-      "function-length": 22,
-      "positional-parameters": 8
-    },
-    "Detector.transform": {
-      "function-length": 90
-    },
-    "QrDecoder._decodeAllInBitmap": {
-      "function-length": 21
-    },
-    "QrDecoder._decodePayload": {
-      "function-length": 81
-    },
-    "QrDecoder._extractResultImage": {
-      "function-length": 115
-    },
-    "QrDecoder._toResult": {
-      "function-length": 49
-    },
-    "QrDecoder._writePixel": {
-      "positional-parameters": 4
-    },
-    "QrDecoder.decode": {
-      "function-length": 22
-    },
-    "QrDecoder.decodeBitmapDetailed": {
-      "function-length": 97
-    },
-    "QrDecoderState._blockState": {
+  "lib/src/decoder_state.dart": {
+    "DecoderBuffers._blocks": {
       "mutable-field": 1
     },
-    "QrDecoderState._brightness": {
+    "DecoderBuffers._brightness": {
       "mutable-field": 1
-    },
-    "QrResultImageOptions.validate": {
-      "function-length": 26
     }
   },
   "lib/src/gf.dart": {

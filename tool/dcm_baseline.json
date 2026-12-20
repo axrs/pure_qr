@@ -3,22 +3,6 @@
     "avoid-nullable-interpolation": 1,
     "match-getter-setter-field-names": 3
   },
-  "lib/src/decoder.dart": {
-    "avoid-default-tostring": 4,
-    "avoid-duplicate-constant-values": 1,
-    "avoid-duplicate-initializers": 2,
-    "avoid-inferrable-type-arguments": 3,
-    "avoid-nullable-interpolation": 1,
-    "avoid-passing-self-as-argument": 2,
-    "avoid-unused-local-variable": 2,
-    "avoid-unused-parameters": 1,
-    "avoid-wildcard-cases-with-enums": 1,
-    "match-getter-setter-field-names": 1,
-    "move-variable-closer-to-its-usage": 1,
-    "no-equal-switch-case": 3,
-    "prefer-shorthands-with-enums": 37,
-    "prefer-switch-with-enums": 2
-  },
   "lib/src/encoder.dart": {
     "avoid-default-tostring": 2
   },

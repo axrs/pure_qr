@@ -1,7 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:pure_qr/pure_qr.dart';
-import 'package:pure_qr/src/decoder.dart';
+import 'package:pure_qr/src/alignment.dart';
+import 'package:pure_qr/src/binarizer.dart';
+import 'package:pure_qr/src/detector.dart';
+import 'package:pure_qr/src/finder.dart';
+import 'package:pure_qr/src/image_point.dart';
+import 'package:pure_qr/src/perspective.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -201,7 +206,7 @@ void main() {
       drawAlignment(20, 20);
 
       const est = Pattern(x: 22.5, y: 22.5, moduleSize: 1);
-      final result = Detector.findAlignment(bm: bm, est: est, allowanceFactor: 10);
+      final result = findAlignment(bm: bm, est: est, allowanceFactor: 10);
 
       expect(result.x, closeTo(22.0, 0.5));
       expect(result.y, closeTo(22.0, 0.5));
@@ -276,12 +281,12 @@ void main() {
       // Fiddle with it to make it fail check but be found
       bm.set(x: 103, y: 103, v: false);
 
-      final result = Detector.findFinder(bm);
+      final result = findFinder(bm);
       expect(result.$1, isA<Pattern>());
     });
 
     test('Detector transform static logic should be covered', () {
-      // Testing the static transform method in lib/src/decoder.dart
+      // Testing `sampleCode`
       final bm = Bitmap(width: 10, height: 10)..set(x: 5, y: 5, v: true);
 
       final from = [
@@ -292,7 +297,7 @@ void main() {
       ];
       final to = [(x: 0.0, y: 0.0), (x: 10.0, y: 0.0), (x: 10.0, y: 10.0), (x: 0.0, y: 10.0)];
 
-      final result = Detector.transform(bm: bm, size: 10, from: from, to: to);
+      final result = sampleCode(bm, size: 10, from: [for (final point in from) centerOf(point)], to: to);
       expect(result.get(x: 5, y: 5), isTrue);
     });
   });
