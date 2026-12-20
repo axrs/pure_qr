@@ -107,3 +107,8 @@ tasks:
     desc: Run the benchmarks. Run no other task at the same time, because it changes the results.
     cmds:
       - dart run benchmark/qr_benchmark.dart
+
+  benchmark:compare:
+    desc: Compare with the latest qr of Paul Miller. Run no other task at the same time, because it changes the results.
+    cmds:
+      - dart run benchmark/compare_benchmark.dart
