@@ -76,6 +76,8 @@ In return:
 - **Explain it.** A comment says why the code has this form.
 - **Don't allocate in the loop.** Make lists, records and closures before the loop. Wrap a log message in the closure of `qrLog`, and don't call `qrLog` for each pixel.
 - **Copy a list, don't make a view of it.** Use `sublist`, not `sublistView` or `view`. When a compiled program has a view of a `Uint8List` or a `Uint32List`, the compiler makes other reads of such lists slower: one view in the encoder made the decoder need 50% more time.
+- **Work on many values at the same time.** First pack them in a 32-bit word: 32 modules in `penalty.dart` and `despeckle.dart`, 4 pixels in `block_measurer.dart`. This is fast on each platform.
+- **Use SIMD where a benchmark shows a gain.** Try `Int32x4` and `Float32x4` on a new hot path, and compare the time of the full decode or encode, not only of the loop. Keep SIMD only if the full time is clearly shorter and the output is the same. It must not make the web slower: JavaScript has no SIMD, and there the loop of `despeckle` was 8 times slower. `Int32x4` has no shift, no minimum and no multiplication, and bytes are slow to load into a `Float32x4`. At this time `lib` has no SIMD: in `despeckle` it saved less than 1% of `decodeMulti`, and in `measureBlocks` it was 1.6 times slower than packed words.
 - **Mind the web.** In JavaScript, bitwise operators give 32-bit results and an `int` is exact only to 2^53. Keep words at 32 bits, and mask them with `0xFFFFFFFF`.
 
 ## Argument order
