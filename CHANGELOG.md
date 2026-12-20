@@ -6,6 +6,7 @@
 - feature: Optionally return the image as part of the request
 - fix: close the receive port when a worker is disposed
 - fix: build the Galois field tables when assertions are off
+- fix: stop an image at an angle from throwing an Error
 
 ## 1.0.0
 

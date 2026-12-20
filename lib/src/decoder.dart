@@ -1345,12 +1345,10 @@ class Detector {
     const alignmentPatternSize = [1, 1, 1];
     const alignmentTotalSize = 3;
 
-    final middleY = topY + (bottomY - topY) ~/ 2;
     final height = bottomY - topY + 1;
 
     for (var yGen = 0; yGen < height; yGen++) {
-      final diff = (yGen + 1) ~/ 2;
-      final y = middleY + (yGen % 2 != 0 ? -diff : diff);
+      final y = _rowFromMiddle(topY, bottomY, yGen);
 
       scanLine(
         bm: bm,
@@ -1411,6 +1409,14 @@ class Detector {
     throw Exception('Alignment pattern not found');
   }
 
+  /// Gives the row with this [index] of the rows from [topY] to [bottomY]. The order is from the middle to the edges.
+  static int _rowFromMiddle(int topY, int bottomY, int index) {
+    final diff = (index + 1) ~/ 2;
+    final y = topY + (bottomY - topY) ~/ 2 + (index.isOdd ? -diff : diff);
+    // An even number of rows has one more row below the middle than above it.
+    return y < topY ? bottomY : y;
+  }
+
   static double _single({
     required Bitmap bm,
     required double fromX,
@@ -1448,15 +1454,12 @@ class Detector {
     final xLimit = tx + stepX;
 
     for (var x = fx, y = fy; x != xLimit; x += stepX) {
-      var rx = x;
-      var ry = y;
-      if (steep) {
-        final temp = rx;
-        rx = ry;
-        ry = temp;
-      }
+      final px = (steep ? y : x).toInt();
+      final py = (steep ? x : y).toInt();
+      // The steps can go past a target that is not on a whole pixel. Then stop at the edge of the bitmap.
+      if (!bm.isInside(x: px, y: py)) break;
 
-      final bit = bm.get(x: rx.toInt(), y: ry.toInt());
+      final bit = bm.get(x: px, y: py);
       if ((runPos == 1) == bit) {
         if (runPos == 2) return _distance(x, y, fx, fy);
         runPos++;
@@ -1863,7 +1866,7 @@ class Detector {
     qrLog(
       () => 'Detector.detect: tl=(${tl.x},${tl.y}) tr=(${tr.x},${tr.y}) bl=(${bl.x},${bl.y}) moduleSize=$moduleSize',
     );
-    if (moduleSize < 1.0) throw Exception('invalid moduleSize = $moduleSize');
+    if (moduleSize.isNaN || moduleSize < 1.0) throw Exception('invalid moduleSize = $moduleSize');
 
     final tltr = (_distance(tl.x, tl.y, tr.x, tr.y) / moduleSize + 0.5).toInt();
     final tlbl = (_distance(tl.x, tl.y, bl.x, bl.y) / moduleSize + 0.5).toInt();
@@ -1880,7 +1883,7 @@ class Detector {
 
     final version = (size - 17) ~/ 4;
     qrLog(() => 'Detector.detect: estimated size=$size, version=$version');
-    QrInfo.validateVersion(version);
+    if (version < 1 || version > 40) throw Exception('invalid size = $size');
 
     Pattern? alignmentPattern;
     if (QrInfo.alignmentPatterns(version: version).isNotEmpty) {

@@ -50,7 +50,7 @@
       "function-length": 39
     },
     "Detector._single": {
-      "function-length": 51
+      "function-length": 48
     },
     "Detector.bwbRunLength": {
       "function-length": 31
@@ -77,7 +77,7 @@
       "function-length": 74
     },
     "Detector.findAlignment": {
-      "function-length": 83
+      "function-length": 81
     },
     "Detector.findFinder": {
       "function-length": 42
