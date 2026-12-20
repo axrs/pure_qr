@@ -91,7 +91,7 @@ typedef _Corner = ({Pattern pattern, double module});
 ///
 /// The result is empty if [trio] is not a code. It shares the buffer for the modules, so use a sample before the next one.
 Iterable<DetectedCode> sampleTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuffers? buffers}) sync* {
-  final measured = _measureTrio(bitmap, trio);
+  final measured = measureTrio(bitmap, trio);
   if (measured == null) return;
   final (:size, :moduleSize) = measured;
   if (timingShare(bitmap, trio, size: size) < _minTimingShare) return;
@@ -112,8 +112,10 @@ Iterable<DetectedCode> sampleTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuff
   }
 }
 
-/// Measures the two arms of [trio] separately, because a module can have a different width and height in the image.
-({int size, double moduleSize})? _measureTrio(Bitmap bitmap, FinderPoints trio) {
+/// Returns the size of a code and the size of its modules, or `null` if [trio] is not a code.
+///
+/// The function measures the two arms separately, because a module can have a different width and height in the image.
+({int size, double moduleSize})? measureTrio(Bitmap bitmap, FinderPoints trio) {
   final (topLeft, topRight, bottomLeft) = trio;
   final width = measureModuleSize(bitmap, topLeft, topRight);
   final height = measureModuleSize(bitmap, topLeft, bottomLeft);
@@ -134,7 +136,7 @@ Iterable<int> _sizesNear(int size) =>
 _Corner _findCorner(Bitmap bitmap, FinderPoints trio, {required int size, required double moduleSize}) {
   final alignment = _tryFindAlignment(bitmap, trio, size: size, moduleSize: moduleSize);
   return alignment == null
-      ? (pattern: _parallelogramCorner(trio, moduleSize: moduleSize), module: size - kFinderCenter)
+      ? (pattern: parallelogramCorner(trio, moduleSize: moduleSize), module: size - kFinderCenter)
       : (pattern: alignment, module: size - _alignmentCenter);
 }
 
@@ -190,7 +192,7 @@ int _estimateSize(FinderPoints trio, {required double moduleSize}) {
 }
 
 /// Returns the position that makes a parallelogram with the finder patterns.
-Pattern _parallelogramCorner(FinderPoints trio, {required double moduleSize}) {
+Pattern parallelogramCorner(FinderPoints trio, {required double moduleSize}) {
   final (topLeft, topRight, bottomLeft) = trio;
   return Pattern(
     x: topRight.x - topLeft.x + bottomLeft.x,
@@ -203,7 +205,7 @@ Pattern _parallelogramCorner(FinderPoints trio, {required double moduleSize}) {
 Pattern? _tryFindAlignment(Bitmap bitmap, FinderPoints trio, {required int size, required double moduleSize}) {
   if (QrInfo.alignmentPatterns(version: (size - 17) ~/ 4).isEmpty) return null;
   final topLeft = trio.$1;
-  final corner = _parallelogramCorner(trio, moduleSize: moduleSize);
+  final corner = parallelogramCorner(trio, moduleSize: moduleSize);
   final scale = 1.0 - 3.0 / (size - 7);
   final estimate = Pattern(
     x: topLeft.x + scale * (corner.x - topLeft.x),

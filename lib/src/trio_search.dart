@@ -32,14 +32,15 @@ typedef _Arm = ({Pattern pattern, double x, double y, double length});
 /// Three patterns, and a `cost` that is low for a small trio with two equal arms and a right angle.
 typedef _Trio = ({FinderPoints points, double cost});
 
-/// Returns the trios of finder patterns in [bitmap] that can be a code, from the most probable to the least probable.
+/// Returns the patterns in [bitmap] that can be a finder pattern.
+List<Pattern> findPatterns(Bitmap bitmap) => collectFinderCandidates(bitmap, exhaustive: true, maxStretch: _maxStretch);
+
+/// Returns the trios of [patterns] that can be a code, from the most probable to the least probable.
 ///
 /// The function asks [isFree] again before each trio. Thus it does not use the patterns of a code that the caller found.
-Iterable<FinderPoints> searchTrios(Bitmap bitmap, {required bool Function(Pattern pattern) isFree}) {
-  final found = collectFinderCandidates(bitmap, exhaustive: true, maxStretch: _maxStretch);
-  final patterns = found.where(isFree).toList();
-  final trios = [for (final corner in patterns) ..._triosAt(corner, patterns)]
-    ..sort((a, b) => a.cost.compareTo(b.cost));
+Iterable<FinderPoints> searchTrios(List<Pattern> patterns, {required bool Function(Pattern pattern) isFree}) {
+  final free = patterns.where(isFree).toList();
+  final trios = [for (final corner in free) ..._triosAt(corner, free)]..sort((a, b) => a.cost.compareTo(b.cost));
   return trios
       .map((trio) => trio.points)
       .where((points) => isFree(points.$1) && isFree(points.$2) && isFree(points.$3));

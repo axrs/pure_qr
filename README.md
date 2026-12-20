@@ -346,6 +346,8 @@ flowchart TD
     check -- "No: next three patterns" --> trios
     result -- "Look for more codes" --> trios
     trios -- "No more groups" --> form
+    form -- "No more forms" --> bend["Bend the grid, then try groups of two"]
+    bend --> sample
 ```
 
 - **Black and white.** The limit between dark and light is different for each block of 8×8 pixels, so a shadow on the
@@ -359,6 +361,10 @@ flowchart TD
 - **Perspective.** The centers of the three patterns and a fourth point, usually an alignment pattern, give the position
   of every module, also if the camera saw the code from the side. Paper is not always flat, so `decodeMulti` also reads a
   code of version 7 or larger in cells, with an alignment pattern at the corners of each cell.
+- **Second and third pass.** If some finder patterns are not in a code after all the forms, `decodeMulti` tries them
+  again. It bends the grid until the fixed patterns have the correct colors and each module has one color. This reads
+  codes on bottles and crumpled paper. Then it takes the patterns in pairs, and searches the third pattern, which can be
+  dirty, covered or outside the photo.
 - **Repair.** Reed-Solomon corrects the wrong modules. If there are too many, the group is not a code or the code is too
   damaged, and the decoder continues with the next group.
 
@@ -393,30 +399,30 @@ task benchmark:compare
 
 ### Codes in photos
 
-`decodeMulti` reads 1008 of the 1232 marked codes (82%) in the photos of [BoofCV](https://boofcv.org). The photos are
+`decodeMulti` reads 1103 of the 1232 marked codes (90%) in the photos of [BoofCV](https://boofcv.org). The photos are
 difficult on purpose. The time is for one photo, with AOT.
 
 | Photos | Codes read | Time |
 |---|---:|---:|
-| `lots`: many codes in one photo | 420 of 420 (100%) | 550 ms |
-| `monitor`: a code on a screen | 17 of 17 (100%) | 719 ms |
-| `rotations` | 132 of 133 (99%) | 80 ms |
-| `high_version`: codes with many modules | 36 of 37 (97%) | 98 ms |
-| `noncompliant` | 24 of 26 (92%) | 40 ms |
-| `shadows` | 17 of 20 (85%) | 68 ms |
-| `close` | 33 of 40 (82%) | 199 ms |
-| `nominal` | 64 of 78 (82%) | 146 ms |
-| `brightness` | 67 of 85 (79%) | 265 ms |
-| `perspective` | 25 of 35 (71%) | 21 ms |
-| `curved` | 35 of 60 (58%) | 176 ms |
-| `blurred` | 35 of 65 (54%) | 180 ms |
-| `glare` | 27 of 53 (51%) | 121 ms |
-| `bright_spots` | 48 of 97 (49%) | 278 ms |
-| `damaged` | 19 of 43 (44%) | 75 ms |
-| `pathological` | 9 of 23 (39%) | 12 ms |
+| `lots`: many codes in one photo | 420 of 420 (100%) | 587 ms |
+| `close` | 40 of 40 (100%) | 203 ms |
+| `noncompliant` | 26 of 26 (100%) | 67 ms |
+| `shadows` | 20 of 20 (100%) | 111 ms |
+| `monitor`: a code on a screen | 17 of 17 (100%) | 1,499 ms |
+| `rotations` | 132 of 133 (99%) | 88 ms |
+| `high_version`: codes with many modules | 36 of 37 (97%) | 89 ms |
+| `curved` | 57 of 60 (95%) | 208 ms |
+| `glare` | 49 of 53 (92%) | 137 ms |
+| `nominal` | 67 of 78 (86%) | 196 ms |
+| `brightness` | 72 of 85 (85%) | 309 ms |
+| `perspective` | 28 of 35 (80%) | 35 ms |
+| `pathological` | 17 of 23 (74%) | 20 ms |
+| `damaged` | 29 of 43 (67%) | 236 ms |
+| `blurred` | 39 of 65 (60%) | 271 ms |
+| `bright_spots` | 54 of 97 (56%) | 350 ms |
 
-The largest weakness is a code that is damaged, or that a reflection or a light spot covers in part. To measure this on
-your computer, run:
+The average is 223 ms for one photo. The largest weakness is a code that is blurred or damaged, or that a light spot
+covers in part. To measure this on your computer, run:
 
 ```bash
 task fixtures

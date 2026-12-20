@@ -1,3 +1,5 @@
+import 'package:pure_qr/src/bent_sampler.dart';
+import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/code_frame.dart';
 import 'package:pure_qr/src/code_reader.dart';
 import 'package:pure_qr/src/debug.dart';
@@ -6,9 +8,18 @@ import 'package:pure_qr/src/decode_result.dart';
 import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/detector.dart';
 import 'package:pure_qr/src/image.dart';
+import 'package:pure_qr/src/pair_search.dart';
 import 'package:pure_qr/src/pattern.dart';
 import 'package:pure_qr/src/trio_search.dart';
 import 'package:pure_qr/src/variants.dart';
+
+/// One form of the image, with the patterns that the scanner found in it.
+///
+/// The trios do not include the patterns of a code that the scanner found, also if it found the code later.
+typedef _View = ({Variant variant, List<Pattern> patterns, Iterable<FinderPoints> trios});
+
+/// Reads the modules of a candidate in different ways.
+typedef _Sampler<T> = Iterable<DetectedCode> Function(Bitmap bitmap, T candidate, {DecoderBuffers? buffers});
 
 /// Finds all the codes of one image.
 ///
@@ -25,20 +36,45 @@ final class FrameScanner {
   final List<CodeFrame> _frames = [];
 
   /// Finds the codes one after the other. The scanner looks for the next code only when the caller needs it.
+  ///
+  /// The first pass is fast and reads most codes. The next passes are slow, so they only use the patterns that are not in
+  /// a code after the first pass.
   Iterable<QrDecodeResult> scan() sync* {
+    final views = <_View>[];
     for (final variant in variantsOf(_image, state: _state)) {
-      for (final trio in searchTrios(variant.bitmap, isFree: (pattern) => _isFree(pattern.scaledBy(variant.scale)))) {
-        final result = _tryRead(variant, trio);
-        if (result != null) yield result;
-      }
+      final view = _viewOf(variant);
+      views.add(view);
+      yield* _readAll(view.trios, variant, sampleTrio);
+    }
+    for (final (:variant, :trios, patterns: _) in views) {
+      yield* _readAll(trios, variant, sampleBentTrio);
+    }
+    for (final (:variant, :patterns, trios: _) in views) {
+      final pairs = searchPairs(patterns, isFree: (pattern) => _isFree(pattern.scaledBy(variant.scale)));
+      yield* _readAll(pairs, variant, samplePartialTrio);
+    }
+  }
+
+  _View _viewOf(Variant variant) {
+    final patterns = findPatterns(variant.bitmap);
+    final trios = searchTrios(patterns, isFree: (pattern) => _isFree(pattern.scaledBy(variant.scale)));
+    return (variant: variant, patterns: patterns, trios: trios);
+  }
+
+  /// Returns the code of each of the [candidates] that is a code. The function [sample] reads its modules.
+  Iterable<QrDecodeResult> _readAll<T>(Iterable<T> candidates, Variant variant, _Sampler<T> sample) sync* {
+    for (final candidate in candidates) {
+      final result = _tryRead(variant, sample(variant.bitmap, candidate, buffers: buffersOf(_state)));
+      if (result != null) yield result;
     }
   }
 
   /// Returns `true` if [pattern] is not in a code that the scanner found.
   bool _isFree(Pattern pattern) => !_frames.any((frame) => frame.contains((x: pattern.x, y: pattern.y)));
 
-  QrDecodeResult? _tryRead(Variant variant, FinderPoints trio) {
-    for (final sample in sampleTrio(variant.bitmap, trio, buffers: buffersOf(_state))) {
+  /// Returns the result of the first of the [samples] that is correct.
+  QrDecodeResult? _tryRead(Variant variant, Iterable<DetectedCode> samples) {
+    for (final sample in samples) {
       final points = [for (final point in sample.points) point.scaledBy(variant.scale)];
       final result = _tryReadCode((bits: sample.bits, points: points));
       if (result != null) return result;

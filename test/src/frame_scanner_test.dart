@@ -50,6 +50,10 @@ ImagePoint Function(ImagePoint) _bent(int modules, {required double bend}) =>
       y: (position.y + 0.5) * modules - bend * math.cos(math.pi * position.x),
     );
 
+/// Returns a copy of [code] with light modules in place of the finder pattern at [corner]. The border has 4 modules.
+Bitmap _withoutFinder(Bitmap code, Point corner) =>
+    Bitmap.fromString('$code')..rectV(c: (x: corner.x + 4, y: corner.y + 4), size: (width: 7, height: 7), v: false);
+
 void main() {
   final code = encodeQR(text: _text, opts: const QrOpts(version: 1, border: 4));
   final modules = code.width;
@@ -82,6 +86,36 @@ void main() {
     final image = _photoOf(code, locate: _tilted(modules, stretch: 1.5, tilt: 0.45));
 
     expect(read(image), [_text]);
+  });
+
+  test('reads a code in strong perspective', () {
+    final image = _photoOf(code, locate: _tilted(modules, stretch: 1.6, tilt: 0.9));
+
+    expect(read(image), [_text]);
+  });
+
+  test('reads a small code on paper with a bend of 3 modules', () {
+    final image = _photoOf(code, locate: _bent(modules, bend: 3));
+
+    expect(read(image), [_text]);
+  });
+
+  for (final (name, corner) in [
+    ('top left', (x: 0, y: 0)),
+    ('top right', (x: 14, y: 0)),
+    ('bottom left', (x: 0, y: 14)),
+  ]) {
+    test('reads a code with no $name finder pattern', () {
+      final image = _photoOf(_withoutFinder(code, corner), locate: _flat(modules));
+
+      expect(read(image), [_text]);
+    });
+  }
+
+  test('reads a code with one color in place of two finder patterns as no code', () {
+    final covered = _withoutFinder(_withoutFinder(code, (x: 0, y: 0)), (x: 14, y: 0));
+
+    expect(read(_photoOf(covered, locate: _flat(modules))), isEmpty);
   });
 
   test('reads a code of the version 40 on paper with a bend of 3 modules', () {
