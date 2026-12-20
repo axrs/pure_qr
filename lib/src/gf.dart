@@ -14,9 +14,10 @@ class Gf {
 
   static Uint8List _buildExp() {
     const pPoly = 0x11d;
-    final exp = Uint8List(256);
+    // The powers repeat after 255. The second period lets `mul` read the sum of two logarithms with no modulo.
+    final exp = Uint8List(512);
     var x = 1;
-    for (var i = 0; i < 256; i++) {
+    for (var i = 0; i < exp.length; i++) {
       exp[i] = x;
       x <<= 1;
       if ((x & 0x100) != 0) x ^= pPoly;
@@ -50,7 +51,7 @@ class Gf {
   /// Multiplies two elements in GF(2^8).
   static int mul({required int x, required int y}) {
     if (x == 0 || y == 0) return 0;
-    return _exp[(_log[x & 0xFF] + _log[y & 0xFF]) % 255];
+    return _exp[_log[x & 0xFF] + _log[y & 0xFF]];
   }
 
   /// Adds (or subtracts) two elements in GF(2^8).
@@ -258,13 +259,28 @@ class Rs {
   /// Returns the [eccWords] error correction codewords for the data
   /// block [from].
   Uint8List encode(Uint8List from) {
-    final d = Gf.divisorPoly(degree: eccWords);
-    final pol = List.filled(from.length + d.length - 1, 0);
+    final divisor = _divisorLogs[eccWords] ??= _logsOf(Gf.divisorPoly(degree: eccWords));
+    final exp = Gf._exp;
+    // This is the remainder of a polynomial division. The buffer moves to the right, and not its contents to the left.
+    final buffer = Uint8List(from.length + eccWords)..setAll(0, from);
     for (var i = 0; i < from.length; i++) {
-      pol[i] = from[i];
+      final lead = buffer[i];
+      if (lead == 0) continue;
+      final leadLog = Gf._log[lead];
+      for (var j = 0; j < divisor.length; j++) {
+        buffer[i + 1 + j] ^= exp[leadLog + divisor[j]];
+      }
     }
-    return Uint8Array.fromList(Gf.remainderPoly(pol, d));
+    return buffer.sublist(from.length);
   }
+
+  /// The logarithms of the divisor for each number of error correction codewords, without the first coefficient.
+  static final Map<int, Uint8List> _divisorLogs = {};
+
+  static Uint8List _logsOf(List<int> divisor) => .fromList([
+    // A coefficient of a divisor is never 0, so it always has a logarithm.
+    for (final coefficient in divisor.skip(1)) Gf.log(x: coefficient),
+  ]);
 
   /// Corrects errors in the codeword block [to] (data followed by error
   /// correction bytes) and returns the corrected copy.

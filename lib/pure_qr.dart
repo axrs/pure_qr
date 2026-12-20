@@ -1,12 +1,11 @@
 /// Pure Dart port of Paul Miller's QR code generator & reader.
 library;
 
-import 'dart:typed_data';
-
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/encoder.dart';
 import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/painter.dart';
+import 'package:pure_qr/src/segment.dart';
 
 export 'src/bitmap.dart';
 export 'src/debug.dart' show qrDebugEnabled, qrLog, qrLogVerbose;
@@ -80,26 +79,8 @@ Bitmap encodeQR({
   final options = opts ?? const QrOpts();
   final encoding = options.encoding ?? QrInfo.detectType(text);
 
-  var version = options.version;
-  Uint8List? data;
-
-  if (version != null) {
-    data = encodeBytes(version: version, ecc: options.ecc, data: text, type: encoding);
-  } else {
-    for (var i = 1; i <= 40; i++) {
-      try {
-        data = encodeBytes(version: i, ecc: options.ecc, data: text, type: encoding);
-        version = i;
-        break;
-      } catch (e) {
-        if (i == 40) rethrow;
-      }
-    }
-  }
-
-  if (version == null || data == null) {
-    throw Exception('Failed to encode QR code');
-  }
+  final version = options.version ?? _smallestVersion(text, encoding: encoding, ecc: options.ecc);
+  final data = encodeBytes(version: version, ecc: options.ecc, data: text, type: encoding);
 
   var res = drawQRBest(version: version, ecc: options.ecc, data: data, maskIdx: options.mask);
 
@@ -112,4 +93,13 @@ Bitmap encodeQR({
   }
 
   return res;
+}
+
+/// Returns the smallest version that can hold [text], or 40 if no version can hold it.
+int _smallestVersion(String text, {required EncodingType encoding, required ErrorCorrection ecc}) {
+  final segment = Segment.encode(text, type: encoding, encoder: utf8ToBytes);
+  for (var version = 1; version < 40; version++) {
+    if (segment.fits(version: version, ecc: ecc)) return version;
+  }
+  return 40;
 }

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// Error correction level.
 ///
 /// Higher levels can recover from more damage at the cost of data capacity.
@@ -534,18 +536,34 @@ class QrInfo {
   /// (ISO/IEC 18004:2024 Table 5).
   static const String alphanumericAlphabet = r'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
 
-  /// Maps each character of [input] to its index in [alphabet].
+  static const int _noIndex = 0xFF;
+  static final Uint8List _alphanumericIndexes = _indexesOf(alphanumericAlphabet);
+
+  /// Returns the index in [alphabet] of each ASCII code, or [_noIndex].
+  static Uint8List _indexesOf(String alphabet) {
+    final indexes = Uint8List(128)..fillRange(0, 128, _noIndex);
+    for (var i = 0; i < alphabet.length; i++) {
+      indexes[alphabet.codeUnitAt(i)] = i;
+    }
+    return indexes;
+  }
+
+  /// Maps each character of [input] to its index in [alphabet], which has only ASCII characters.
   ///
   /// Throws an [ArgumentError] if [input] contains a character that is not
   /// in [alphabet].
   static List<int> decodeAlphabet({required String alphabet, required String input}) {
-    return input.split('').map((letter) {
-      final index = alphabet.indexOf(letter);
-      if (index == -1) {
-        throw ArgumentError('Unknown letter: "$letter". Allowed: $alphabet');
+    final indexes = _indexesOf(alphabet);
+    final res = Uint8List(input.length);
+    for (var i = 0; i < input.length; i++) {
+      final unit = input.codeUnitAt(i);
+      final index = unit < indexes.length ? indexes[unit] : _noIndex;
+      if (index == _noIndex) {
+        throw ArgumentError('Unknown letter: "${input[i]}". Allowed: $alphabet');
       }
-      return index;
-    }).toList();
+      res[i] = index;
+    }
+    return res;
   }
 
   /// Returns [value] as a binary string left-padded with zeros to [len] bits.
@@ -558,10 +576,11 @@ class QrInfo {
   static EncodingType detectType(String str) {
     var type = EncodingType.numeric;
     for (var i = 0; i < str.length; i++) {
-      final char = str[i];
-      if (numericAlphabet.contains(char)) continue;
-      type = .alphanumeric;
-      if (!alphanumericAlphabet.contains(char)) return .byte;
+      final unit = str.codeUnitAt(i);
+      final index = unit < 128 ? _alphanumericIndexes[unit] : _noIndex;
+      if (index == _noIndex) return .byte;
+      // The digits are the first 10 characters of the alphabet.
+      if (index >= 10) type = .alphanumeric;
     }
     return type;
   }
