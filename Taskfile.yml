@@ -1,0 +1,109 @@
+# The checks of the repository. Install task 3.52 or later: https://taskfile.dev/installation
+#
+# Run every check. The checks run at the same time:
+#
+#   task check
+#
+# Some tests read the fixtures of two git submodules. Get them one time:
+#
+#   task fixtures
+#
+# Lint with DCM only when you want it. It needs a license, and "task check" does not run it:
+#
+#   task lint
+#
+# GitHub Actions calls one task for each job with --concurrency 1, so the steps run one after the other. CI never
+# runs DCM.
+version: '3'
+
+output: prefixed
+
+vars:
+  # The folders of the Dart code of this repository. The submodules are not in the list.
+  SOURCES: lib test/src test/tool test/qr_test.dart tool benchmark
+
+tasks:
+  check:
+    desc: Run every check at the same time.
+    cmds:
+      - task: pub-get
+      - task: check:parallel
+
+  check:parallel:
+    internal: true
+    deps: [format, analyze, imports, style, workflows, test]
+
+  analysis:
+    desc: Run the checks of the code, with no tests. The job analyze of CI runs it.
+    cmds:
+      - task: pub-get
+      - task: analysis:parallel
+
+  analysis:parallel:
+    internal: true
+    deps: [format, analyze, imports, style, workflows, ste]
+
+  pub-get:
+    desc: Get the dependencies.
+    cmds:
+      - dart pub get
+
+  fixtures:
+    desc: Get the git submodules that have the fixtures of the tests.
+    cmds:
+      - git submodule update --init
+
+  format:
+    desc: Fail if a Dart file does not have the format of dart format. "task format:fix" changes the files.
+    cmds:
+      - dart format --output=none --set-exit-if-changed {{.SOURCES}}
+
+  format:fix:
+    desc: Format the Dart files.
+    cmds:
+      - dart format {{.SOURCES}}
+
+  analyze:
+    desc: Fail if dart analyze finds an error, a warning or an info.
+    cmds:
+      - dart analyze --fatal-infos
+
+  imports:
+    desc: Fail if the package has a runtime dependency, or if lib imports a library that the rules do not allow.
+    cmds:
+      - dart run tool/check_imports.dart
+
+  style:
+    desc: Fail on code of lib that does not obey the style rules, and warn on dynamic, the ! operator, long files and large classes. The findings of tool/style_baseline.json pass. "task style -- --update" writes the baseline.
+    cmds:
+      - dart run tool/check_style.dart {{.CLI_ARGS}}
+
+  ste:
+    desc: Warn about comments that do not obey some rules of ASD-STE100. It gives warnings only and does not fail. "task ste -- --all" lists each warning, and "-- --strict" fails on a warning.
+    cmds:
+      - dart run tool/check_ste.dart {{.CLI_ARGS}}
+
+  lint:
+    desc: Lint with DCM and find copies of code. Fail on an issue or a copy that the baselines in tool do not have. Runs only when you call it, because DCM needs a license. "task lint -- --update" writes the two baselines.
+    cmds:
+      - dart run tool/check_dcm.dart {{.CLI_ARGS}}
+
+  workflows:
+    desc: Fail if a GitHub workflow does more than call task.
+    cmds:
+      - dart run tool/check_workflows.dart
+
+  test:
+    desc: Run the tests, for example "task test" or "task test -- test/src/gf_test.dart".
+    cmds:
+      - dart test {{.CLI_ARGS}}
+
+  coverage:
+    desc: Run the tests and write the coverage to coverage/lcov.info.
+    cmds:
+      - dart test --coverage-path=coverage/lcov.info
+
+  benchmark:
+    desc: Run the benchmarks. Run no other task at the same time, because it changes the results.
+    cmds:
+      - dart run benchmark/qr_benchmark.dart

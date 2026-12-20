@@ -1,43 +1,95 @@
-include: package:very_good_analysis/analysis_options.yaml
+include: package:lints/recommended.yaml
+
+formatter:
+  page_width: 120
+  trailing_commas: preserve
+
+analyzer:
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  exclude:
+    - 'build/**'
+    - '.dart_tool/**'
+    # The submodules have code and fixtures of other projects.
+    - 'yomu/**'
+    - 'test/vectors/**'
 
 linter:
   rules:
-    lines_longer_than_80_chars: false
+    - always_declare_return_types
+    - avoid_dynamic_calls
+    - avoid_empty_else
+    - avoid_relative_lib_imports
+    - avoid_void_async
+    - cancel_subscriptions
+    - comment_references
+    - directives_ordering
+    - eol_at_end_of_file
+    - null_check_on_nullable_type_parameter
+    - only_throw_errors
+    - prefer_const_constructors
+    - prefer_const_constructors_in_immutables
+    - prefer_const_declarations
+    - prefer_final_locals
+    - prefer_single_quotes
+    - public_member_api_docs
+    - require_trailing_commas
+    - sort_constructors_first
+    - sort_pub_dependencies
+    - sort_unnamed_constructors_first
+    - throw_in_finally
+    - unawaited_futures
+    - unnecessary_null_checks
 
+# DCM lints the code with these presets. DCM runs only on a local machine: task lint
 dcm:
-  formatter:
-    indent: 0
-    line-length: 120
-    cascading-widget-extensions: true
   extends:
     - package:dart_code_metrics_presets/recommended.yaml
-  rules:
-    - always-remove-listener
-    - avoid-accessing-collections-by-constant-index: false
-    - avoid-dynamic
-    - avoid-empty-test-groups
-    - avoid-nested-conditional-expressions
-    - avoid-non-null-assertion
-    - avoid-redundant-async
-    - avoid-redundant-positional-field-name: false
-    - avoid-unnecessary-type-assertions
-    - avoid-unnecessary-type-casts
-    - avoid-unrelated-type-assertions
-    - avoid-unsafe-collection-methods: false
-    - dispose-fields
-    - prefer-return-await
-    - proper-super-calls
-    - use-setstate-synchronously
-    - prefer-single-widget-per-file:
-        ignore-private-widgets: true
-
+    - package:dart_code_metrics_presets/metrics_recommended.yaml
   metrics-exclude:
-    - test/**
-
-analyzer:
-  exclude:
-    - yomu/*
-  errors:
-    always_put_required_named_parameters_first: ignore
-    avoid_positional_boolean_parameters: ignore
-    public_member_api_docs: ignore
+    - 'test/**'
+  rules:
+    # A global constant does not need a prefix such as `k`.
+    - prefer-prefixed-global-constants: false
+    # A field of a function type can have any name.
+    - prefer-correct-callback-field-name: false
+    # A local name can repeat another name, for example in `if (bounds case final bounds?)`.
+    - avoid-shadowing: false
+    # These rules change the public API. They see only the callers in this repository, and not the users.
+    - avoid-unnecessary-nullable-parameters: false
+    - prefer-private-extension-type-field: false
+    - avoid-never-passed-parameters: false
+    - avoid-unnecessary-futures: false
+    - avoid-redundant-async: false
+    - avoid-unnecessary-nullable-return-type: false
+    - prefer-declaring-const-constructor: false
+    # A function can be empty on purpose, for example a callback that drops a value.
+    - no-empty-block: false
+    # The code reads pixels, modules and code words by index. The bounds come from the size of the image or the code.
+    - avoid-accessing-collections-by-constant-index: false
+    - avoid-unsafe-collection-methods: false
+    # A file can have a name that is not the name of its first class.
+    - prefer-match-file-name: false
+    - avoid-redundant-positional-field-name: false
+    # These rules make the tests harder to read. They stay on for the code of the package.
+    # Do not use a YAML anchor for the list of folders. DCM 1.39.1 stops with a `RangeError` on an anchor.
+    - prefer-returning-shorthands:
+        exclude:
+          - 'test/**'
+    - avoid-duplicate-initializers:
+        exclude:
+          - 'test/**'
+    - avoid-missing-enum-constant-in-map:
+        exclude:
+          - 'test/**'
+    - avoid-duplicate-test-assertions:
+        exclude:
+          - 'test/**'
+    - avoid-nullable-interpolation:
+        exclude:
+          - 'test/**'
+    - avoid-default-tostring:
+        exclude:
+          - 'test/**'

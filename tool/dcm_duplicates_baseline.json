@@ -1,0 +1,6 @@
+{
+  "lib": [
+    "lib/src/bitmap.dart | lib/src/bitmap.dart | method get",
+    "lib/src/bitmap.dart | lib/src/bitmap.dart | method vLine"
+  ]
+}

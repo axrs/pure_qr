@@ -1,0 +1,126 @@
+# Agent guidelines
+
+Guidance for AI coding agents (and humans) working in this repository. Read this before changing anything.
+
+## What this is
+
+pure_qr is a Dart package that generates QR codes and reads them from raw pixels. It has **no runtime dependencies** and no native code. [README.md](README.md) describes the public API.
+
+| Path | What it has |
+|---|---|
+| `lib/pure_qr.dart` | The public API: `encodeQR`, `QrOpts` and the exports |
+| `lib/src/encoder.dart`, `painter.dart` | Text to code words, and code words to modules |
+| `lib/src/decoder.dart` | Pixels to text: `Binarizer`, `Detector`, `QrDecoder`, and the result types |
+| `lib/src/bitmap.dart`, `gf.dart`, `info.dart` | The packed bitmap, Galois field and Reed-Solomon arithmetic, and the tables of the QR standard |
+| `lib/src/worker.dart` | `QrWorker`, which decodes in a background isolate |
+| `benchmark/` | The benchmarks of the encoder and the decoder |
+| `tool/` | The scripts of the checks, with their tests in `test/tool/` |
+| `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
+
+The package started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (generation and core decoding) and [Yomu](https://github.com/rebaz94/yomu) (detection). When behaviour is unclear, compare with them and with the QR standard, ISO/IEC 18004.
+
+## How to work
+
+1. **Read first.** Read the code that you change, its tests, and [GUIDELINES.md](GUIDELINES.md).
+2. **One concern for each change.** Keep it to roughly 400 changed lines or fewer, excluding fixtures and generated files. Include its tests. Don't mix a refactor with a change of behaviour.
+3. **Verify.** Run the checks below. Report failures as they are; don't skip or weaken a test to get green.
+4. **Stop at the commit point.** Don't commit, push, tag or start the next change. Summarise what changed, list the files, propose a commit message, and wait for the user to review.
+
+Ask instead of guessing when the request is ambiguous.
+
+## Checks
+
+Use the tool versions of `.tool-versions`, and [task](https://taskfile.dev/installation) to run the checks of `Taskfile.yml`:
+
+```sh
+task fixtures                        # get the submodules that the tests read; one time
+task check                           # every check: format, analyze, imports, style, workflows and tests
+task analysis                        # the checks with no tests, and the STE warnings
+task test -- test/src/gf_test.dart   # the tests of one file
+task coverage                        # the tests, with coverage/lcov.info
+task benchmark                       # the benchmarks; run nothing else at the same time
+task lint                            # DCM, only when the user asks for it; never on CI
+```
+
+Run `task check` before you stop at a commit point. CI calls the same tasks.
+
+Without `task fixtures`, the fixture tests are skipped or not registered, and the tests of `QrWorker` fail with "Sample image not found". A run without the fixtures does not prove that decoding works, so say so when you report it.
+
+Two checks have a baseline of known findings, from before the rules were added:
+
+- `task style` compares with `tool/style_baseline.json`.
+- `task lint` compares with `tool/dcm_baseline.json` and `tool/dcm_duplicates_baseline.json`. DCM needs a license, so it runs only on a local machine, when the user asks for it.
+
+Fix a new finding; never add it to a baseline. When a change fixes known findings, run the task with `-- --update` in the same change, so that the baseline only gets smaller.
+
+## Commit messages
+
+Only five types are allowed: `feature`, `fix`, `chore`, `doc`, `test`. No `feat`, `docs`, `build`, `ci`, `perf`, `refactor` or `style`.
+
+```
+<type>[!]: <imperative summary, at most 72 characters>
+```
+
+A commit message has **no scope**: write `fix: …`, never `fix(decoder): …`. The message is one line, with no body and no trailers. `!` marks a breaking change.
+
+## Versions and changelog
+
+Follow [semver](https://semver.org). A `feature` or `fix` updates, in the same change:
+
+- **`CHANGELOG.md`:** a heading for the new version at the top, with one line for each user-visible change.
+- **`pubspec.yaml`:** `version:`.
+
+| Change | Version |
+|---|---|
+| Breaking (`!`) | major |
+| `feature` | minor |
+| `fix` | patch |
+| `chore`, `doc`, `test` | no change |
+
+Each symbol that `lib/pure_qr.dart` exports is public API. Some exports have no `show` list (`bitmap`, `encoder`, `gf`, `info`, `painter`, `worker`), so each public name in those files is public API too.
+
+## Code rules
+
+- **No runtime dependencies.** `pubspec.yaml` has no `dependencies`, and `lib` imports no other package, not even `package:meta`. `task imports` checks this.
+- **No platform libraries.** `lib` does not import `dart:io`, `dart:ffi`, `dart:ui` or a web library. The input is raw pixels; loading an image is the work of the app. Only `lib/src/worker.dart` imports `dart:isolate`.
+- **Errors.** Wrong use by the caller throws an `ArgumentError`. Input that cannot be encoded or decoded throws an `Exception`. `QrDecoder.decodeMulti` returns an empty list when it finds no code, and skips a code that it cannot decode. See [GUIDELINES.md](GUIDELINES.md#errors).
+- **State is optional and not shared.** `QrDecoderState` only reuses buffers: a decode with a state gives the same result as a decode without it. One state belongs to one isolate.
+- **The worker mirrors the decoder.** `QrWorker` sends options and results between isolates as maps. When you add a field to `QrImage`, `QrDecodeOptions` or `QrDecodeResult`, add it to both sides of `worker.dart`, with a test.
+- **Performance is a feature.** Measure a change to a hot path with `task benchmark` before and after, and report the two results. See [GUIDELINES.md](GUIDELINES.md#hot-paths).
+- **Coverage.** The README promises 100% coverage of the business logic. New code comes with its tests.
+
+## Code comments: ASD-STE100
+
+Write every new or changed code comment in **ASD-STE100 Simplified Technical English** (STE). This applies to `///` doc comments, `//` comments, `TODO`s, and `#` comments in YAML and other configuration files. It doesn't apply to identifiers, string literals, commit messages or Markdown pages. Many older comments are not in STE: `task ste` warns about them and does not fail.
+
+The rules that matter most:
+
+- **Words.** Use words from the STE dictionary, with their approved meaning only. Use one word for one meaning, and always the same word for the same thing. Technical names are allowed: Dart and API identifiers (`Bitmap`, `QrDecoder.decode`) and the terms of the QR standard (`module`, `finder pattern`, `mask`, `code word`, `quiet zone`). Write identifiers in backticks.
+- **Verbs.** Use the simple tenses only: imperative, infinitive, simple present, simple past and simple future. Use the past participle only as an adjective. Don't use `-ing` forms, except in technical names. Use the active voice; use the passive voice only in descriptions, and only when you must.
+- **Sentences.** A sentence has one topic. A sentence that gives an instruction has a maximum of 20 words. A descriptive sentence has a maximum of 25 words. A paragraph has a maximum of six sentences.
+- **Instructions.** Use the imperative. Give one instruction for each sentence. Put a condition before the instruction: "If the list is empty, return `null`."
+- **Noun clusters.** Use a maximum of three nouns together. Split longer clusters with prepositions: "the size of the module grid", not "module grid size value".
+- **Clarity.** Keep the articles (`a`, `an`, `the`). Don't use contractions, slang, idioms or phrasal verbs ("set up", "carry out", "find out"). Use a vertical list for three or more items in a sequence.
+- **Warnings.** Start a warning with a clear instruction, then give the reason: "Do not share a state between isolates. The buffers are not safe for concurrent use."
+
+```dart
+// Not STE:
+/// Basically just grabs the brightness, and if the image is too tiny we bail out.
+
+// STE:
+/// Reads the brightness of each pixel.
+///
+/// Throws an [Exception] if the image is too small.
+```
+
+A doc comment must still give the information that the reader needs. If STE makes a sentence unclear, write two short sentences. Don't remove the information.
+
+## Documents
+
+A change of documented behaviour updates [README.md](README.md) in the same change, including its examples and its API table. Use numbers in the performance section only from a run of the benchmarks.
+
+## Don'ts
+
+- Don't commit, push, create branches or open pull requests unless the user asks.
+- Don't add a runtime dependency. A new dev dependency needs the user's agreement.
+- Don't edit the files of the submodules `yomu` and `test/vectors`, or move them to other commits.

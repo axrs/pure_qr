@@ -1,0 +1,191 @@
+{
+  "lib/pure_qr.dart": {
+    "encodeQR": {
+      "function-length": 35
+    }
+  },
+  "lib/src/bitmap.dart": {
+    "Bitmap._defined": {
+      "mutable-field": 1
+    },
+    "Bitmap._fillRectConst": {
+      "positional-parameters": 5
+    },
+    "Bitmap._fullWords": {
+      "mutable-field": 1
+    },
+    "Bitmap._height": {
+      "mutable-field": 1
+    },
+    "Bitmap._rect": {
+      "function-length": 21
+    },
+    "Bitmap._tailMask": {
+      "mutable-field": 1
+    },
+    "Bitmap._value": {
+      "mutable-field": 1
+    },
+    "Bitmap._width": {
+      "mutable-field": 1
+    },
+    "Bitmap._words": {
+      "mutable-field": 1
+    },
+    "Bitmap.countPatternInRow": {
+      "positional-parameters": 4
+    }
+  },
+  "lib/src/decoder.dart": {
+    "Binarizer.toBitmap": {
+      "function-length": 326
+    },
+    "Detector._distance": {
+      "positional-parameters": 4
+    },
+    "Detector._distance2": {
+      "positional-parameters": 4
+    },
+    "Detector._readInfoBits": {
+      "function-length": 39
+    },
+    "Detector._single": {
+      "function-length": 51
+    },
+    "Detector.bwbRunLength": {
+      "function-length": 31
+    },
+    "Detector.checkPattern": {
+      "function-length": 36
+    },
+    "Detector.collectFinderCandidates": {
+      "function-length": 160
+    },
+    "Detector.collectFinderCandidates.check": {
+      "function-length": 53
+    },
+    "Detector.despeckle": {
+      "function-length": 103
+    },
+    "Detector.despeckle.hSum": {
+      "function-length": 21
+    },
+    "Detector.detectMulti": {
+      "function-length": 27
+    },
+    "Detector.detectTrio": {
+      "function-length": 74
+    },
+    "Detector.findAlignment": {
+      "function-length": 83
+    },
+    "Detector.findFinder": {
+      "function-length": 42
+    },
+    "Detector.findFinderMulti": {
+      "function-length": 31
+    },
+    "Detector.isValidTrio": {
+      "function-length": 26
+    },
+    "Detector.orderTrio": {
+      "function-length": 29
+    },
+    "Detector.parseInfo": {
+      "function-length": 77
+    },
+    "Detector.scanLine": {
+      "function-length": 43
+    },
+    "Detector.squareToQuadrilateral": {
+      "function-length": 22,
+      "positional-parameters": 8
+    },
+    "Detector.transform": {
+      "function-length": 90
+    },
+    "QrDecoder._decodeAllInBitmap": {
+      "function-length": 21
+    },
+    "QrDecoder._decodePayload": {
+      "function-length": 81
+    },
+    "QrDecoder._extractResultImage": {
+      "function-length": 115
+    },
+    "QrDecoder._toResult": {
+      "function-length": 49
+    },
+    "QrDecoder._writePixel": {
+      "positional-parameters": 4
+    },
+    "QrDecoder.decode": {
+      "function-length": 22
+    },
+    "QrDecoder.decodeBitmapDetailed": {
+      "function-length": 97
+    },
+    "QrDecoderState._blockState": {
+      "mutable-field": 1
+    },
+    "QrDecoderState._brightness": {
+      "mutable-field": 1
+    },
+    "QrResultImageOptions.validate": {
+      "function-length": 26
+    }
+  },
+  "lib/src/encoder.dart": {
+    "Interleaver.encode": {
+      "function-length": 23
+    },
+    "encodeBytes": {
+      "function-length": 74
+    }
+  },
+  "lib/src/gf.dart": {
+    "Gf.euclidian": {
+      "function-length": 37
+    },
+    "Rs.decode": {
+      "function-length": 61
+    }
+  },
+  "lib/src/painter.dart": {
+    "calculatePenalty": {
+      "function-length": 51
+    },
+    "drawTemplate": {
+      "function-length": 87
+    }
+  },
+  "lib/src/worker.dart": {
+    "QrWorker._deserializeResult": {
+      "function-length": 50
+    },
+    "QrWorker._enqueue": {
+      "function-length": 23
+    },
+    "QrWorker._handleResponse": {
+      "function-length": 25
+    },
+    "QrWorker._isProcessing": {
+      "mutable-field": 1
+    },
+    "QrWorker._nextId": {
+      "mutable-field": 1
+    },
+    "QrWorker._nextRequest": {
+      "mutable-field": 1
+    },
+    "QrWorker._sendRequest": {
+      "function-length": 23
+    },
+    "QrWorker._serializeResult": {
+      "function-length": 45
+    },
+    "QrWorker._workerEntry": {
+      "function-length": 73
+    }
+  }
+}

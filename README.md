@@ -286,13 +286,20 @@ node benchmark/compare/js_compare_benchmark.mjs
 
 ## Development
 
+Install the tools of `.tool-versions`. The checks are tasks of [task](https://taskfile.dev/installation):
+
 ```bash
-# Run the test suite
-dart test test/
+# Get the git submodules that have the fixtures of the tests (one time)
+task fixtures
+
+# Run every check: format, analysis, imports, style, workflows and tests
+task check
 
 # Run tests with coverage (100% business logic coverage is required)
-dart test --coverage=coverage
+task coverage
 ```
+
+[AGENTS.md](AGENTS.md) has the rules of the workflow, and [GUIDELINES.md](GUIDELINES.md) has the rules of the code.
 
 ## Credits
 
