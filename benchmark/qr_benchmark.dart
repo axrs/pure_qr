@@ -58,7 +58,6 @@ QrImage bitmapToQrImage(Bitmap bm) {
 
 void main() {
   const smallText = 'HELLO WORLD';
-  final largeText = 'H' * 768;
 
   print('# Encoding Benchmarks');
   EncodeBenchmark('Numeric (V1, Med)', '1234567890', const QrOpts(version: 1, ecc: .medium)).report();

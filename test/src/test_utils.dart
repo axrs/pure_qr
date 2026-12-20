@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:pure_qr/pure_qr.dart';
 import 'package:image/image.dart' as img;
+import 'package:pure_qr/pure_qr.dart';
 
 QrImage readJPEG(String path) {
   final bytes = File(path).readAsBytesSync();

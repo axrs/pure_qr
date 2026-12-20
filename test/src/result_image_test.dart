@@ -1,6 +1,7 @@
 import 'dart:typed_data';
-import 'package:test/test.dart';
+
 import 'package:pure_qr/pure_qr.dart';
+import 'package:test/test.dart';
 
 void main() {
   group('QrResultImage', () {
@@ -97,14 +98,6 @@ void main() {
       expect(result.resultImage, isNotNull);
       expect(result.resultImage!.width, lessThanOrEqualTo(20));
       expect(result.resultImage!.height, lessThanOrEqualTo(20));
-
-      // Test tall image for maxDimension
-      final tallData = Uint8List(10 * 100);
-      final tallImage = QrImage(width: 10, height: 100, data: tallData, format: ImageFormat.grayscale);
-      // We need to bypass decode and call _extractResultImage if we wanted to test this perfectly,
-      // but we can just use a fake bounding box if we could call it.
-      // Since it's private, we'll try to trigger it with a real decode if possible, but that's hard.
-      // Instead, I'll just trust the logic for now or add a more complex test case if I can.
     });
 
     test('RGB and RGBA conversion', () {
@@ -163,15 +156,18 @@ void main() {
 
     test('Validation throws for invalid combinations', () {
       expect(
-        () => QrResultImageOptions(mode: QrResultImageMode.crop, format: QrResultImageFormat.binary).validate(),
+        () => const QrResultImageOptions(mode: QrResultImageMode.crop, format: QrResultImageFormat.binary).validate(),
         throwsArgumentError,
       );
       expect(
-        () => QrResultImageOptions(mode: QrResultImageMode.normalized, format: QrResultImageFormat.source).validate(),
+        () => const QrResultImageOptions(
+          mode: QrResultImageMode.normalized,
+          format: QrResultImageFormat.source,
+        ).validate(),
         throwsArgumentError,
       );
       expect(
-        () => QrResultImageOptions(mode: QrResultImageMode.modules, format: QrResultImageFormat.rgba).validate(),
+        () => const QrResultImageOptions(mode: QrResultImageMode.modules, format: QrResultImageFormat.rgba).validate(),
         throwsArgumentError,
       );
     });

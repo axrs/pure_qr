@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:isolate';
-import 'dart:typed_data';
 
 import 'package:pure_qr/src/decoder.dart';
 import 'package:pure_qr/src/info.dart';
@@ -10,10 +9,9 @@ import 'package:pure_qr/src/info.dart';
 /// Use [spawn] to create a new worker.
 class QrWorker {
   QrWorker._({
-    required SendPort sendPort,
-    required Stream<Object?> responses,
-  }) : _sendPort = sendPort,
-       _responses = responses {
+    required this._sendPort,
+    required this._responses,
+  }) {
     _subscription = _responses.listen(_handleResponse);
   }
 
@@ -177,10 +175,10 @@ class QrWorker {
     return QrDecodeResult(
       text: data['text'] as String,
       bounds: QrBounds(
-        minX: (data['bounds'] as Map)['minX'] as double,
-        minY: (data['bounds'] as Map)['minY'] as double,
-        maxX: (data['bounds'] as Map)['maxX'] as double,
-        maxY: (data['bounds'] as Map)['maxY'] as double,
+        minX: boundsData['minX'] as double,
+        minY: boundsData['minY'] as double,
+        maxX: boundsData['maxX'] as double,
+        maxY: boundsData['maxY'] as double,
       ),
       points: pointsData
           .map(

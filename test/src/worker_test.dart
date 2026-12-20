@@ -56,7 +56,7 @@ void main() {
 
         final results = await Future.wait([
           future1.catchError(
-            (e) => QrDecodeResult(
+            (e) => const QrDecodeResult(
               text: 'superseded',
               bounds: QrBounds(minX: 0, minY: 0, maxX: 0, maxY: 0),
               points: [],
@@ -68,7 +68,7 @@ void main() {
             ),
           ),
           future2.catchError(
-            (e) => QrDecodeResult(
+            (e) => const QrDecodeResult(
               text: 'superseded',
               bounds: QrBounds(minX: 0, minY: 0, maxX: 0, maxY: 0),
               points: [],
@@ -122,7 +122,7 @@ void main() {
     test('can decode with result image options and receive data via zero-copy', () async {
       final worker = await QrWorker.spawn();
       try {
-        final options = QrDecodeOptions(
+        const options = QrDecodeOptions(
           resultImage: QrResultImageOptions(
             mode: QrResultImageMode.normalized,
             format: QrResultImageFormat.grayscale,
@@ -150,7 +150,7 @@ void main() {
     test('decodeMulti with result image options', () async {
       final worker = await QrWorker.spawn();
       try {
-        final options = QrDecodeOptions(
+        const options = QrDecodeOptions(
           resultImage: QrResultImageOptions(
             mode: QrResultImageMode.crop,
             format: QrResultImageFormat.rgba,

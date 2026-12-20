@@ -34,27 +34,6 @@ int _rangeMask(int shift, int len) {
   return (((1 << len) - 1) << shift) & 0xFFFFFFFF;
 }
 
-void _transpose32(Uint32List a) {
-  if (a.length != 32) throw ArgumentError('expects 32 element matrix');
-  const masks = [0x55555555, 0x33333333, 0x0F0F0F0F, 0x00FF00FF, 0x0000FFFF];
-  for (var stage = 0; stage < 5; stage++) {
-    final m = masks[stage];
-    final s = 1 << stage;
-    final step = s << 1;
-    for (var i = 0; i < 32; i += step) {
-      for (var k = 0; k < s; k++) {
-        final i0 = i + k;
-        final i1 = i0 + s;
-        final x = a[i0];
-        final y = a[i1];
-        final t = ((x >> s) ^ y) & m;
-        a[i0] = (x ^ (t << s)) & 0xFFFFFFFF;
-        a[i1] = (y ^ t) & 0xFFFFFFFF;
-      }
-    }
-  }
-}
-
 /// Mutable monochrome bitmap used as the internal QR representation.
 ///
 /// Pixels are tri-state ([DrawValue]): black, white, or undefined. Values

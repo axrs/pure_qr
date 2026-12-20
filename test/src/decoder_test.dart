@@ -438,10 +438,7 @@ void main() {
 
     test('QrDecoder parseInfo should handle errors and best matches', () {
       const text = 'TEST';
-      final bm = encodeQR(text: text, opts: const QrOpts(version: 7));
-      // bm includes border 2, size will be (4*7+17)+4 = 45+4=49.
-      // QrDecoder.decodeBitmap expects exact QR size.
-      // So let's get the raw bitmap.
+      // QrDecoder.decodeBitmap expects the exact size of the code, with no border.
       final raw = drawQRBest(
         version: 7,
         ecc: .medium,

@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:meta/meta.dart';
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/debug.dart';
 import 'package:pure_qr/src/gf.dart';
@@ -63,17 +62,6 @@ class QrImage {
         return 4;
       case .grayscale:
         return 1;
-    }
-  }
-
-  static int _defaultBytesPerRow(int width, ImageFormat format) {
-    switch (format) {
-      case .rgb:
-        return width * 3;
-      case .rgba:
-        return width * 4;
-      case .grayscale:
-        return width;
     }
   }
 }
@@ -392,7 +380,6 @@ class QrDecoderState {
   Uint32List _blockState = Uint32List(0);
   final Bitmap _binarized = Bitmap(width: 1, height: 1);
   final Bitmap _sampled = Bitmap(width: 1, height: 1);
-  final Int32List _runs = Int32List(5);
   final List<Pattern> _finderCandidates = [];
 
   /// Resizes [buffer] to [size] if it's currently smaller, returning the
@@ -407,11 +394,9 @@ class QrDecoderState {
   /// Clears internal pattern lists to prepare for a new detection pass.
   void _clearPatterns() {
     _finderCandidates.clear();
-    _runs.fillRange(0, _runs.length, 0);
   }
 
-  /// Internal testing access to the brightness buffer.
-  @visibleForTesting
+  /// The brightness buffer. Only the tests of this package use it.
   Uint8List get instanceBrightness => _brightness;
 }
 
@@ -466,7 +451,6 @@ class Binarizer {
     final width = image.width;
     final height = image.height;
     final data = image.data;
-    final bytesPerPixel = image.bytesPerPixel;
     final pixelStride = image.pixelStride;
     final bytesPerRow = image.bytesPerRow;
     final pixLen = height * width;
@@ -536,7 +520,7 @@ class Binarizer {
 
     var spreadSum = 0;
     var spreadCnt = 0;
-    final spreadStep = 16;
+    const spreadStep = 16;
     for (var y = 0; y < height; y += spreadStep) {
       final rowOffset = y * bytesPerRow;
       for (var x = 0; x < width; x += spreadStep) {
@@ -995,14 +979,11 @@ class Detector {
   /// the image are collected. Otherwise the faster single-code heuristics
   /// (row jumping and early exit once a confident trio exists) are used.
   static List<Pattern> collectFinderCandidates(Bitmap bm, {bool exhaustive = false, QrDecoderState? state}) {
-    Int32List runs;
     List<Pattern> found;
     if (state != null) {
       state._clearPatterns();
-      runs = state._runs;
       found = state._finderCandidates;
     } else {
-      runs = Int32List(5);
       found = <Pattern>[];
     }
     const finderPattern = [true, false, true, false, true];
@@ -2520,20 +2501,6 @@ class QrDecoder {
 
     final text = _decodePayload(version: version, data: correctedData);
     return (text: text, version: version, ecc: ecc, mask: mask);
-  }
-
-  static int _getTSBlockOffset(int version, ErrorCorrection ecc, int blockIdx) {
-    final cap = QrInfo.capacity(version: version, ecc: ecc);
-    final shortBlocks = cap.shortBlocks;
-    final blockLen = cap.blockLen;
-    final eccWords = cap.words;
-
-    var offset = 0;
-    for (var i = 0; i < blockIdx; i++) {
-      final len = (i < shortBlocks ? blockLen : blockLen + 1);
-      offset += len + eccWords;
-    }
-    return offset;
   }
 
   static String _decodePayload({required int version, required Uint8List data}) {

@@ -12,7 +12,7 @@ void main() {
 
       if (metadataFile.existsSync()) {
         final metadata = jsonDecode(metadataFile.readAsStringSync()) as List;
-        for (final item in metadata) {
+        for (final item in metadata.cast<Map<String, Object?>>()) {
           final filename = item['filename'] as String;
           final expected = item['content'] as String;
 
