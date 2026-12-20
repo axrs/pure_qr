@@ -401,29 +401,29 @@ task benchmark:compare
 
 ### Codes in photos
 
-`decodeMulti` reads 1186 of the 1232 marked codes (96%) in the photos of [BoofCV](https://boofcv.org). The photos are
+`decodeMulti` reads 1187 of the 1227 marked codes (97%) in the photos of [BoofCV](https://boofcv.org). The photos are
 difficult on purpose. The time is for one photo, with AOT.
 
 | Photos | Codes read | Time |
 |---|---:|---:|
-| `lots`: many codes in one photo | 420 of 420 (100%) | 924 ms |
-| `close` | 40 of 40 (100%) | 472 ms |
-| `noncompliant` | 26 of 26 (100%) | 109 ms |
-| `shadows` | 20 of 20 (100%) | 223 ms |
-| `monitor`: a code on a screen | 17 of 17 (100%) | 1,583 ms |
-| `rotations` | 132 of 133 (99%) | 189 ms |
-| `brightness` | 84 of 85 (99%) | 694 ms |
-| `high_version`: codes with many modules | 36 of 37 (97%) | 175 ms |
-| `bright_spots` | 94 of 97 (97%) | 941 ms |
-| `curved` | 58 of 60 (97%) | 383 ms |
-| `nominal` | 75 of 78 (96%) | 239 ms |
-| `glare` | 50 of 53 (94%) | 253 ms |
-| `blurred` | 55 of 65 (85%) | 376 ms |
-| `perspective` | 29 of 35 (83%) | 50 ms |
-| `damaged` | 33 of 43 (77%) | 355 ms |
-| `pathological` | 17 of 23 (74%) | 19 ms |
+| `lots`: many codes in one photo | 420 of 420 (100%) | 1,052 ms |
+| `rotations` | 132 of 132 (100%) | 220 ms |
+| `brightness` | 84 of 84 (100%) | 674 ms |
+| `close` | 40 of 40 (100%) | 499 ms |
+| `noncompliant` | 26 of 26 (100%) | 122 ms |
+| `shadows` | 20 of 20 (100%) | 233 ms |
+| `monitor`: a code on a screen | 17 of 17 (100%) | 1,820 ms |
+| `bright_spots` | 94 of 96 (98%) | 755 ms |
+| `high_version`: codes with many modules | 36 of 37 (97%) | 192 ms |
+| `curved` | 58 of 60 (97%) | 406 ms |
+| `nominal` | 75 of 78 (96%) | 270 ms |
+| `glare` | 50 of 53 (94%) | 289 ms |
+| `blurred` | 55 of 63 (87%) | 390 ms |
+| `perspective` | 30 of 35 (86%) | 60 ms |
+| `damaged` | 33 of 43 (77%) | 379 ms |
+| `pathological` | 17 of 23 (74%) | 18 ms |
 
-The average is 374 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
+The average is 390 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
 paper. To measure this on your computer, run:
 
 ```bash
