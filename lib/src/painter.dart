@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/debug.dart';
 import 'package:pure_qr/src/info.dart';

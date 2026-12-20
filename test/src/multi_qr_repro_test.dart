@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:pure_qr/pure_qr.dart';
 import 'package:test/test.dart';
+
 import 'test_utils.dart';
 
 void main() {

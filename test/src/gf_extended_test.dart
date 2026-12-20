@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import 'package:pure_qr/src/gf.dart';
 import 'package:test/test.dart';
 

@@ -2,6 +2,7 @@
 // ignore_for_file: avoid_print, avoid_redundant_argument_values
 
 import 'dart:typed_data';
+
 import 'package:benchmark_harness/benchmark_harness.dart';
 import 'package:pure_qr/pure_qr.dart';
 

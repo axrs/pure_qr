@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'dart:typed_data';
+
 import 'package:pure_qr/pure_qr.dart';
 // We'll need to export QrWorker from pure_qr.dart eventually,
 // for now we might need to import it directly if it's not exported yet.
 import 'package:test/test.dart';
+
 import 'test_utils.dart';
 
 void main() {
