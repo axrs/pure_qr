@@ -4,7 +4,9 @@ Guidance for AI coding agents (and humans) working in this repository. Read this
 
 ## What this is
 
-pure_qr is a Dart package that generates QR codes and reads them from raw pixels. It has **no runtime dependencies** and no native code. [README.md](README.md) describes the public API.
+pure_qr is a Dart package that generates QR codes and reads them from raw pixels. It has **no runtime dependencies** and no native code.
+
+The goal is to read as many of the QR codes in a frame as possible, as a commercial batch scanner does, but only for QR codes. `task benchmark:detection` measures this with photos. A change to the decoder must not read fewer codes there. If it reads more codes but needs more time, report the two numbers. [README.md](README.md) describes the public API.
 
 | Path | What it has |
 |---|---|
@@ -44,6 +46,7 @@ task check                           # every check: format, analyze, imports, st
 task analysis                        # the checks with no tests, and the STE warnings
 task test -- test/src/gf_test.dart   # the tests of one file
 task coverage                        # the tests, with coverage/lcov.info
+task benchmark:detection             # the codes that the decoder reads in photos; add "-- lots" for one category
 task benchmark                       # the benchmarks; run nothing else at the same time
 task benchmark:compare               # the comparison with the JavaScript qr, for the README
 task lint                            # DCM, only when the user asks for it; never on CI
