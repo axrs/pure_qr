@@ -162,7 +162,7 @@ of these shapes keeps a dark center in each dark module, and the tests decode ea
 with and without a blur.
 
 `QrStylePresets` has ready-made styles: `classic`, `soft`, `dots`, `ocean`, `sunset`, `forest`, `crayon`, `circuit`,
-`ripple` and `stitch`. `QrStylePresets.all` gives each one with its name. The tests check that each preset has no
+`ripple`, `stitch`, `professional`, `dev`, `fun`, `blueprint` and `confetti`. `QrStylePresets.all` gives each one with its name. The tests check that each preset has no
 `QrStyleIssue`:
 
 ```dart

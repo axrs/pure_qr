@@ -45,6 +45,7 @@
 - feature: add the crayon, circuit, ripple and cross-stitch styles
 - fix: give each SVG gradient an identifier from its content
 - feature: add QrStylePresets with ten ready-made styles
+- feature: add the professional, dev, fun, blueprint and confetti presets
 
 ## 1.0.0
 

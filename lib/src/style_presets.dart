@@ -99,6 +99,64 @@ abstract final class QrStylePresets {
     background: .solid(0xFFF5EFE0),
   );
 
+  /// Navy squares with a little round corner, for a business card or a report.
+  static const professional = QrStyle(
+    modules: QrModuleStyle(shape: .rounded, size: 0.92, fill: .solid(0xFF0B2545)),
+    finders: QrFinderStyle(ring: .rounded, center: .square),
+  );
+
+  /// Lines of code: horizontal bars in the color of text on a code page, with a violet cursor in each finder pattern.
+  static const dev = QrStyle(
+    modules: QrModuleStyle(shape: .horizontalBars, size: 0.78, fill: .solid(0xFF24292F)),
+    finders: QrFinderStyle(ring: .square, center: .square, centerFill: .solid(0xFF8250DF)),
+    background: .solid(0xFFF6F8FA),
+  );
+
+  /// Large dots in a gradient of magenta, violet and blue, with round finder patterns.
+  static const fun = QrStyle(
+    modules: QrModuleStyle(
+      shape: .dot,
+      size: 0.95,
+      fill: .linear(
+        from: (x: 0, y: 0),
+        to: (x: 1, y: 1),
+        stops: [(offset: 0, color: 0xFFC2185B), (offset: 0.5, color: 0xFF7B1FA2), (offset: 1, color: 0xFF1565C0)],
+      ),
+    ),
+    finders: QrFinderStyle(ring: .circle, center: .leaf, centerFill: .solid(0xFF00796B)),
+  );
+
+  /// The drawing of an engineer: dark blue lines on pale blue paper, with finder patterns drawn by hand.
+  static const blueprint = QrStyle(
+    modules: QrModuleStyle(shape: .connected, size: 0.7, fill: .solid(0xFF0D3B66)),
+    finders: QrFinderStyle(ring: .sketch, center: .square),
+    background: .solid(0xFFE3F2FD),
+  );
+
+  /// Diamonds in many colors, as paper confetti.
+  static const confetti = QrStyle(
+    modules: QrModuleStyle(
+      shape: .diamond,
+      fill: .linear(
+        from: (x: 0, y: 0),
+        to: (x: 1, y: 0.3),
+        stops: [
+          (offset: 0, color: 0xFFC62828),
+          (offset: 0.25, color: 0xFF6A1B9A),
+          (offset: 0.5, color: 0xFF1565C0),
+          (offset: 0.75, color: 0xFF2E7D32),
+          (offset: 1, color: 0xFFBF360C),
+        ],
+      ),
+    ),
+    finders: QrFinderStyle(
+      ring: .rounded,
+      center: .circle,
+      ringFill: .solid(0xFF37474F),
+      centerFill: .solid(0xFFAD1457),
+    ),
+  );
+
   /// Each style, with its name.
   static const all = {
     'classic': classic,
@@ -111,5 +169,10 @@ abstract final class QrStylePresets {
     'circuit': circuit,
     'ripple': ripple,
     'stitch': stitch,
+    'professional': professional,
+    'dev': dev,
+    'fun': fun,
+    'blueprint': blueprint,
+    'confetti': confetti,
   };
 }
