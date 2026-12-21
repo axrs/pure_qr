@@ -1,7 +1,9 @@
+import 'package:pure_qr/pure_qr.dart' show QrOpts;
 import 'package:pure_qr/src/alignment.dart';
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/detector.dart';
 import 'package:pure_qr/src/finder.dart';
+import 'package:pure_qr/src/format_info.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/module_size.dart';
 import 'package:pure_qr/src/pattern.dart';
@@ -105,6 +107,24 @@ void main() {
     const List<ImagePoint> corners = [(x: 0, y: 0), (x: 10, y: 0), (x: 10, y: 10), (x: 0, y: 10)];
 
     expect('${sampleCode(bitmap, size: 10, from: corners, to: corners)}', '$bitmap');
+  });
+
+  test('sampleCodeInfo reads the information of a code as sampleCode does, and no other module', () {
+    final code = encodeCode(text: 'INFO', opts: const QrOpts(version: 7, border: 0));
+    final size = code.width;
+    final List<ImagePoint> corners = [
+      (x: 0, y: 0),
+      (x: size + 0.0, y: 0),
+      (x: size + 0.0, y: size + 0.0),
+      (x: 0, y: size + 0.0),
+    ];
+
+    final info = sampleCodeInfo(code, size: size, from: corners, to: corners);
+    final full = sampleCode(code, size: size, from: corners, to: corners);
+
+    expect(readCodeInfo(info), readCodeInfo(full));
+    expect(readCodeInfo(info), isNotNull);
+    expect(info.get(x: size ~/ 2, y: size ~/ 2), isFalse);
   });
 
   test('the run length is not a number if the line leaves the bitmap with no run', () {

@@ -57,6 +57,20 @@ final class GridFitter {
   /// The part of the known modules with the correct color, from 0 to 1.
   double get share => 1 - _knownErrors(_grid, _known.totalWeight) / _known.totalWeight;
 
+  /// The part of the modules at the center of the three finder patterns with the correct color, from 0 to 1.
+  ///
+  /// The position of the corner does not change these modules. Thus use this value before [placeCorner], to see
+  /// quickly that a trio is not a code.
+  double get finderShare {
+    final (:x, :y, :colors, weights: _, :totalWeight) = finderCoresOf(_base.size);
+    final grid = _grid;
+    var correct = 0;
+    for (var i = 0; i < x.length; i++) {
+      if (grid.colorAt(_bitmap, x[i], y[i]) == colors[i]) correct++;
+    }
+    return correct / totalWeight;
+  }
+
   /// The four points of the grid in the image.
   List<ImagePoint> get points => [
     for (final (i, point) in _base.points.indexed)

@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr/src/bent_grid.dart';
 import 'package:pure_qr/src/grid_fitter.dart';
 import 'package:pure_qr/src/image_point.dart';
+import 'package:pure_qr/src/known_modules.dart';
 import 'package:test/test.dart';
 
 import 'test_utils.dart';
@@ -47,6 +50,20 @@ void main() {
 
   test('all the known modules agree with the correct grid', () {
     expect(GridFitter(_imageOf(code), _baseWith()).share, 1);
+  });
+
+  test('the finder patterns agree with the grid also if the corner is wrong', () {
+    expect(GridFitter(_imageOf(code), _baseWith(error: 3)).finderShare, 1);
+  });
+
+  test('few modules of the finder patterns agree with a grid in random pixels', () {
+    final random = math.Random(5);
+    const side = _size * _scale + 2 * _border;
+    final noise = bitmapOf([
+      for (var y = 0; y < side; y++) [for (var x = 0; x < side; x++) random.nextBool()],
+    ]);
+
+    expect(GridFitter(noise, _baseWith()).finderShare, lessThan(kMinFinderCoreShare));
   });
 
   test('placeCorner corrects a corner that is wrong by 3 modules', () {

@@ -6,6 +6,7 @@ import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/detector.dart';
 import 'package:pure_qr/src/grid_fitter.dart';
 import 'package:pure_qr/src/image_point.dart';
+import 'package:pure_qr/src/known_modules.dart';
 import 'package:pure_qr/src/module_size.dart';
 import 'package:pure_qr/src/pair_search.dart';
 import 'package:pure_qr/src/pattern.dart';
@@ -33,9 +34,19 @@ Iterable<DetectedCode> sampleBentTrio(Variant variant, FinderPoints trio, {Decod
   final fitters = [
     for (final candidate in _sizesNear(size, steps: 2))
       if (timingShare(bitmap, trio, size: candidate) >= _minTiming)
-        GridFitter(bitmap, _baseOf(trio, size: candidate, moduleSize: moduleSize))..placeCorner(),
+        ?_fitterAt(bitmap, _baseOf(trio, size: candidate, moduleSize: moduleSize)),
   ];
   return _samplesOf(_bestOf(fitters), variant, moduleSize: moduleSize, buffers: buffers);
+}
+
+/// Returns a fitter for [base] with its corner in place.
+///
+/// Returns `null` if the finder patterns do not agree with [base]. The search of the corner is slow, so this check
+/// comes first.
+GridFitter? _fitterAt(Bitmap bitmap, GridBase base) {
+  final fitter = GridFitter(bitmap, base);
+  if (fitter.finderShare < kMinFinderCoreShare) return null;
+  return fitter..placeCorner();
 }
 
 /// Samples the code of [trio], which has a pattern that is only a guess. The result is empty if it is not a code.

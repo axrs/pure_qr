@@ -30,6 +30,28 @@ Bitmap sampleCode(
   return code;
 }
 
+/// Reads only the modules of the format information and of the version information of a code, and writes them to [out].
+///
+/// The other modules are light. Each module that the function reads has the same value as in [sampleCode]. Thus, if
+/// `readCodeInfo` gives `null` for this result, it also gives `null` for the result of [sampleCode].
+Bitmap sampleCodeInfo(
+  Bitmap bitmap, {
+  required int size,
+  required List<ImagePoint> from,
+  required List<ImagePoint> to,
+  Bitmap? out,
+}) {
+  final code = _lightCode(size, out: out);
+  final transform = perspectiveOf(from: from, to: to);
+  // The information is near the three finder patterns: in the first 9 lines and in the last 11 lines.
+  const near = (start: 0, end: 9);
+  final far = (start: size - 11, end: size);
+  for (final (rows, columns) in [(near, near), (near, far), (far, near)]) {
+    _readModules(transform, bitmap, out: code, rows: rows, columns: columns);
+  }
+  return code;
+}
+
 /// Reads a code of [size] x [size] modules from [bitmap], and writes it to [out].
 ///
 /// Each cell of the [grid] has its own transform. Thus the function can read a code on paper that is not flat.

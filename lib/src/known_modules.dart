@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:pure_qr/src/bitmap.dart';
+
 /// The smallest size of a code with an alignment pattern.
 const _firstAlignmentSize = 25;
 
@@ -35,11 +37,39 @@ KnownModules knownModulesOf(int size) => _cache[size] ??= _tableOf(
   ]),
 );
 
+/// The smallest part of the modules at the center of the finder patterns that must have the correct color in a code.
+///
+/// In the photos of `task benchmark:detection`, each code had 0.6 or more, and most trios that are not a code had less.
+const kMinFinderCoreShare = 0.6;
+
+/// Returns the part of the modules at the center of the three finder patterns of [code] with the correct color.
+double finderCoreShare(Bitmap code) {
+  final (:x, :y, :colors, weights: _, :totalWeight) = finderCoresOf(code.width);
+  var correct = 0;
+  for (var i = 0; i < x.length; i++) {
+    if (code.get(x: x[i].toInt(), y: y[i].toInt()) == (colors[i] == 1)) correct++;
+  }
+  return correct / totalWeight;
+}
+
+/// Returns the 5 x 5 modules at the center of each of the three finder patterns of a code of [size] modules.
+///
+/// These modules are near the center of the pattern. Thus they agree with the grid also if the camera saw the code
+/// from the side.
+KnownModules finderCoresOf(int size) => _coreCache[size] ??= _tableOf(_finderModules(size, maxRing: 2).toList());
+
+/// The tables of the centers of the finder patterns for each size that a decode used.
+final Map<int, KnownModules> _coreCache = {};
+
 /// Returns the three finder patterns with the light line around them.
-Iterable<_Module> _finderModules(int size) sync* {
+///
+/// The ring of a module is its distance from the center of the pattern. If [maxRing] is less than 4, the function
+/// returns only the modules up to this ring.
+Iterable<_Module> _finderModules(int size, {int maxRing = 4}) sync* {
   for (var y = 0; y < 8; y++) {
     for (var x = 0; x < 8; x++) {
       final ring = math.max((x - 3).abs(), (y - 3).abs());
+      if (ring > maxRing) continue;
       final isDark = ring != 2 && ring != 4;
       yield (x: x, y: y, isDark: isDark, weight: _finderWeight);
       yield (x: size - 1 - x, y: y, isDark: isDark, weight: _finderWeight);

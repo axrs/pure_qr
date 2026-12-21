@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr/src/known_modules.dart';
 import 'package:test/test.dart';
@@ -18,6 +20,22 @@ void main() {
       expect(drawn, colors);
     });
   }
+
+  test('the centers of the finder patterns of a code all have the correct color', () {
+    final code = encodeCode(text: 'CORES', opts: const QrOpts(version: 3, border: 0));
+
+    expect(finderCoresOf(code.width).totalWeight, 3 * 25);
+    expect(finderCoreShare(code), 1);
+  });
+
+  test('about half of the centers of the finder patterns of random modules have the correct color', () {
+    final random = Random(3);
+    final noise = bitmapOf([
+      for (var y = 0; y < 29; y++) [for (var x = 0; x < 29; x++) random.nextBool()],
+    ]);
+
+    expect(finderCoreShare(noise), lessThan(kMinFinderCoreShare));
+  });
 
   test('the total weight is the sum of the weights', () {
     final table = knownModulesOf(25);

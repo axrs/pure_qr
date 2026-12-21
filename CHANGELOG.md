@@ -33,6 +33,7 @@
 - feature: add QrResult, a success or a failure with its cause
 - feature!: decode with one method that returns a QrResult of the codes
 - feature!: return a QrResult when a code or a bitmap is made
+- fix: reject false finder trios in noisy frames before the slow sampling
 
 ## 1.0.0
 

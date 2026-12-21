@@ -10,6 +10,7 @@ import 'package:pure_qr/src/finder.dart';
 import 'package:pure_qr/src/format_info.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/info.dart';
+import 'package:pure_qr/src/known_modules.dart';
 import 'package:pure_qr/src/module_size.dart';
 import 'package:pure_qr/src/pattern.dart';
 import 'package:pure_qr/src/perspective.dart';
@@ -98,13 +99,27 @@ Iterable<DetectedCode> sampleTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuff
         (pattern: Pattern(x: edges.x, y: edges.y, moduleSize: moduleSize), module: candidate.toDouble()),
     ];
     for (final corner in corners) {
-      final quick = _sample(bitmap, trio, corner, size: candidate, buffers: buffers);
-      // The search for the other alignment patterns is slow, so do it only for a code whose version is correct.
-      final hasGrid = candidate >= _firstGridSize && hasCodeInfo(quick.bits);
-      yield quick;
-      if (hasGrid) yield _sampleGrid(bitmap, trio, corner, size: candidate, buffers: buffers);
+      yield* _samplesAt(bitmap, trio, corner, size: candidate, buffers: buffers);
     }
   }
+}
+
+/// Samples the code of [trio] with the fourth point [corner]. The result is empty if the sample cannot be read.
+Iterable<DetectedCode> _samplesAt(
+  Bitmap bitmap,
+  FinderPoints trio,
+  _Corner corner, {
+  required int size,
+  DecoderBuffers? buffers,
+}) sync* {
+  // A sample with no correct format information cannot be read. Most trios are not a code, so check this first.
+  if (!_hasCodeInfo(bitmap, trio, corner, size: size, buffers: buffers)) return;
+  final quick = _sample(bitmap, trio, corner, size: size, buffers: buffers);
+  // The search for the other alignment patterns is slow. Random modules often have correct information, so also look
+  // at the finder patterns first.
+  final hasGrid = size >= _firstGridSize && finderCoreShare(quick.bits) >= kMinFinderCoreShare;
+  yield quick;
+  if (hasGrid) yield _sampleGrid(bitmap, trio, corner, size: size, buffers: buffers);
 }
 
 /// Returns the size of a code and the size of its modules, or `null` if [trio] is not a code.
@@ -133,6 +148,14 @@ _Corner _findCorner(Bitmap bitmap, FinderPoints trio, {required int size, requir
   return alignment == null
       ? (pattern: parallelogramCorner(trio, moduleSize: moduleSize), module: size - kFinderCenter)
       : (pattern: alignment, module: size - _alignmentCenter);
+}
+
+/// Returns `true` if the sample of [trio] and [corner] has correct format information and the version of its size.
+///
+/// The function reads only the modules of this information. Thus it is much faster than [_sample].
+bool _hasCodeInfo(Bitmap bitmap, FinderPoints trio, _Corner corner, {required int size, DecoderBuffers? buffers}) {
+  final (:from, :to) = _matchedPoints(trio, corner, size: size);
+  return hasCodeInfo(sampleCodeInfo(bitmap, size: size, from: from, to: to, out: buffers?.sampled));
 }
 
 DetectedCode _sample(Bitmap bitmap, FinderPoints trio, _Corner corner, {required int size, DecoderBuffers? buffers}) {
