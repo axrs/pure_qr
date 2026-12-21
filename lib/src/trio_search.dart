@@ -2,6 +2,7 @@ import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/finder_scanner.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/pattern.dart';
+import 'package:pure_qr/src/pattern_grid.dart';
 
 // The limits are wide, because a camera that sees a code from the side changes its angles and its lengths. The timing
 // patterns and the error correction then reject the trios that are not a code.
@@ -26,11 +27,21 @@ const _maxArmModules = 400.0;
 /// more patterns only make the search slower.
 const _maxNeighbors = 12;
 
+/// The longest possible arm, in modules of the corner. The other pattern can have larger modules than the corner.
+const _maxReach = _maxArmModules * (1 + _maxSizeRatio) / 2;
+
 /// The line from the top left pattern to another pattern of the code.
 typedef _Arm = ({Pattern pattern, double x, double y, double length});
 
 /// Three patterns, and a `cost` that is low for a small trio with two equal arms and a right angle.
-typedef _Trio = ({FinderPoints points, double cost});
+///
+/// This is a class and not a record, because Dart sorts a long list of records approximately 60 times more slowly.
+final class _Trio {
+  const _Trio(this.points, this.cost);
+
+  final FinderPoints points;
+  final double cost;
+}
 
 /// Returns the patterns in [bitmap] that can be a finder pattern.
 List<Pattern> findPatterns(Bitmap bitmap) => collectFinderCandidates(bitmap, exhaustive: true, maxStretch: _maxStretch);
@@ -40,22 +51,38 @@ List<Pattern> findPatterns(Bitmap bitmap) => collectFinderCandidates(bitmap, exh
 /// The function asks [isFree] again before each trio. Thus it does not use the patterns of a code that the caller found.
 Iterable<FinderPoints> searchTrios(List<Pattern> patterns, {required bool Function(Pattern pattern) isFree}) {
   final free = patterns.where(isFree).toList();
-  final trios = [for (final corner in free) ..._triosAt(corner, free)]..sort((a, b) => a.cost.compareTo(b.cost));
+  final grid = PatternGrid(free);
+  final trios = [for (final corner in free) ..._triosAt(corner, grid)]..sort((a, b) => a.cost.compareTo(b.cost));
   return trios
       .map((trio) => trio.points)
       .where((points) => isFree(points.$1) && isFree(points.$2) && isFree(points.$3));
 }
 
 /// Returns the trios with [corner] at the top left.
-Iterable<_Trio> _triosAt(Pattern corner, List<Pattern> patterns) sync* {
-  final arms = [for (final pattern in patterns) ?_armTo(corner, pattern)]..sort((a, b) => a.length.compareTo(b.length));
-  final nearest = arms.take(_maxNeighbors).toList();
+Iterable<_Trio> _triosAt(Pattern corner, PatternGrid grid) sync* {
+  final nearest = _nearestArms(corner, grid);
   for (final (index, short) in nearest.indexed) {
     for (final long in nearest.skip(index + 1)) {
       final trio = _combine(corner, short, long);
       if (trio != null) yield trio;
     }
   }
+}
+
+/// Returns the arms from [corner] to the nearest patterns, from the shortest to the longest.
+///
+/// The search stops when no pattern of a later ring of cells can be nearer than the arms that it has.
+List<_Arm> _nearestArms(Pattern corner, PatternGrid grid) {
+  final arms = <_Arm>[];
+  final maxLength = _maxReach * corner.moduleSize;
+  for (final (:patterns, :reach) in grid.ringsAround(corner.x, corner.y)) {
+    if (reach > maxLength) break;
+    final count = arms.length;
+    arms.addAll([for (final pattern in patterns) ?_armTo(corner, pattern)]);
+    if (arms.length > count) arms.sort((a, b) => a.length.compareTo(b.length));
+    if (arms.length >= _maxNeighbors && arms[_maxNeighbors - 1].length <= reach) break;
+  }
+  return arms.take(_maxNeighbors).toList();
 }
 
 _Arm? _armTo(Pattern corner, Pattern other) {
@@ -75,5 +102,5 @@ _Trio? _combine(Pattern corner, _Arm short, _Arm long) {
   final isClockwise = short.x * long.y > short.y * long.x;
   final (right, down) = isClockwise ? (short.pattern, long.pattern) : (long.pattern, short.pattern);
   final distortion = cosine.abs() + 1 - short.length / long.length;
-  return (points: (corner, right, down), cost: (short.length + long.length) * (1 + distortion));
+  return _Trio((corner, right, down), (short.length + long.length) * (1 + distortion));
 }

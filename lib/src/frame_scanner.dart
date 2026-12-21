@@ -6,6 +6,7 @@ import 'package:pure_qr/src/decode_options.dart';
 import 'package:pure_qr/src/decode_result.dart';
 import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/detector.dart';
+import 'package:pure_qr/src/frame_index.dart';
 import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/pair_search.dart';
 import 'package:pure_qr/src/pattern.dart';
@@ -32,7 +33,7 @@ final class FrameScanner {
   final QrDecoderState _state;
 
   /// The positions of the codes that the scanner found.
-  final List<CodeFrame> _frames = [];
+  final FrameIndex _frames = FrameIndex();
 
   /// Finds the codes one after the other. The scanner looks for the next code only when the caller needs it.
   ///
@@ -69,7 +70,7 @@ final class FrameScanner {
   }
 
   /// Returns `true` if [pattern] is not in a code that the scanner found.
-  bool _isFree(Pattern pattern) => !_frames.any((frame) => frame.contains((x: pattern.x, y: pattern.y)));
+  bool _isFree(Pattern pattern) => !_frames.contains((x: pattern.x, y: pattern.y));
 
   /// Returns the result of the first of the [samples] that is correct.
   QrDecodeResult? _tryRead(Variant variant, Iterable<DetectedCode> samples) {

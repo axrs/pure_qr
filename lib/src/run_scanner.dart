@@ -146,3 +146,56 @@ void mergePattern(List<Pattern> found, Pattern candidate) {
     found[index] = found[index].merge(candidate);
   }
 }
+
+/// The side of a cell of a [PatternMerger], in pixels.
+const _mergeCellSize = 32.0;
+
+/// Adds patterns to a list as [mergePattern] does, but finds the equal pattern without a check of all the list.
+///
+/// Use this for a scan of all the rows of a large bitmap. The list then has many patterns.
+final class PatternMerger {
+  /// Creates a merger that adds to `found`. Do not change `found` in a different way while you use the merger.
+  PatternMerger(this._found);
+
+  final List<Pattern> _found;
+
+  /// The indexes in the list of the patterns with their center in each cell. The key is the column and the row.
+  final Map<(int, int), List<int>> _cells = {};
+
+  /// Adds [candidate] to the list, or merges it with the first equal pattern.
+  void merge(Pattern candidate) {
+    final index = _firstEqual(candidate);
+    if (index == -1) {
+      _found.add(candidate);
+      (_cells[_cellOf(candidate)] ??= []).add(_found.length - 1);
+      return;
+    }
+    final old = _found[index];
+    final merged = old.merge(candidate);
+    _found[index] = merged;
+    final (oldCell, newCell) = (_cellOf(old), _cellOf(merged));
+    if (oldCell == newCell) return;
+    _cells[oldCell]!.remove(index);
+    (_cells[newCell] ??= []).add(index);
+  }
+
+  /// Returns the smallest index of a pattern that is equal to [candidate], or -1.
+  ///
+  /// An equal pattern has its center at a maximum of one module of [candidate] from the center of [candidate].
+  int _firstEqual(Pattern candidate) {
+    final reach = candidate.moduleSize;
+    var first = -1;
+    for (var row = _indexOf(candidate.y - reach); row <= _indexOf(candidate.y + reach); row++) {
+      for (var column = _indexOf(candidate.x - reach); column <= _indexOf(candidate.x + reach); column++) {
+        for (final index in _cells[(column, row)] ?? const <int>[]) {
+          if ((first == -1 || index < first) && _found[index].equals(candidate)) first = index;
+        }
+      }
+    }
+    return first;
+  }
+
+  (int, int) _cellOf(Pattern pattern) => (_indexOf(pattern.x), _indexOf(pattern.y));
+
+  int _indexOf(double position) => (position / _mergeCellSize).floor();
+}

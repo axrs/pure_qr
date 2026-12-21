@@ -48,12 +48,13 @@ List<Pattern> collectFinderCandidates(
 }
 
 void _scanAll(Bitmap bitmap, List<Pattern> found, {required double maxStretch}) {
+  final merger = PatternMerger(found);
   var rowStep = _minRowStep;
   for (var y = rowStep - 1; y < bitmap.height; y += rowStep) {
     _scanRow(bitmap, y, (runs, end) {
       final candidate = _confirm(bitmap, runs, end: (x: end, y: y), maxStretch: maxStretch);
       if (candidate == null) return false;
-      mergePattern(found, candidate);
+      merger.merge(candidate);
       rowStep = _closeRowStep;
       return true;
     });
