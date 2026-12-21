@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:pure_qr/src/logo.dart';
+
 /// A color, as 0xAARRGGBB.
 typedef QrColor = int;
 
@@ -131,7 +133,7 @@ final class QrLayer {
 /// The drawing is a square of [size] modules, with the quiet zone. Draw [background] first, then each layer in order.
 final class QrDrawing {
   /// Creates a drawing.
-  const QrDrawing({required this.size, required this.background, required this.layers});
+  const QrDrawing({required this.size, required this.background, required this.layers, this.logo});
 
   /// The side of the drawing, in modules.
   final double size;
@@ -141,6 +143,27 @@ final class QrDrawing {
 
   /// The layers, from the bottom to the top.
   final List<QrLayer> layers;
+
+  /// The logo over the layers, or `null` for no logo.
+  final QrLogoLayer? logo;
+}
+
+/// A logo and its square in a [QrDrawing].
+final class QrLogoLayer {
+  /// Creates the position of a logo.
+  const QrLogoLayer({required this.logo, required this.x, required this.y, required this.side});
+
+  /// The logo.
+  final QrLogo logo;
+
+  /// The left edge of the square of the logo, in modules.
+  final double x;
+
+  /// The top edge of the square of the logo, in modules.
+  final double y;
+
+  /// The side of the square of the logo, in modules. The picture keeps its proportions in the square.
+  final double side;
 }
 
 /// The radii of the four corners of a rectangle: top left, top right, bottom right and bottom left.

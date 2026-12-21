@@ -1,4 +1,7 @@
+import 'dart:convert';
+
 import 'package:pure_qr/src/drawing.dart';
+import 'package:pure_qr/src/png.dart';
 import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/style.dart';
 import 'package:pure_qr/src/symbol.dart';
@@ -26,9 +29,21 @@ abstract final class QrSvg {
     for (final layer in drawing.layers) {
       body.write('<path ${paint(layer.fill)} d="${_pathData(layer.path)}"/>');
     }
+    if (drawing.logo case final logo?) body.write(_logoElementOf(logo));
     final definitions = defs.isEmpty ? '' : '<defs>${defs.join()}</defs>';
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $side $side"$dimensions>$definitions$body</svg>';
   }
+}
+
+/// Returns the `image` element of [layer], or an empty text if the logo has no `href` and no pixels.
+String _logoElementOf(QrLogoLayer layer) {
+  final QrLogoLayer(:logo, :x, :y, :side) = layer;
+  final png = logo.image == null ? null : QrPng.encode(logo.image!).valueOrNull;
+  final href = logo.href ?? (png == null ? null : 'data:image/png;base64,${base64Encode(png)}');
+  if (href == null) return '';
+  final escaped = href.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  return '<image href="$escaped" x="${_number(x)}" y="${_number(y)}" width="${_number(side)}" '
+      'height="${_number(side)}" preserveAspectRatio="xMidYMid meet"/>';
 }
 
 /// Returns the attributes of [fill]. A gradient also goes into [defs], if it is not there.

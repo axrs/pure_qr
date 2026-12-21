@@ -111,6 +111,7 @@ module, and `blocks` gives the code words of each block. It also has the `versio
 | `invalidOptions` | An option is outside its values, or the encoding is `kanji` or `eci` |
 | `unsupportedText` | The selected `encoding` cannot hold a character of the text |
 | `textTooLong` | The text does not fit in the selected version, or in version 40 |
+| `logoTooLarge` | `QrLogo.encode` or `QrStyle.draw`: the code cannot hold the logo |
 
 ### Style a code
 
@@ -182,6 +183,31 @@ with and without a blur.
 final svg = QrSvg.render(symbol, style: QrStylePresets.crayon);
 ```
 
+#### A logo
+
+A `QrLogo` puts a picture in the middle of the code. The modules under the logo and its margin are not drawn, so the
+error correction must repair them. `QrLogo.encode` finds a code that can:
+
+```dart
+final logo = QrLogo(image: logoPixels, size: 0.2); // a QrImage; or href: 'logo.svg' for SVG only
+final symbol = logo.encode(text: 'https://example.com').valueOrNull;
+if (symbol != null) {
+  final png = QrPng.render(symbol, style: QrStyle(logo: logo)).valueOrNull;
+}
+```
+
+- `size` is the side of the logo as a part of the side of the code, from 0.05 to 0.3. `margin` is the empty area
+  around it, in modules, from 0 to 2. The picture keeps its proportions.
+- The logo must not cover a finder pattern, a timing pattern or the format or version information. In each block, it
+  must not cover more than a quarter of the error correction code words, which is half of what the block can repair.
+  The other half stays for dirt and damage.
+- `encode` tries each error correction level from the level of its options. Then, if the options have no version, it
+  tries 10 larger versions at level H. If no code holds the logo, the result is a `logoTooLarge` failure.
+  `QrStyle.draw` gives the same failure for a code that cannot hold the logo.
+- `QrRaster` and `QrPng` draw the pixels of `image`. `QrSvg` uses `href`, or the pixels as a PNG `data:` URI.
+
+The tests decode codes with logos of 0.1 to 0.3 for short and long texts.
+
 `QrRaster.render` gives the pixels instead, as an RGBA `QrImage` of up to 4096 × 4096 pixels with smooth edges. A
 `QrImage` is also the input of `QrDecoder`, so a test can make sure that a style can be read:
 
@@ -201,6 +227,7 @@ final texts = image == null ? null : QrDecoder.decode(image).valueOrNull?.map((r
 | `smallModules` | The module size is less than 0.5 |
 | `smallQuietZone` | The quiet zone is less than 2 modules |
 | `invalidStyle` | A value of the style is not permitted |
+| `logoTooLarge` | The error correction of the code cannot repair the modules under the logo |
 | `notDecoded` | This decoder did not read the code with 6 or 3 pixels for each module, with or without a blur |
 
 Give `decode: false` to skip the decodes, which take some milliseconds. Phone scanners are less tolerant than this
@@ -502,6 +529,7 @@ implemented in the same way.
 | `QrSvg` | A styled code as SVG text: `render`, `of` |
 | `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
 | `QrStylePresets` | Ready-made styles |
+| `QrLogo`, `QrLogoLayer` | A picture in the middle of a styled code |
 | `QrStyleCheck`, `QrStyleIssue`, `QrStyleWarning` | The problems that make a styled code hard to scan |
 | `QrPng` | A styled code, or a `QrImage`, as a PNG file: `render`, `encode` |
 | `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |

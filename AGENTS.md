@@ -12,7 +12,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 |---|---|
 | `lib/pure_qr.dart` | The exports: the public API |
 | `lib/src/encode_qr.dart`, `opts.dart`, `codec.dart`, `symbol.dart` | `encodeQR`, its options, `QrCodec`, which a test can replace, and `QrSymbol`, the encoded code with the role of each module |
-| `lib/src/style.dart`, `drawing.dart`, `svg.dart`, `raster.dart`, `png.dart`, `style_check.dart`, `style_presets.dart` | `QrStyle`, a styled code as layers of paths, its SVG text, RGBA pixels and PNG file, the check that it can be scanned, and the ready-made styles |
+| `lib/src/style.dart`, `drawing.dart`, `svg.dart`, `raster.dart`, `png.dart`, `style_check.dart`, `style_presets.dart`, `logo.dart`, `shape_paths.dart` | `QrStyle`, a styled code as layers of paths, its SVG text, RGBA pixels and PNG file, the check that it can be scanned, the ready-made styles, the logo, and the geometry of the shapes |
 | `lib/src/qr_payload.dart` | `QrPayload`: the text of Wi-Fi, message, call, email, map, contact and event codes |
 | `lib/src/encoder.dart`, `segment.dart`, `painter.dart`, `penalty.dart` | Text to code words, code words to modules, and the score of a mask |
 | `lib/src/template.dart`, `code_layout.dart`, `masks.dart` | The function patterns, the order of the data modules, and the masks, for the encoder and the decoder |

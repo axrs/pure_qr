@@ -28,6 +28,10 @@ enum QrStyleIssue {
   /// The style is not valid, for example a module size out of 0.3 to 1.
   invalidStyle,
 
+  /// The error correction of the code cannot repair the modules under the logo. Use `QrLogo.encode` to get a code
+  /// with sufficient error correction.
+  logoTooLarge,
+
   /// The decoder of this package did not read the pixels of the code, or read other text.
   notDecoded,
 }
@@ -47,6 +51,7 @@ abstract final class QrStyleCheck {
   /// scanners are less tolerant than this decoder. Thus test a printed code with real phones too.
   static List<QrStyleWarning> of(QrSymbol symbol, QrStyle style, {bool decode = true}) {
     if (style.problem case final problem?) return [(issue: .invalidStyle, message: problem)];
+    if (style.logo?.whyNotIn(symbol) case final reason?) return [(issue: .logoTooLarge, message: reason)];
     return [
       ..._colorWarnings(style),
       if (style.modules.size < 0.5)

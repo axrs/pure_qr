@@ -14,6 +14,7 @@ export 'src/drawing.dart' hide Corners, PathBuilder;
 export 'src/encode_qr.dart';
 export 'src/image.dart';
 export 'src/info.dart' show EncodingType, ErrorCorrection;
+export 'src/logo.dart';
 export 'src/opts.dart';
 export 'src/pattern.dart' show Pattern;
 export 'src/png.dart';

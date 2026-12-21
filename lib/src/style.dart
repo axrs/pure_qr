@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pure_qr/src/drawing.dart';
+import 'package:pure_qr/src/logo.dart';
 import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/shape_paths.dart';
 import 'package:pure_qr/src/symbol.dart';
@@ -135,6 +136,7 @@ final class QrStyle {
     this.finders = const QrFinderStyle(),
     this.background = const QrFill.solid(0xFFFFFFFF),
     this.quietZone = 4,
+    this.logo,
   });
 
   /// The look of the modules that are not in a finder pattern.
@@ -149,19 +151,24 @@ final class QrStyle {
   /// The width of the light area around the code, in modules. The QR standard asks for 4.
   final int quietZone;
 
+  /// The picture in the middle of the code, or `null` for no picture.
+  final QrLogo? logo;
+
   /// Returns a description of the first value that is not valid, or `null` if all the values are valid.
   String? get problem {
     final size = modules.size;
     if (!(size >= _minModuleSize && size <= 1)) return 'the module size is $size, but it must be $_minModuleSize to 1';
     if (quietZone < 0) return 'quietZone is $quietZone, but it must not be negative';
-    return null;
+    return logo?.problem;
   }
 
   /// Returns the drawing of [symbol] in this style.
   ///
-  /// The result is a [QrFailure] with [QrFailureReason.invalidOptions] if a value of the style is not permitted.
+  /// The result is a [QrFailure] with [QrFailureReason.invalidOptions] if a value of the style is not permitted, or
+  /// with [QrFailureReason.logoTooLarge] if the error correction of [symbol] cannot repair the modules under the logo.
   QrResult<QrDrawing> draw(QrSymbol symbol) {
     if (problem case final problem?) return QrFailure(.invalidOptions, problem);
+    if (logo?.whyNotIn(symbol) case final reason?) return QrFailure(.logoTooLarge, reason);
     final offset = quietZone.toDouble();
     final finderRing = finders.ringFill ?? modules.fill;
     final layers = [
@@ -174,13 +181,22 @@ final class QrStyle {
         size: symbol.size + 2 * offset,
         background: background,
         layers: [...layers.where((l) => !l.path.isEmpty)],
+        logo: _logoLayer(symbol, offset),
       ),
     );
   }
 
+  QrLogoLayer? _logoLayer(QrSymbol symbol, double offset) {
+    final logo = this.logo;
+    if (logo == null) return null;
+    final side = logo.size * symbol.size;
+    final start = offset + (symbol.size - side) / 2;
+    return QrLogoLayer(logo: logo, x: start, y: start, side: side);
+  }
+
   QrPath _modulesPath(QrSymbol symbol, double offset) {
     final builder = PathBuilder();
-    final cells = _ModuleCells(symbol);
+    final cells = _ModuleCells(symbol, logo: logo);
     final draw = _moduleDrawers[modules.shape] ?? _addDiamond;
     for (final (x, y) in cells.dark) {
       draw(builder, cells, (x: x, y: y, offset: offset, size: modules.size));
@@ -203,9 +219,12 @@ const _minModuleSize = 0.3;
 
 /// The dark modules of a symbol that are not in a finder pattern.
 final class _ModuleCells {
-  _ModuleCells(this.symbol);
+  _ModuleCells(this.symbol, {this.logo});
 
   final QrSymbol symbol;
+
+  /// The logo. The modules under it are not drawn.
+  final QrLogo? logo;
 
   late final List<(int, int)> dark = [
     for (var y = 0; y < symbol.size; y++)
@@ -213,10 +232,11 @@ final class _ModuleCells {
         if (isDark(x, y)) (x, y),
   ];
 
-  /// Returns `true` if the module at ([x], [y]) is dark and is not a part of a finder pattern.
+  /// Returns `true` if the module at ([x], [y]) is dark, is not a part of a finder pattern, and is not under the logo.
   bool isDark(int x, int y) {
     final role = symbol.roleAt(x: x, y: y);
-    return role != .finder && role != .separator && symbol.isDark(x: x, y: y);
+    if (role == .finder || role == .separator || !symbol.isDark(x: x, y: y)) return false;
+    return !(logo?.covers(symbol, x: x, y: y) ?? false);
   }
 }
 

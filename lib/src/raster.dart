@@ -40,6 +40,7 @@ abstract final class QrRaster {
         ..addPath(layer.path, scale: scale);
       _paint(pixels, coverage, layer.fill, side: side);
     }
+    if (drawing.logo case final layer?) _drawLogoOf(pixels, layer, scale: scale, side: side);
     return QrImage(width: side, height: side, data: pixels, format: .rgba);
   }
 }
@@ -156,6 +157,86 @@ final class _Coverage {
       values[i] = math.min(1, sum.abs());
     }
   }
+}
+
+/// The area of a logo in the pixels: its left edge, its top edge, and the pixels for each pixel of the logo.
+typedef _LogoBox = ({double left, double top, double scale});
+
+/// Returns the area of [image] in the square of [layer], with the proportions of the image.
+_LogoBox _boxOf(QrLogoLayer layer, QrImage image, {required double scale}) {
+  final fit = math.min(layer.side / image.width, layer.side / image.height) * scale;
+  return (
+    left: layer.x * scale + (layer.side * scale - image.width * fit) / 2,
+    top: layer.y * scale + (layer.side * scale - image.height * fit) / 2,
+    scale: fit,
+  );
+}
+
+/// Paints the pixels of the logo of [layer] over [pixels], if the logo has pixels.
+void _drawLogoOf(Uint8List pixels, QrLogoLayer layer, {required double scale, required int side}) {
+  if (layer.logo.image case final image?) {
+    _drawLogo(
+      pixels,
+      image,
+      box: _boxOf(layer, image, scale: scale),
+      side: side,
+    );
+  }
+}
+
+/// Paints [image] over [pixels] in [box]. Each pixel gets the mean color of the pixels of the image that it covers.
+void _drawLogo(Uint8List pixels, QrImage image, {required _LogoBox box, required int side}) {
+  final (:left, :top, :scale) = box;
+  final (right, bottom) = (left + image.width * scale, top + image.height * scale);
+  for (var y = math.max(0, top.floor()); y < math.min(side, bottom.ceil()); y++) {
+    for (var x = math.max(0, left.floor()); x < math.min(side, right.ceil()); x++) {
+      final cover = _overlap(x, left, right) * _overlap(y, top, bottom);
+      final from = (x: ((x - left) / scale).floor(), y: ((y - top) / scale).floor());
+      final to = (x: ((x + 1 - left) / scale).ceil(), y: ((y + 1 - top) / scale).ceil());
+      _blend(
+        pixels,
+        (y * side + x) * 4,
+        color: _meanColor(image, from: from, to: to),
+        cover: cover,
+      );
+    }
+  }
+}
+
+/// Returns the part of the pixel at [index] that is between [start] and [end], from 0 to 1.
+double _overlap(int index, double start, double end) =>
+    (math.min(index + 1.0, end) - math.max(index.toDouble(), start)).clamp(0, 1);
+
+/// Returns the mean color of the pixels of [image] from [from] to [to], without [to]. The color has no
+/// premultiplied alpha.
+QrColor _meanColor(QrImage image, {required ({int x, int y}) from, required ({int x, int y}) to}) {
+  final sums = [0.0, 0.0, 0.0, 0.0];
+  var count = 0;
+  for (var y = math.max(0, from.y); y < math.min(image.height, math.max(to.y, from.y + 1)); y++) {
+    for (var x = math.max(0, from.x); x < math.min(image.width, math.max(to.x, from.x + 1)); x++) {
+      final color = _pixelOf(image, x, y);
+      final alpha = (color >> 24) & 0xFF;
+      for (var channel = 0; channel < 3; channel++) {
+        sums[channel] += ((color >> (16 - 8 * channel)) & 0xFF) * alpha;
+      }
+      sums[3] += alpha;
+      count++;
+    }
+  }
+  if (count == 0 || sums[3] == 0) return 0;
+  final (r, g, b) = (sums[0] ~/ sums[3], sums[1] ~/ sums[3], sums[2] ~/ sums[3]);
+  return ((sums[3] / count).round() << 24) | (r << 16) | (g << 8) | b;
+}
+
+/// Returns the color of the pixel at ([x], [y]) of [image], as 0xAARRGGBB.
+QrColor _pixelOf(QrImage image, int x, int y) {
+  final i = y * image.bytesPerRow + x * image.pixelStride;
+  final d = image.data;
+  return switch (image.format) {
+    .grayscale => 0xFF000000 | d[i] << 16 | d[i] << 8 | d[i],
+    .rgb => 0xFF000000 | d[i] << 16 | d[i + 1] << 8 | d[i + 2],
+    .rgba => d[i + 3] << 24 | d[i] << 16 | d[i + 1] << 8 | d[i + 2],
+  };
 }
 
 /// Paints [fill] over [pixels], in the parts that [coverage] gives.

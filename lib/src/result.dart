@@ -21,6 +21,9 @@ enum QrFailureReason {
   /// The text has a character that the selected encoding cannot hold.
   unsupportedText,
 
+  /// The logo of a style covers too much of the code for its error correction to repair.
+  logoTooLarge,
+
   /// A newer image for the `QrWorker` replaced the image of the request before the worker started it.
   superseded,
 
