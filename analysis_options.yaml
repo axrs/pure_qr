@@ -17,6 +17,8 @@ analyzer:
     - 'test/vectors/**'
     # The example is a Flutter app with its own analysis. "task example" checks it.
     - 'example/**'
+    # The site is a web app with its own analysis. "task site" checks it.
+    - 'site/**'
 
 linter:
   rules:

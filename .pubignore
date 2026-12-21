@@ -13,6 +13,9 @@
 # https://dart.dev/tools/pub/private-files#pubspec-lock.
 pubspec.lock
 
+# The web page that makes styled codes. It is an app with its own pubspec, not a part of the package.
+/site/
+
 # The images of the README. pub.dev shows them from the repository, so the package does not need them.
 /doc/images/
 

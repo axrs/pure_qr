@@ -64,6 +64,7 @@ Next:
   contact, an event and more.
 - [From a camera](#from-a-camera) reads codes from a Flutter camera in a background isolate.
 - [Replace the codec in your tests](#replace-the-codec-in-your-tests) shows how to test your code without real codes.
+- [A generator in the browser](#a-generator-in-the-browser) is a web page that makes styled codes with pure_qr.
 
 ## Features
 
@@ -360,6 +361,13 @@ encoder, with no other package.
 the commands with the arguments of the Flutter `Path` methods, so a `CustomPainter` can draw the code. Each style keeps
 the proportions of the finder patterns and a center of the correct color in each module. A module size out of 0.3–1, or
 a negative quiet zone, is an `invalidOptions` failure.
+
+### A generator in the browser
+
+The [`site`](site) folder has a web page that makes styled codes. Pick the content, a ready-made style, the shapes,
+the colors, a logo or a picture, then download the code as SVG or PNG. The page checks each code with
+`QrStyleCheck`. It is pure Dart, compiled to JavaScript, and runs in the browser, so nothing that a person types
+leaves the page. Run `task site`, then serve `site/build` with any static web server.
 
 ### Wi-Fi, contacts and other content
 
@@ -848,6 +856,7 @@ task benchmark:detection  # Count the codes that QrDecoder.decode reads in photo
 task benchmark:many       # Time QrDecoder.decode on images with hundreds or thousands of codes
 task benchmark:video      # Time QrDecoder.decode on camera frames from 480p to 12 MP
 task example    # Check the Android example app (needs Flutter)
+task site       # Check the web page in site, and build it to site/build
 ```
 
 The tests cover 99% of the lines of `lib`. [AGENTS.md](AGENTS.md) has the rules of the workflow, and

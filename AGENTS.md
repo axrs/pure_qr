@@ -30,6 +30,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `benchmark/` | The benchmarks of the encoder and the decoder |
 | `tool/` | The scripts of the checks, and the script that draws the images of the README in `doc/images`, with their tests in `test/tool/` |
 | `example/` | A Flutter app for Android that reads codes from the camera. It has its own `pubspec.yaml` and tests |
+| `site/` | A web page that makes styled codes in the browser, in pure Dart with `package:web`. It has its own `pubspec.yaml` and tests |
 | `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
 
 The package started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (generation and core decoding) and [Yomu](https://github.com/rebaz94/yomu) (detection). When behaviour is unclear, compare with them and with the QR standard, ISO/IEC 18004.
@@ -61,6 +62,7 @@ task benchmark:compare               # the comparison with the JavaScript qr, fo
 task images                          # draw the images of the styles in the README again, after a change to a style
 task lint                            # DCM, only when the user asks for it; never on CI
 task example                         # the format, analysis and tests of the example app; needs Flutter, never on CI
+task site                            # the format, analysis, tests and build of the web page in site
 ```
 
 Run `task check` before you stop at a commit point. CI calls the same tasks.

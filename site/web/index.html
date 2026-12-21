@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QR code generator</title>
+  <meta name="description" content="Make a styled QR code for a link, a Wi-Fi network, a contact or an event, and download it as SVG or PNG. It runs in your browser with pure_qr, a QR code library in pure Dart.">
+  <meta name="theme-color" content="#0a2540">
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="main.dart.js"></script>
+</head>
+<body>
+  <header class="band top">
+    <div class="wrap">
+      <a class="brand" href="https://github.com/axrs/pure_qr">pure_qr</a>
+      <h1>Make a QR code that looks like yours</h1>
+      <p class="lede">Pick what the code holds, choose a style, and download it as SVG or PNG. Everything happens in
+        your browser: nothing you type leaves this page.</p>
+    </div>
+  </header>
+
+  <main class="band">
+    <div class="wrap layout">
+      <section class="preview" aria-labelledby="preview-title">
+        <h2 id="preview-title" class="sr">Your code</h2>
+        <div class="stage" id="stage">
+          <div class="code" id="code" role="img" aria-label="The QR code"></div>
+        </div>
+        <p class="facts" id="facts"></p>
+        <p class="status" id="status" aria-live="polite"></p>
+        <div class="downloads">
+          <button type="button" class="primary" id="download-svg">Download SVG</button>
+          <div class="png">
+            <button type="button" class="secondary" id="download-png">Download PNG</button>
+            <label class="sr" for="png-size">PNG size</label>
+            <select id="png-size">
+              <option value="512">512 px</option>
+              <option value="1024" selected>1024 px</option>
+              <option value="2048">2048 px</option>
+              <option value="4096">4096 px</option>
+            </select>
+          </div>
+        </div>
+        <details class="text">
+          <summary>Text in the code</summary>
+          <pre id="text"></pre>
+          <button type="button" class="link" id="copy-text">Copy the text</button>
+        </details>
+      </section>
+
+      <div class="controls">
+        <section class="panel" aria-labelledby="content-title">
+          <h2 id="content-title">1. What the code holds</h2>
+          <div class="chips" id="kinds" role="radiogroup" aria-label="Kind of content"></div>
+          <div class="fields" id="fields"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="style-title">
+          <h2 id="style-title">2. Style</h2>
+          <div class="presets" id="presets" role="radiogroup" aria-label="Ready-made styles"></div>
+        </section>
+
+        <section class="panel" aria-labelledby="custom-title">
+          <div class="panel-head">
+            <h2 id="custom-title">3. Make it yours</h2>
+            <button type="button" class="link" id="reset-style">Use the style as it is</button>
+          </div>
+          <h3>Module shape</h3>
+          <div class="shapes" id="module-shapes" role="radiogroup" aria-label="Module shape"></div>
+          <h3>Corner shape</h3>
+          <div class="shapes" id="finder-shapes" role="radiogroup" aria-label="Corner shape"></div>
+          <div class="grid2">
+            <label class="field">Module size <output id="size-value"></output>
+              <input type="range" id="module-size" min="0.5" max="1" step="0.05">
+            </label>
+            <label class="field">Colors
+              <select id="fill-mode"></select>
+            </label>
+          </div>
+          <div class="colors">
+            <label class="swatch">Modules<input type="color" id="color-first"></label>
+            <label class="swatch" id="last-color">Gradient end<input type="color" id="color-last"></label>
+            <label class="swatch">Corners<input type="color" id="color-finder"></label>
+            <label class="swatch">Background<input type="color" id="color-background"></label>
+            <label class="check"><input type="checkbox" id="transparent"> No background</label>
+          </div>
+        </section>
+
+        <section class="panel" aria-labelledby="extras-title">
+          <h2 id="extras-title">4. Logo, picture and error correction</h2>
+          <div class="grid2">
+            <div class="field">Logo in the middle
+              <div class="upload">
+                <label class="secondary file">Choose an image<input type="file" id="logo-file" accept="image/*"></label>
+                <button type="button" class="link" id="logo-remove" hidden>Remove</button>
+              </div>
+              <label class="field" id="logo-size-field" hidden>Logo size <output id="logo-size-value"></output>
+                <input type="range" id="logo-size" min="0.1" max="0.3" step="0.02">
+              </label>
+            </div>
+            <div class="field">Picture through the code
+              <div class="upload">
+                <label class="secondary file">Choose an image<input type="file" id="picture-file" accept="image/*"></label>
+                <button type="button" class="link" id="picture-remove" hidden>Remove</button>
+              </div>
+            </div>
+          </div>
+          <div class="field">Error correction
+            <div class="segments" id="ecc" role="radiogroup" aria-label="Error correction"></div>
+            <p class="hint" id="ecc-hint">More correction makes a larger code that survives more damage. A logo raises it
+              when it needs to.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="band bottom">
+    <div class="wrap">
+      <p>Made with <a href="https://github.com/axrs/pure_qr">pure_qr</a>, a QR code generator and reader in pure Dart
+        with no dependencies. The check reads each code with the decoder of pure_qr. Test a printed code with a phone
+        too.</p>
+    </div>
+  </footer>
+</body>
+</html>
