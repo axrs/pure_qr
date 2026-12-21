@@ -52,6 +52,7 @@ task analysis                        # the checks with no tests, and the STE war
 task test -- test/src/gf_test.dart   # the tests of one file
 task coverage                        # the tests, with coverage/lcov.info
 task benchmark:detection             # the codes that the decoder reads in photos; add "-- lots" for one category
+task benchmark:many                  # the time of decodeMulti on images with many codes
 task benchmark                       # the benchmarks; run nothing else at the same time
 task benchmark:compare               # the comparison with the JavaScript qr, for the README
 task lint                            # DCM, only when the user asks for it; never on CI

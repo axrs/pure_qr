@@ -123,6 +123,12 @@ tasks:
     cmds:
       - dart run benchmark/detection_benchmark.dart {{.CLI_ARGS}}
 
+  benchmark:many:
+    desc: Measure decodeMulti on images with hundreds or thousands of codes. Run no other task at the same time.
+    cmds:
+      - dart compile exe -o build/many_codes_benchmark.exe benchmark/many_codes_benchmark.dart
+      - build/many_codes_benchmark.exe
+
   benchmark:compare:
     desc: Compare with the latest qr of Paul Miller. Run no other task at the same time, because it changes the results.
     cmds:

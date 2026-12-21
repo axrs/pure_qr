@@ -435,6 +435,27 @@ task fixtures
 task benchmark:detection
 ```
 
+### Many codes in one image
+
+`decodeMulti` has no limit on the number of codes. These images have one code in each cell of a grid, each at a random
+angle and with a random module size. The codes are sharp, so the time shows the speed of the search. The time is the
+median of 3 reads, with AOT.
+
+| Image | Codes | Module size | Codes read | Time |
+|---|---:|---:|---:|---:|
+| 12 megapixels | 130 | 3–5 px | 130 | 309 ms |
+| 12 megapixels | 520 | 3–5 px | 520 | 573 ms |
+| 12 megapixels | 825 | 2.5–4 px | 825 | 679 ms |
+| 12 megapixels | 1,850 | 1.5–2.4 px | 1,849 | 1,852 ms |
+| 48 megapixels | 3,300 | 2.5–4 px | 3,300 | 2,836 ms |
+
+No result was wrong. The time increases in proportion to the number of codes. In a photo, give each module at least 3
+pixels, because blur and perspective make small modules hard to read. To measure this on your computer, run:
+
+```bash
+task benchmark:many
+```
+
 ## Development
 
 Install the tools of `.tool-versions`. The checks are tasks of [task](https://taskfile.dev/installation):
@@ -445,6 +466,7 @@ task check      # Run every check: format, analysis, imports, style, workflows a
 task coverage   # Run the tests and write coverage/lcov.info
 task benchmark  # Run the benchmarks of pure_qr
 task benchmark:detection  # Count the codes that decodeMulti reads in photos
+task benchmark:many       # Time decodeMulti on images with hundreds or thousands of codes
 task example    # Check the Android example app (needs Flutter)
 ```
 
