@@ -109,6 +109,38 @@ The QR standard asks for a border of 4 modules. Use `border: 4` if the area arou
 | `unsupportedText` | The selected `encoding` cannot hold a character of the text |
 | `textTooLong` | The text does not fit in the selected version, or in version 40 |
 
+### Wi-Fi, contacts and other content
+
+A phone does more than open a link when the text of a code has a known format. `QrPayload` makes that text:
+
+```dart
+import 'package:pure_qr/pure_qr.dart';
+
+void main() {
+  final wifi = QrPayload.wifi(ssid: 'Home', password: 'secret');
+  final code = switch (wifi) {
+    QrSuccess(value: final text) => encodeQR(text: text).valueOrNull,
+    QrFailure() => null,
+  };
+  print(code?.toASCII());
+}
+```
+
+| Function | What the phone does | Text |
+|---|---|---|
+| `wifi` | Joins the network. `security` is `none`, `wep`, `wpa` (the default, also WPA2) or `wpa3` | `WIFI:T:WPA;S:Home;P:secret;;` |
+| `sms` | Opens a text message | `SMSTO:+61400123456:Hello` |
+| `phone` | Calls the number | `tel:+15550100` |
+| `email` | Opens an email with a subject and a body | `mailto:a@example.com?subject=Hi` |
+| `whatsapp` | Opens a WhatsApp chat. The number has the country code | `https://wa.me/61400123456?text=Hi` |
+| `geo` | Opens a map | `geo:-33.8568,151.2153` |
+| `contact` | Adds a contact | A vCard 3.0 |
+| `event` | Adds a calendar event | An iCalendar event, with the times in UTC |
+
+Each function returns a `QrResult<String>`. It is an `invalidOptions` failure if a value that the code needs is empty or
+not permitted: for example a Wi-Fi network with no name, or an event that ends before it starts. The special characters
+of each format get the necessary escapes.
+
 ## Read a code
 
 ### From an image file
@@ -362,6 +394,7 @@ implemented in the same way.
 | `encodeQR` | Encodes text to a `QrResult<Bitmap>` |
 | `QrCodec` | `encode` and `decode` as methods, which a test can replace |
 | `QrOpts` | The options of `encodeQR` |
+| `QrPayload`, `QrWifiSecurity` | The text of a Wi-Fi network, a message, a call, an email, a map position, a contact or an event |
 | `Bitmap` | A grid of modules: `get`, `width`, `height`, `scale`, `border`, `toASCII`, and `parse` to read `toString` |
 | `QrImage` | The pixels to decode: `width`, `height`, `data`, `format`, `bytesPerRow`, `pixelStride` |
 | `QrDecoder` | Decodes the codes of an image (`decode`), or the modules of one code (`decodeBitmap`) |

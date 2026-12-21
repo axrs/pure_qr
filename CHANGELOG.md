@@ -35,6 +35,7 @@
 - feature!: return a QrResult when a code or a bitmap is made
 - fix: reject false finder trios in noisy frames before the slow sampling
 - fix: read finder patterns drawn as a planet or as bars with open corners
+- feature: add QrPayload for Wi-Fi, messages, calls, contacts and events
 
 ## 1.0.0
 
