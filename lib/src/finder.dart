@@ -19,16 +19,15 @@ const _maxSideModules = 180.0;
 /// The parameter [exhaustive] is for `collectFinderCandidates`. If [strict] is `true`, the trio must agree with
 /// [isValidTrio].
 ///
-/// Throws an [Exception] if there is no trio.
-FinderPoints findFinder(Bitmap bitmap, {bool exhaustive = false, bool strict = true, DecoderBuffers? buffers}) {
+/// Returns `null` if there is no trio.
+FinderPoints? findFinder(Bitmap bitmap, {bool exhaustive = false, bool strict = true, DecoderBuffers? buffers}) {
   final found = collectFinderCandidates(bitmap, exhaustive: exhaustive, buffers: buffers);
   qrLog(() => 'Detector.findFinder: found ${found.length} candidates');
-  if (found.length < 3) throw Exception('Finder: len(found) = ${found.length}');
+  if (found.length < 3) return null;
 
   found.sort((a, b) => a.moduleSize.compareTo(b.moduleSize));
   final trio = _bestTrio(found, strict: strict);
-  if (trio == null) throw Exception('cannot find finder');
-  return orderTrio(trio.$1, trio.$2, trio.$3);
+  return trio == null ? null : orderTrio(trio.$1, trio.$2, trio.$3);
 }
 
 /// Returns the trio that is nearest to a half square. The list [found] goes from the smallest to the largest module size.

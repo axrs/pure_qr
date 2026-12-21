@@ -16,10 +16,10 @@ typedef _Area = ({int left, int right, int top, int bottom});
 /// The search goes [allowanceFactor] modules in each direction. It starts in the middle, so that the nearest rows come
 /// first.
 ///
-/// Throws an [Exception] if the area in the image is too small, or if it has no alignment pattern.
-Pattern findAlignment({required Bitmap bm, required Pattern est, required double allowanceFactor}) {
+/// Returns `null` if the area in the image is too small, or if it has no alignment pattern.
+Pattern? findAlignment({required Bitmap bm, required Pattern est, required double allowanceFactor}) {
   final area = _areaAround(bm, est, allowance: (allowanceFactor * est.moduleSize).toInt());
-  _checkArea(area, moduleSize: est.moduleSize);
+  if (!_isLargeEnough(area, moduleSize: est.moduleSize)) return null;
   final found = <Pattern>[];
   for (var i = 0; i <= area.bottom - area.top; i++) {
     final y = _rowFromMiddle(area, i);
@@ -37,7 +37,7 @@ Pattern findAlignment({required Bitmap bm, required Pattern est, required double
     );
     if (found.isNotEmpty) return found.first;
   }
-  throw Exception('Alignment pattern not found');
+  return null;
 }
 
 _Area _areaAround(Bitmap bitmap, Pattern estimate, {required int allowance}) => (
@@ -47,10 +47,8 @@ _Area _areaAround(Bitmap bitmap, Pattern estimate, {required int allowance}) => 
   bottom: math.min(bitmap.height - 1, (estimate.y + allowance).toInt()),
 );
 
-void _checkArea(_Area area, {required double moduleSize}) {
-  final side = math.min(area.right - area.left, area.bottom - area.top);
-  if (side < moduleSize * _modules) throw Exception('Alignment search area too small');
-}
+bool _isLargeEnough(_Area area, {required double moduleSize}) =>
+    math.min(area.right - area.left, area.bottom - area.top) >= moduleSize * _modules;
 
 /// Returns the row with this [index]. The order is from the middle of [area] to its edges.
 int _rowFromMiddle(_Area area, int index) {

@@ -40,7 +40,7 @@ void main() {
   test('detect gives the centers of the finder patterns, and an estimate of the fourth corner', () {
     final bitmap = _bitmapWithFinders([(x: 10, y: 10), (x: 80, y: 10), (x: 10, y: 80)]);
 
-    final points = Detector.detect(bitmap).points;
+    final points = Detector.detect(bitmap)!.points;
 
     expect(points, hasLength(4));
     expect([
@@ -53,7 +53,7 @@ void main() {
   test('detect finds the top left corner of a code that is upside down', () {
     final bitmap = _bitmapWithFinders([(x: 10, y: 80), (x: 80, y: 10), (x: 80, y: 80)]);
 
-    final points = Detector.detect(bitmap).points;
+    final points = Detector.detect(bitmap)!.points;
 
     expect([
       points[0],
@@ -65,18 +65,18 @@ void main() {
   test('detect finds light finder patterns on a dark background', () {
     final bitmap = _bitmapWithFinders([(x: 10, y: 10), (x: 80, y: 10), (x: 10, y: 80)], isNegative: true);
 
-    expect(Detector.detect(bitmap).points.first, _isNear(13.5, 13.5));
+    expect(Detector.detect(bitmap)!.points.first, _isNear(13.5, 13.5));
   });
 
-  test('detect throws an Exception if there is no finder pattern', () {
-    expect(() => Detector.detect(blankBitmap(100)), throwsException);
+  test('detect gives no code if there is no finder pattern', () {
+    expect(Detector.detect(blankBitmap(100)), isNull);
   });
 
   test('findFinder ignores a finder pattern with a light center', () {
     final bitmap = _bitmapWithFinders([(x: 10, y: 10), (x: 180, y: 10), (x: 10, y: 180), (x: 100, y: 100)])
       ..set(x: 103, y: 103, v: false);
 
-    final (topLeft, topRight, bottomLeft) = findFinder(bitmap);
+    final (topLeft, topRight, bottomLeft) = findFinder(bitmap)!;
 
     expect([
       topLeft,
@@ -116,22 +116,22 @@ void main() {
   test('the search for an alignment pattern stays in the bitmap at the top edge', () {
     final blank = Bitmap(width: 40, height: 40);
 
-    expect(() => findAlignment(bm: blank, est: _at(20, 5), allowanceFactor: 4), throwsException);
+    expect(findAlignment(bm: blank, est: _at(20, 5), allowanceFactor: 4), isNull);
   });
 
-  test('a trio with no module size that the detector can measure throws an Exception', () {
+  test('a trio with no module size that the detector can measure gives no code', () {
     final blank = Bitmap(width: 40, height: 40);
 
-    expect(() => Detector.detectTrio(bm: blank, trio: (_at(8, 8), _at(30, 8), _at(8, 30))), throwsException);
+    expect(Detector.detectTrio(bm: blank, trio: (_at(8, 8), _at(30, 8), _at(8, 30))), isNull);
   });
 
-  test('a trio that is too large for a QR code throws an Exception', () {
+  test('a trio that is too large for a QR code gives no code', () {
     final bitmap = Bitmap(width: 500, height: 500);
     const centers = [(20, 20), (480, 20), (20, 480)];
     for (final (x, y) in centers) {
       _drawLargeFinder(bitmap, x: x, y: y);
     }
 
-    expect(() => Detector.detectTrio(bm: bitmap, trio: (_at(20, 20), _at(480, 20), _at(20, 480))), throwsException);
+    expect(Detector.detectTrio(bm: bitmap, trio: (_at(20, 20), _at(480, 20), _at(20, 480))), isNull);
   });
 }

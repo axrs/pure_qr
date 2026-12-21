@@ -27,11 +27,15 @@ class QrDecoder {
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final bitmap = Binarizer.toBitmap(image, state: state);
     try {
-      return readCode(image, options, Detector.detect(bitmap, state: state));
+      final code = Detector.detect(bitmap, state: state);
+      if (code != null) return readCode(image, options, code);
     } on Exception catch (_) {
-      // The strict check of the finder patterns can reject a code with much distortion.
-      return readCode(image, options, Detector.detect(bitmap, strict: false, state: state));
+      // The code has too many errors. Try again with less strict checks.
     }
+    // The strict check of the finder patterns can reject a code with much distortion.
+    final code = Detector.detect(bitmap, strict: false, state: state);
+    if (code == null) throw Exception('decode: the image has no code');
+    return readCode(image, options, code);
   }
 
   /// Decodes all the QR codes in [image].

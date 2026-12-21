@@ -33,38 +33,33 @@ class Detector {
   ///
   /// The search also finds a light code on a dark background. The parameter [strict] is for `findFinder`.
   ///
-  /// Throws an [Exception] if there is no code.
-  static DetectedCode detect(Bitmap bitmap, {bool strict = true, QrDecoderState? state}) {
+  /// Returns `null` if there is no code.
+  static DetectedCode? detect(Bitmap bitmap, {bool strict = true, QrDecoderState? state}) {
     final buffers = buffersOf(state);
-    var source = bitmap;
-    FinderPoints trio;
-    try {
-      trio = _findTrio(source, strict: strict, buffers: buffers);
-    } on Exception catch (_) {
-      // The image has no dark finder patterns on a light background.
-      source = bitmap.negated();
-      trio = _findTrio(source, strict: strict, buffers: buffers);
-    }
-    return detectTrio(bm: source, trio: trio, buffers: buffers);
+    final trio = _findTrio(bitmap, strict: strict, buffers: buffers);
+    if (trio != null) return detectTrio(bm: bitmap, trio: trio, buffers: buffers);
+    // The image has no dark finder patterns on a light background.
+    final negated = bitmap.negated();
+    final negatedTrio = _findTrio(negated, strict: strict, buffers: buffers);
+    return negatedTrio == null ? null : detectTrio(bm: negated, trio: negatedTrio, buffers: buffers);
   }
 
-  static FinderPoints _findTrio(Bitmap bitmap, {required bool strict, required DecoderBuffers buffers}) {
-    try {
-      return findFinder(bitmap, strict: strict, buffers: buffers);
-    } on Exception catch (_) {
-      // The fast search can miss a small code in a large image.
-      return findFinder(bitmap, exhaustive: true, strict: strict, buffers: buffers);
-    }
-  }
+  /// Returns the trio of the fast search. The fast search can miss a small code in a large image, so then the function
+  /// does an exhaustive search.
+  static FinderPoints? _findTrio(Bitmap bitmap, {required bool strict, required DecoderBuffers buffers}) =>
+      findFinder(bitmap, strict: strict, buffers: buffers) ??
+      findFinder(bitmap, exhaustive: true, strict: strict, buffers: buffers);
 
   /// Reads the modules of the code with the finder patterns [trio].
   ///
-  /// Throws an [Exception] if the size of the code is not possible.
-  static DetectedCode detectTrio({required Bitmap bm, required FinderPoints trio, DecoderBuffers? buffers}) {
+  /// Returns `null` if the size of the modules or the size of the code is not possible.
+  static DetectedCode? detectTrio({required Bitmap bm, required FinderPoints trio, DecoderBuffers? buffers}) {
     final (topLeft, topRight, bottomLeft) = trio;
     final moduleSize = (measureModuleSize(bm, topLeft, topRight) + measureModuleSize(bm, topLeft, bottomLeft)) / 2.0;
-    if (moduleSize.isNaN || moduleSize < 1.0) throw Exception('invalid moduleSize = $moduleSize');
+    // This is also true if the size is not a number.
+    if (!(moduleSize >= 1.0)) return null;
     final size = _estimateSize(trio, moduleSize: moduleSize);
+    if (size == null) return null;
     qrLog(() => 'Detector.detect: moduleSize=$moduleSize, size=$size');
 
     final corner = _findCorner(bm, trio, size: size, moduleSize: moduleSize);
@@ -179,16 +174,15 @@ List<Pattern> _pointsOf(FinderPoints trio, _Corner corner) => [trio.$1, trio.$2,
   );
 }
 
-/// Returns the number of modules on a side, which is always `4 * n + 1`.
-int _estimateSize(FinderPoints trio, {required double moduleSize}) {
+/// Returns the number of modules on a side, which is always `4 * n + 1`. Returns `null` if no version has this size.
+int? _estimateSize(FinderPoints trio, {required double moduleSize}) {
   final (topLeft, topRight, bottomLeft) = trio;
   int modulesTo(Pattern other) => (distanceBetween(centerOf(topLeft), centerOf(other)) / moduleSize + 0.5).toInt();
 
   final estimate = (modulesTo(topRight) + modulesTo(bottomLeft)) ~/ 2 + 7;
   final size = estimate + const [1, 0, -1, -2][estimate % 4];
   final version = (size - 17) ~/ 4;
-  if (version < 1 || version > 40) throw Exception('invalid size = $size');
-  return size;
+  return version < 1 || version > 40 ? null : size;
 }
 
 /// Returns the position that makes a parallelogram with the finder patterns.
@@ -212,12 +206,10 @@ Pattern? _tryFindAlignment(Bitmap bitmap, FinderPoints trio, {required int size,
     y: topLeft.y + scale * (corner.y - topLeft.y),
     moduleSize: moduleSize,
   );
+  // If the small area has no pattern, try the next, larger area. The code can also be read without the pattern.
   for (final allowance in _alignmentAllowances) {
-    try {
-      return findAlignment(bm: bitmap, est: estimate, allowanceFactor: allowance);
-    } on Exception catch (_) {
-      // Try the next, larger area. The code can also be read without the pattern.
-    }
+    final found = findAlignment(bm: bitmap, est: estimate, allowanceFactor: allowance);
+    if (found != null) return found;
   }
   return null;
 }
