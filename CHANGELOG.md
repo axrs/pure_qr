@@ -30,6 +30,7 @@
 - fix!: rename Size and Point to names that do not clash with Flutter
 - feature: read an image with thousands of codes in a tenth of the time
 - fix!: stop exporting the low-level parts of the encoder and decoder
+- feature: add QrResult, a success or a failure with its cause
 
 ## 1.0.0
 
