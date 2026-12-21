@@ -47,23 +47,23 @@ dependencies:
 
 ## Generate a code
 
-`encodeQR` returns a `QrResult<Bitmap>`. On success, the `Bitmap` has `true` for each dark module. The defaults are
-medium error correction and a border of 2 modules.
+`encodeQR` returns a `QrResult<QrSymbol>`. The default is medium error correction. `toBitmap` gives the modules as a
+`Bitmap`, with `true` for each dark module and a quiet zone of 2 modules.
 
 ```dart
 import 'package:pure_qr/pure_qr.dart';
 
 void main() {
   switch (encodeQR(text: 'https://example.com')) {
-    case QrSuccess(value: final code):
-      print(code.toASCII());
+    case QrSuccess(value: final symbol):
+      print(symbol.toBitmap().toASCII());
     case QrFailure(:final reason, :final message):
       print('Cannot encode the text: $reason, $message');
   }
 }
 ```
 
-Use `QrOpts` to control the result, and `get` to draw the code in any format:
+Use `QrOpts` to control the code, and `get` to draw it in any format:
 
 ```dart
 import 'package:pure_qr/pure_qr.dart';
@@ -76,11 +76,9 @@ void main() {
       encoding: EncodingType.alphanumeric,
       version: 2,
       mask: 3,
-      border: 4,
-      scale: 4,
     ),
   );
-  final code = result.valueOrNull;
+  final code = result.valueOrNull?.toBitmap(border: 4, scale: 4);
   if (code == null) return;
 
   for (var y = 0; y < code.height; y++) {
@@ -98,10 +96,15 @@ void main() {
 | `encoding` | `numeric`, `alphanumeric`, `byte` | The smallest that fits the text |
 | `version` | 1–40 | The smallest that fits the text |
 | `mask` | 0–7 | The mask with the lowest penalty |
-| `border` | Width of the quiet zone, in modules, 0 or more | 2 |
-| `scale` | Pixels for each module, 1 or more | 1 |
 
-The QR standard asks for a border of 4 modules. Use `border: 4` if the area around the code is not light.
+`toBitmap` has a `border`, the width of the quiet zone in modules (2 if you give none), and a `scale`, the pixels for
+each module (1 if you give none). The QR standard asks for a border of 4 modules. Use `border: 4` if the area around
+the code is not light.
+
+The `QrSymbol` also tells the part of the code that each module belongs to, for a style that draws each part in its
+own way: `roleAt` gives a `QrModuleRole` (`finder`, `separator`, `alignment`, `timing`, `format`, `version`, `data`,
+`correction`, `remainder` or `quietZone`), `codeWordAt` and `blockAt` give the code word and the block of a data
+module, and `blocks` gives the code words of each block. It also has the `version`, `ecc` and `mask` of the code.
 
 | Failure reason | Cause |
 |---|---|
@@ -122,7 +125,7 @@ void main() {
     QrSuccess(value: final text) => encodeQR(text: text).valueOrNull,
     QrFailure() => null,
   };
-  print(code?.toASCII());
+  print(code?.toBitmap().toASCII());
 }
 ```
 
@@ -364,7 +367,7 @@ class TicketPrinter {
 
   final QrCodec codec;
 
-  Bitmap? print(String id) => codec.encode(text: id).valueOrNull;
+  Bitmap? print(String id) => codec.encode(text: id).valueOrNull?.toBitmap();
 }
 ```
 
@@ -373,7 +376,7 @@ Then a test gives its own class, or a mock of a package such as [`mocktail`](htt
 ```dart
 class FakeCodec extends Fake implements QrCodec {
   @override
-  QrResult<Bitmap> encode({required String text, QrOpts? opts}) => QrSuccess(Bitmap(width: 21, height: 21));
+  QrResult<QrSymbol> encode({required String text, QrOpts? opts}) => const QrFailure(.textTooLong);
 
   @override
   QrResult<List<QrDecodeResult>> decode(
@@ -391,7 +394,8 @@ implemented in the same way.
 
 | Symbol | Purpose |
 |---|---|
-| `encodeQR` | Encodes text to a `QrResult<Bitmap>` |
+| `encodeQR` | Encodes text to a `QrResult<QrSymbol>` |
+| `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
 | `QrCodec` | `encode` and `decode` as methods, which a test can replace |
 | `QrOpts` | The options of `encodeQR` |
 | `QrPayload`, `QrWifiSecurity` | The text of a Wi-Fi network, a message, a call, an email, a map position, a contact or an event |

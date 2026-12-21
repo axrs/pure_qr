@@ -20,7 +20,7 @@ const _fakeResult = QrDecodeResult(
 /// A codec as a test of an app can have it.
 class _FakeCodec implements QrCodec {
   @override
-  QrResult<Bitmap> encode({required String text, QrOpts? opts}) => QrSuccess(Bitmap(width: 1, height: 1));
+  QrResult<QrSymbol> encode({required String text, QrOpts? opts}) => const QrFailure(.textTooLong, 'fake');
 
   @override
   QrResult<List<QrDecodeResult>> decode(
@@ -32,11 +32,11 @@ class _FakeCodec implements QrCodec {
 
 void main() {
   const codec = QrCodec();
-  final code = encodeCode(text: 'CODEC', opts: const QrOpts(scale: 4, border: 4));
+  final code = encodeCode(text: 'CODEC', scale: 4, border: 4);
   final image = imageOfBitmap(code);
 
   test('encode gives the same code as the function', () {
-    final result = successOf(codec.encode(text: 'CODEC', opts: const QrOpts(scale: 4, border: 4)));
+    final result = successOf(codec.encode(text: 'CODEC')).toBitmap(scale: 4, border: 4);
 
     expect(result.toString(), code.toString());
   });
@@ -44,7 +44,7 @@ void main() {
   test('a test can replace encode with its own class', () {
     final QrCodec fake = _FakeCodec();
 
-    expect(successOf(fake.encode(text: 'x')).width, 1);
+    expect(fake.encode(text: 'x'), isA<QrFailure<QrSymbol>>());
   });
 
   test('decode reads the code', () {

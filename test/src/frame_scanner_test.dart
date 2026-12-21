@@ -70,7 +70,7 @@ Bitmap _withoutFinder(Bitmap code, BitmapPoint corner) =>
     parseBitmap('$code')..rectV(c: (x: corner.x + 4, y: corner.y + 4), size: (width: 7, height: 7), v: false);
 
 void main() {
-  final code = encodeCode(text: _text, opts: const QrOpts(version: 1, border: 4));
+  final code = encodeCode(text: _text, opts: const QrOpts(version: 1), border: 4);
   final modules = code.width;
 
   List<String> read(QrImage image) => [for (final result in decodeAll(image)) result.text];
@@ -136,7 +136,8 @@ void main() {
   test('reads a code of the version 40 on paper with a bend of 3 modules', () {
     final large = encodeCode(
       text: _text,
-      opts: const QrOpts(version: 40, ecc: .low, border: 6),
+      opts: const QrOpts(version: 40, ecc: .low),
+      border: 6,
     );
     final image = _photoOf(large, locate: _bent(large.width, bend: 3), side: 4 * large.width);
 

@@ -34,7 +34,7 @@ bool _barsWithCross(double dx, double dy) => _bars(dx, dy) || ((dx.abs() - dy.ab
 
 /// Returns the code of [_text], with each finder pattern in [style].
 Bitmap _styledCode(_FinderStyle style) {
-  final code = encodeCode(text: _text, opts: const QrOpts(border: 0));
+  final code = encodeCode(text: _text, border: 0);
   final size = code.width;
   final side = (size + 2 * _quietZone) * _pixelsPerModule;
   final bitmap = Bitmap(width: side, height: side);

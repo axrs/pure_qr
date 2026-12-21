@@ -46,7 +46,7 @@ Bitmap _imageOf(Bitmap code, {double bend = 0}) {
 }
 
 void main() {
-  final code = encodeCode(text: 'FITTER', opts: const QrOpts(version: 2, border: 0));
+  final code = encodeCode(text: 'FITTER', opts: const QrOpts(version: 2), border: 0);
 
   test('all the known modules agree with the correct grid', () {
     expect(GridFitter(_imageOf(code), _baseWith()).share, 1);

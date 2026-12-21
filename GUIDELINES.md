@@ -15,7 +15,7 @@ Write a public function like Clojure's thread macros:
 The public function reads top to bottom as a short list of steps. Each step is a private function (or method) whose name says what it does. The details live in the steps, not in the public function. A reader learns what the function does from the public function alone, and reads a step only to learn how.
 
 ```dart
-QrResult<Bitmap> encodeQR({required String text, QrOpts? opts}) {
+QrResult<QrSymbol> encodeQR({required String text, QrOpts? opts}) {
   final options = opts ?? const QrOpts();
   if (options.problem case final problem?) return QrFailure(.invalidOptions, problem);
   final encoding = options.encoding ?? QrInfo.detectType(text);
@@ -26,8 +26,8 @@ QrResult<Bitmap> encodeQR({required String text, QrOpts? opts}) {
     return QrFailure(.textTooLong, 'the text does not fit in version ${version ?? 40} with ${options.ecc.name} ecc');
   }
   final data = encodeBytes(segment, version: version, ecc: options.ecc);
-  final code = drawQRBest(version: version, ecc: options.ecc, data: data, maskIdx: options.mask);
-  return QrSuccess(_applyLayout(options, code));
+  final (:code, :mask) = drawBestCode(version: version, ecc: options.ecc, data: data, maskIdx: options.mask);
+  return QrSuccess(symbolOf(code, version: version, ecc: options.ecc, mask: mask));
 }
 ```
 
@@ -98,7 +98,7 @@ Positional arguments go from the **oldest to the newest**: the argument that liv
 
 ```dart
 int _smallestVersion(ErrorCorrection ecc, EncodingType encoding, String text) => …;
-Bitmap _applyLayout(QrOpts options, Bitmap code) => …;
+Bitmap _withBorder(int border, Bitmap code) => …;
 ```
 
 Data last lets the older arguments be bound once and the function be used as a step: `rows.map((row) => _countBoxes(masks, row))`.

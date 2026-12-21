@@ -65,10 +65,19 @@ Bitmap drawQRBest({
   required ErrorCorrection ecc,
   required Uint8List data,
   int? maskIdx,
+}) => drawBestCode(version: version, ecc: ecc, data: data, maskIdx: maskIdx).code;
+
+/// Does the same as [drawQRBest], and also returns the selected mask.
+({Bitmap code, int mask}) drawBestCode({
+  required int version,
+  required ErrorCorrection ecc,
+  required Uint8List data,
+  int? maskIdx,
 }) {
   final canvas = _Canvas(version: version, data: data);
   qrLog(() => 'drawQRBest(version: $version, ecc: $ecc, mask: ${maskIdx ?? 'search'})');
-  return canvas.draw(ecc: ecc, maskIdx: maskIdx ?? canvas.findBestMask());
+  final mask = maskIdx ?? canvas.findBestMask();
+  return (code: canvas.draw(ecc: ecc, maskIdx: mask), mask: mask);
 }
 
 /// A code with its data modules, but with no mask and no format information.

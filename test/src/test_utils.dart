@@ -13,7 +13,8 @@ T successOf<T>(QrResult<T> result) => switch (result) {
 };
 
 /// Returns the code of [text]. If `encodeQR` fails, the test fails.
-Bitmap encodeCode({required String text, QrOpts? opts}) => successOf(encodeQR(text: text, opts: opts));
+Bitmap encodeCode({required String text, QrOpts? opts, int border = 2, int scale = 1}) =>
+    successOf(encodeQR(text: text, opts: opts)).toBitmap(border: border, scale: scale);
 
 /// Returns the bitmap of [text], as `Bitmap.parse` reads it. If the text is not valid, the test fails.
 Bitmap parseBitmap(String text) => successOf(Bitmap.parse(text));
@@ -76,7 +77,7 @@ QrImage imageOfBitmap(Bitmap bitmap, {ImageFormat format = .grayscale}) {
 
 /// Returns an image with a code of version 1 for each text, from left to right.
 QrImage imageOfCodes(List<String> texts) {
-  final codes = [for (final text in texts) encodeCode(text: text, opts: const QrOpts(version: 1, scale: 4, border: 4))];
+  final codes = [for (final text in texts) encodeCode(text: text, opts: const QrOpts(version: 1), scale: 4, border: 4)];
   final side = codes.first.width;
   final row = Bitmap(width: side * codes.length, height: side);
   for (final (index, code) in codes.indexed) {

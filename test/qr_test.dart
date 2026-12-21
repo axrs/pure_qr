@@ -49,14 +49,16 @@ void main() {
       expect(
         encodeCode(
           text: text,
-          opts: const QrOpts(ecc: .medium, border: 0),
+          opts: const QrOpts(ecc: .medium),
+          border: 0,
         ).width,
         21,
       );
       expect(
         encodeCode(
           text: '$text${characters[encoding]}',
-          opts: const QrOpts(ecc: .medium, border: 0),
+          opts: const QrOpts(ecc: .medium),
+          border: 0,
         ).width,
         25,
       );
@@ -65,14 +67,12 @@ void main() {
 
   /// Matches a failure of `encodeQR` because of [reason].
   Matcher failsWith(QrFailureReason reason) =>
-      isA<QrFailure<Bitmap>>().having((failure) => failure.reason, 'reason', reason);
+      isA<QrFailure<QrSymbol>>().having((failure) => failure.reason, 'reason', reason);
 
   const invalid = {
     'a version of 0': QrOpts(version: 0),
     'a version of 41': QrOpts(version: 41),
     'a mask of 8': QrOpts(mask: 8),
-    'a negative border': QrOpts(border: -1),
-    'a scale of 0': QrOpts(scale: 0),
     'the kanji encoding': QrOpts(encoding: .kanji),
   };
   for (final MapEntry(key: name, value: opts) in invalid.entries) {

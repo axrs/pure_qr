@@ -148,7 +148,7 @@ void main() {
 
   test('the text of a Wi-Fi code encodes and decodes', () {
     final text = successOf(QrPayload.wifi(ssid: 'Home', password: 'secret'));
-    final code = encodeCode(text: text, opts: const QrOpts(scale: 4, border: 4));
+    final code = encodeCode(text: text, scale: 4, border: 4);
 
     expect(successOf(QrDecoder.decode(imageOfBitmap(code))).single.text, text);
   });

@@ -11,7 +11,8 @@ void main() {
     test('the known modules are the same as in a code of the version $version', () {
       final code = encodeCode(
         text: 'KNOWN',
-        opts: QrOpts(version: version, border: 1),
+        opts: QrOpts(version: version),
+        border: 1,
       );
       final (:x, :y, :colors, weights: _, totalWeight: _) = knownModulesOf(code.width - 2);
 
@@ -22,7 +23,7 @@ void main() {
   }
 
   test('the centers of the finder patterns of a code all have the correct color', () {
-    final code = encodeCode(text: 'CORES', opts: const QrOpts(version: 3, border: 0));
+    final code = encodeCode(text: 'CORES', opts: const QrOpts(version: 3), border: 0);
 
     expect(finderCoresOf(code.width).totalWeight, 3 * 25);
     expect(finderCoreShare(code), 1);

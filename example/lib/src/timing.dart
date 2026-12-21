@@ -31,7 +31,7 @@ const _rounds = 5;
 /// brightness plane of a camera in good light. `task benchmark:video` uses the same noise.
 QrImage testImageOf({required int width, required int height}) {
   final random = math.Random(width);
-  final code = encodeQR(text: testText).valueOrNull ?? Bitmap(width: 0, height: 0);
+  final code = encodeQR(text: testText).valueOrNull?.toBitmap() ?? Bitmap(width: 0, height: 0);
   final scale = math.max(1, height ~/ (3 * math.max(1, code.width)));
   final left = (width - code.width * scale) ~/ 2;
   final top = (height - code.height * scale) ~/ 2;

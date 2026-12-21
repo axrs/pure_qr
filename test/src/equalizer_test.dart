@@ -20,8 +20,8 @@ Float64List _brightnessOf(Bitmap code, {double share = 0, double dark = 20, doub
 }
 
 void main() {
-  final code = encodeCode(text: 'EQUALIZER', opts: const QrOpts(version: 2, border: 1));
-  final modules = encodeCode(text: 'EQUALIZER', opts: const QrOpts(version: 2, border: 0));
+  final code = encodeCode(text: 'EQUALIZER', opts: const QrOpts(version: 2), border: 1);
+  final modules = encodeCode(text: 'EQUALIZER', opts: const QrOpts(version: 2), border: 0);
 
   test('reads modules that are sharp', () {
     expect('${equalize(_brightnessOf(code), size: _size)}', '$modules');

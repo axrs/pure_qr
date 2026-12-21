@@ -21,14 +21,15 @@ void _flip(Bitmap code, Iterable<BitmapPoint> positions) {
 
 Bitmap _version7(String text) => encodeCode(
   text: text,
-  opts: const QrOpts(version: 7, ecc: .medium, border: 0),
+  opts: const QrOpts(version: 7, ecc: .medium),
+  border: 0,
 );
 
 void main() {
   const texts = {'numeric': '0123456789', 'alphanumeric': 'HELLO WORLD 123', 'byte': r'hello! @#$%'};
   for (final MapEntry(key: encoding, value: text) in texts.entries) {
     test('decodeBitmap reads a $encoding text', () {
-      final code = encodeCode(text: text, opts: const QrOpts(border: 0));
+      final code = encodeCode(text: text, border: 0);
 
       expect(successOf(QrDecoder.decodeBitmap(code)).text, text);
     });
@@ -62,7 +63,7 @@ void main() {
   });
 
   test('decodeBitmap reads a code with no text', () {
-    expect(successOf(QrDecoder.decodeBitmap(encodeCode(text: '', opts: const QrOpts(border: 0)))).text, isEmpty);
+    expect(successOf(QrDecoder.decodeBitmap(encodeCode(text: '', border: 0))).text, isEmpty);
   });
 
   test('decodeBitmap reads a code with 3 errors in one copy of the version information', () {
@@ -103,8 +104,8 @@ void main() {
     late QrDecodeResult result;
 
     setUp(() {
-      const opts = QrOpts(version: 2, ecc: .quartile, mask: 5, scale: scale, border: 4);
-      result = decodeFirst(imageOfBitmap(encodeCode(text: 'BOUNDS TEST', opts: opts)));
+      const opts = QrOpts(version: 2, ecc: .quartile, mask: 5);
+      result = decodeFirst(imageOfBitmap(encodeCode(text: 'BOUNDS TEST', opts: opts, scale: scale, border: 4)));
     });
 
     test('has the properties of the code', () {

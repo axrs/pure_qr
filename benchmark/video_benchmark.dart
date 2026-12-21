@@ -83,7 +83,7 @@ QrImage _frameOf(int width, int height, int count) {
 }
 
 /// Returns the code of [text], with a border of 4 modules. Stops the benchmark if the encoder fails.
-Bitmap _encode(String text) => switch (encodeQR(text: text, opts: const QrOpts(border: 4))) {
-  QrSuccess(:final value) => value,
-  final QrFailure<Bitmap> failure => throw StateError('$failure'),
+Bitmap _encode(String text) => switch (encodeQR(text: text)) {
+  QrSuccess(:final value) => value.toBitmap(border: 4),
+  final QrFailure<QrSymbol> failure => throw StateError('$failure'),
 };

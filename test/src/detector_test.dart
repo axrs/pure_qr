@@ -110,7 +110,7 @@ void main() {
   });
 
   test('sampleCodeInfo reads the information of a code as sampleCode does, and no other module', () {
-    final code = encodeCode(text: 'INFO', opts: const QrOpts(version: 7, border: 0));
+    final code = encodeCode(text: 'INFO', opts: const QrOpts(version: 7), border: 0);
     final size = code.width;
     final List<ImagePoint> corners = [
       (x: 0, y: 0),

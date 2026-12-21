@@ -12,7 +12,9 @@ void main() {
   final image = imageOfBitmap(
     encodeCode(
       text: 'HELLO WORLD',
-      opts: const QrOpts(version: 1, ecc: .medium, border: _border, scale: _scale),
+      opts: const QrOpts(version: 1, ecc: .medium),
+      border: _border,
+      scale: _scale,
     ),
   );
 
@@ -60,7 +62,7 @@ void main() {
 
   test('an RGB input can give an RGBA image', () {
     final rgb = imageOfBitmap(
-      encodeCode(text: 'RGB TEST', opts: const QrOpts(scale: 2)),
+      encodeCode(text: 'RGB TEST', scale: 2),
       format: .rgb,
     );
     const options = QrDecodeOptions(

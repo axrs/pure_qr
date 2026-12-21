@@ -19,7 +19,7 @@ QrImage _imageOf(
   double noise = 0,
 }) {
   final random = Random(1);
-  final codes = [for (final text in texts) encodeCode(text: text, opts: const QrOpts(version: 1, scale: 4, border: 4))];
+  final codes = [for (final text in texts) encodeCode(text: text, opts: const QrOpts(version: 1), scale: 4, border: 4)];
   final side = codes.first.width;
   final stride = format == .grayscale ? 1 : 4;
   final bytes = [

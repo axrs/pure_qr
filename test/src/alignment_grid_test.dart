@@ -26,7 +26,7 @@ Perspective _transformWith({required double error}) {
 }
 
 void main() {
-  final code = encodeCode(text: 'GRID', opts: const QrOpts(version: 7, border: 0));
+  final code = encodeCode(text: 'GRID', opts: const QrOpts(version: 7), border: 0);
   final image = code.scale(factor: _scale);
 
   test('the lines of the grid go through the centers of the alignment patterns', () {

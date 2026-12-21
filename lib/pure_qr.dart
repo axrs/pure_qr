@@ -18,4 +18,5 @@ export 'src/pattern.dart' show Pattern;
 export 'src/qr_payload.dart';
 export 'src/result.dart';
 export 'src/result_image.dart';
+export 'src/symbol.dart' hide symbolOf;
 export 'src/worker.dart';

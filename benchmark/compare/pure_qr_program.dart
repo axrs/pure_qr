@@ -21,7 +21,8 @@ void Function() _operationOf(Workload workload) {
   final data = workload.image;
   if (data == null) {
     final options = QrOpts(version: workload.version);
-    return () => encodeQR(text: workload.text, opts: options);
+    // The JavaScript qr gives the modules with a border of 2. Thus the time includes `toBitmap`.
+    return () => encodeQR(text: workload.text, opts: options).valueOrNull?.toBitmap();
   }
 
   final image = QrImage(width: workload.side, height: workload.side, data: data, format: .grayscale);
