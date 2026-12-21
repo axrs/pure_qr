@@ -147,7 +147,15 @@ void main() {
 | `background` | A `QrFill`, or `null` for no background | White |
 | `quietZone` | The light area around the code, in modules | 4 |
 
-`QrStyle.draw` gives a `QrDrawing` instead: layers of `QrPath`, in modules, each with one `QrFill`. `QrPath.visit` gives
+`QrRaster.render` gives the pixels instead, as an RGBA `QrImage` of up to 4096 × 4096 pixels with smooth edges. A
+`QrImage` is also the input of `QrDecoder`, so a test can make sure that a style can be read:
+
+```dart
+final image = QrRaster.render(symbol, style: style, size: 300).valueOrNull;
+final texts = image == null ? null : QrDecoder.decode(image).valueOrNull?.map((r) => r.text);
+```
+
+`QrStyle.draw` gives a `QrDrawing`: layers of `QrPath`, in modules, each with one `QrFill`. `QrPath.visit` gives
 the commands with the arguments of the Flutter `Path` methods, so a `CustomPainter` can draw the code. Each style keeps
 the proportions of the finder patterns and a center of the correct color in each module. A module size out of 0.3–1, or
 a negative quiet zone, is an `invalidOptions` failure.
@@ -438,6 +446,7 @@ implemented in the same way.
 | `QrStyle`, `QrModuleStyle`, `QrFinderStyle`, `QrModuleShape`, `QrFinderShape` | The look of a styled code |
 | `QrDrawing`, `QrLayer`, `QrPath`, `QrFill` | A styled code as layers of paths |
 | `QrSvg` | A styled code as SVG text: `render`, `of` |
+| `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
 | `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
 | `QrCodec` | `encode` and `decode` as methods, which a test can replace |
 | `QrOpts` | The options of `encodeQR` |
