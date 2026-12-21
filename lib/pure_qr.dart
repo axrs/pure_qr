@@ -23,6 +23,7 @@ export 'src/result.dart';
 export 'src/result_image.dart';
 export 'src/style.dart';
 export 'src/style_check.dart';
+export 'src/style_presets.dart';
 export 'src/svg.dart';
 export 'src/symbol.dart' hide symbolOf;
 export 'src/worker.dart';

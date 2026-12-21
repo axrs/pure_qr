@@ -158,7 +158,16 @@ The package also has shapes of its own:
 | `sketch` (finder) | A square with edges that are not straight, as if drawn by hand |
 
 The look of `crayon` and `sketch` changes from module to module, but the same code always gives the same drawing. Each
-of these shapes keeps a dark center in each dark module, and the tests decode each one with 3 pixels for each module.
+of these shapes keeps a dark center in each dark module, and the tests decode each one with 3 pixels for each module,
+with and without a blur.
+
+`QrStylePresets` has ready-made styles: `classic`, `soft`, `dots`, `ocean`, `sunset`, `forest`, `crayon`, `circuit`,
+`ripple` and `stitch`. `QrStylePresets.all` gives each one with its name. The tests check that each preset has no
+`QrStyleIssue`:
+
+```dart
+final svg = QrSvg.render(symbol, style: QrStylePresets.crayon);
+```
 
 `QrRaster.render` gives the pixels instead, as an RGBA `QrImage` of up to 4096 × 4096 pixels with smooth edges. A
 `QrImage` is also the input of `QrDecoder`, so a test can make sure that a style can be read:
@@ -479,6 +488,7 @@ implemented in the same way.
 | `QrDrawing`, `QrLayer`, `QrPath`, `QrFill` | A styled code as layers of paths |
 | `QrSvg` | A styled code as SVG text: `render`, `of` |
 | `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
+| `QrStylePresets` | Ready-made styles |
 | `QrStyleCheck`, `QrStyleIssue`, `QrStyleWarning` | The problems that make a styled code hard to scan |
 | `QrPng` | A styled code, or a `QrImage`, as a PNG file: `render`, `encode` |
 | `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
