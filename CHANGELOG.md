@@ -40,6 +40,7 @@
 - feature: add QrDrawing, a code as layers of paths, and QrSvg to write it
 - feature: add QrStyle with module shapes, finder shapes and gradients
 - feature: add QrRaster, which draws a styled code as RGBA pixels
+- feature: add QrPng, which writes a styled code or an image as a PNG file
 
 ## 1.0.0
 

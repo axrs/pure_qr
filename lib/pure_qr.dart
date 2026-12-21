@@ -16,6 +16,7 @@ export 'src/image.dart';
 export 'src/info.dart' show EncodingType, ErrorCorrection;
 export 'src/opts.dart';
 export 'src/pattern.dart' show Pattern;
+export 'src/png.dart';
 export 'src/qr_payload.dart';
 export 'src/raster.dart';
 export 'src/result.dart';

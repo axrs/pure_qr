@@ -155,6 +155,9 @@ final image = QrRaster.render(symbol, style: style, size: 300).valueOrNull;
 final texts = image == null ? null : QrDecoder.decode(image).valueOrNull?.map((r) => r.text);
 ```
 
+`QrPng.render` gives a PNG file, and `QrPng.encode` writes any `QrImage` as a PNG file. The package has its own
+encoder, with no other package.
+
 `QrStyle.draw` gives a `QrDrawing`: layers of `QrPath`, in modules, each with one `QrFill`. `QrPath.visit` gives
 the commands with the arguments of the Flutter `Path` methods, so a `CustomPainter` can draw the code. Each style keeps
 the proportions of the finder patterns and a center of the correct color in each module. A module size out of 0.3–1, or
@@ -447,6 +450,7 @@ implemented in the same way.
 | `QrDrawing`, `QrLayer`, `QrPath`, `QrFill` | A styled code as layers of paths |
 | `QrSvg` | A styled code as SVG text: `render`, `of` |
 | `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
+| `QrPng` | A styled code, or a `QrImage`, as a PNG file: `render`, `encode` |
 | `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
 | `QrCodec` | `encode` and `decode` as methods, which a test can replace |
 | `QrOpts` | The options of `encodeQR` |
