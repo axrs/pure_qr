@@ -16,6 +16,14 @@ pubspec.lock
 # The web page that makes styled codes. It is an app with its own pubspec, not a part of the package.
 /site/
 
+# The files of the development: the guides of the agents, the tasks, and the scripts of the checks with their tests.
+# The tests in test/tool import the scripts in tool, so the package does not have them either.
+/AGENTS.md
+/CLAUDE.md
+/Taskfile.yml
+/tool/
+/test/tool/
+
 # The images of the README. pub.dev shows them from the repository, so the package does not need them.
 /doc/images/
 
