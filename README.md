@@ -221,6 +221,36 @@ The [`example`](example) folder has a complete Android app with this code. It dr
 camera preview, keeps a list of the codes, shows the decode time and the frames per second, and lets you change the
 options while the camera runs.
 
+### Choose the resolution and the frame rate
+
+Start with one of these settings, then measure on your phone:
+
+| Use | Resolution | Options | Decode rate |
+|---|---|---|---|
+| Read one code: a ticket, a link, a Wi-Fi code | 720p | `stopAtFirst: true` | Auto, or 15 frames/s to save battery |
+| Read every code in view: labels on a shelf | 480p | The defaults | Auto, or 5 frames/s |
+| Read one small or far code | 1080p | `stopAtFirst: true` | Auto |
+
+"Auto" means: decode the newest frame as soon as the last decode ends. `QrWorker` does this already, because it keeps
+only the newest frame. The decode rate is then the number of decodes in one second, up to the rate of the camera,
+which is usually 30 frames/s. A lower, fixed rate only saves battery and heat. Do not use 12 MP for video.
+
+These are the decode times of one frame on a desktop computer (AMD Ryzen 9 5950X, AOT, median of 9 decodes):
+
+| Video | Frame | One code, `stopAtFirst` | One code, all codes | No code in view |
+|---|---|---:|---:|---:|
+| 480p | 720×480 | 1.1 ms | 20 ms | 69 ms |
+| 720p | 1280×720 | 2.9 ms | 80 ms | 282 ms |
+| 1080p | 1920×1080 | 6.8 ms | 307 ms | 649 ms |
+| 12 MP | 4000×3000 | 38 ms | 4,487 ms | 5,125 ms |
+
+- **A frame with no code is the slowest**, because the decoder searches all of it before it returns an empty list.
+  `stopAtFirst` makes a decode fast only when a code is in view.
+- **A phone is often several times slower** than this computer. The settings of the example app have a "Measure"
+  button, which shows the decode time and the possible frame rate for each resolution on the phone.
+- **The frames are generated:** a light background with a little noise, as a camera in good light, and codes that fill
+  one third of the height. To measure them on your computer, run `task benchmark:video`.
+
 ### Many images with no worker
 
 If you decode many images in one isolate, use one `QrDecoderState` to reuse the large buffers. This gives the garbage
@@ -514,6 +544,7 @@ task coverage   # Run the tests and write coverage/lcov.info
 task benchmark  # Run the benchmarks of pure_qr
 task benchmark:detection  # Count the codes that QrDecoder.decode reads in photos
 task benchmark:many       # Time QrDecoder.decode on images with hundreds or thousands of codes
+task benchmark:video      # Time QrDecoder.decode on camera frames from 480p to 12 MP
 task example    # Check the Android example app (needs Flutter)
 ```
 

@@ -124,10 +124,16 @@ tasks:
       - dart run benchmark/detection_benchmark.dart {{.CLI_ARGS}}
 
   benchmark:many:
-    desc: Measure decodeMulti on images with hundreds or thousands of codes. Run no other task at the same time.
+    desc: Measure QrDecoder.decode on images with hundreds or thousands of codes. Run no other task at the same time.
     cmds:
       - dart compile exe -o build/many_codes_benchmark.exe benchmark/many_codes_benchmark.dart
       - build/many_codes_benchmark.exe
+
+  benchmark:video:
+    desc: Measure QrDecoder.decode on camera frames from 480p to 12 MP. Run no other task at the same time.
+    cmds:
+      - dart compile exe -o build/video_benchmark.exe benchmark/video_benchmark.dart
+      - build/video_benchmark.exe
 
   benchmark:compare:
     desc: Compare with the latest qr of Paul Miller. Run no other task at the same time, because it changes the results.

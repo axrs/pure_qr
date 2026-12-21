@@ -27,8 +27,10 @@ const _rounds = 5;
 /// Returns a grayscale image of [width] x [height] pixels, with one code in its center.
 ///
 /// The code fills one third of the height, as a code that a person holds in front of the camera. The background
-/// changes from light to a little darker, as the light in a room.
+/// changes from light to a little darker, as the light in a room. Each pixel has a noise of 8 levels, as the
+/// brightness plane of a camera in good light. `task benchmark:video` uses the same noise.
 QrImage testImageOf({required int width, required int height}) {
+  final random = math.Random(width);
   final code = encodeQR(text: testText).valueOrNull ?? Bitmap(width: 0, height: 0);
   final scale = math.max(1, height ~/ (3 * math.max(1, code.width)));
   final left = (width - code.width * scale) ~/ 2;
@@ -39,7 +41,7 @@ QrImage testImageOf({required int width, required int height}) {
       final codeX = (x - left) ~/ scale;
       final codeY = (y - top) ~/ scale;
       final isDark = x >= left && y >= top && code.isInside(x: codeX, y: codeY) && code.get(x: codeX, y: codeY);
-      bytes[y * width + x] = isDark ? 40 : 210 - 40 * x ~/ width;
+      bytes[y * width + x] = (isDark ? 30 : 200 - 40 * x ~/ width) + random.nextInt(8);
     }
   }
   return QrImage(width: width, height: height, data: bytes, format: ImageFormat.grayscale);
