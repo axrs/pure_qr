@@ -2,6 +2,7 @@ import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'captured.dart';
+import 'create_page.dart';
 import 'detail_page.dart';
 import 'format.dart';
 import 'overlay.dart';
@@ -137,6 +138,12 @@ class _TopBar extends StatelessWidget {
                     color: Colors.white,
                     onPressed: controller.toggleFlash,
                     icon: Icon(controller.isFlashOn ? Icons.flash_on : Icons.flash_off),
+                  ),
+                  IconButton(
+                    tooltip: 'Create a code',
+                    color: Colors.white,
+                    onPressed: () => _open(context, const CreatePage()),
+                    icon: const Icon(Icons.qr_code_2),
                   ),
                   IconButton(
                     tooltip: 'Statistics',
