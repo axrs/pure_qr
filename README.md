@@ -703,7 +703,7 @@ flowchart TD
     draw --> mask["Try the 8 masks and keep the one with the lowest penalty"]
     mask --> symbol(["QrSymbol"])
     symbol --> bitmap["toBitmap adds the border and the scale"]
-    symbol --> style["QrStyle draws shapes and colors"]
+    symbol --> styled["QrStyle draws shapes and colors"]
 ```
 
 - **Encoding and version.** Digits need fewer bits than letters, and letters fewer than bytes. The encoding and the error
