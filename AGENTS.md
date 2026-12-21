@@ -94,7 +94,7 @@ Follow [semver](https://semver.org). A `feature` or `fix` updates, in the same c
 | `fix` | patch |
 | `chore`, `doc`, `test` | no change |
 
-Each symbol that `lib/pure_qr.dart` exports is public API. Some exports have no `show` list (for example `bitmap`, `encoder`, `gf`, `info`, `painter`, `rs` and `worker`), so each public name in those files is public API too.
+Each symbol that `lib/pure_qr.dart` exports is public API. Some exports have no `show` list (for example `codec`, `decoder` and `worker`), so each public name in those files is public API too. The low-level parts (`Gf`, `Rs`, `QrInfo`, the painter and the encoder steps) are not exported: a test imports them from `src`.
 
 ## Code rules
 

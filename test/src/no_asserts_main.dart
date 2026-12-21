@@ -7,7 +7,7 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/rs.dart';
 
 /// The data code words and the error correction code words of "HELLO WORLD", version 1, level M.
 const _data = [32, 91, 11, 120, 209, 114, 220, 77, 67, 64, 236, 17, 236, 17, 236, 17];

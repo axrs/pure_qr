@@ -1,7 +1,7 @@
 /// Generates QR codes, and reads them from raw pixels, in pure Dart.
 library;
 
-export 'src/bitmap.dart';
+export 'src/bitmap.dart' show Bitmap;
 export 'src/bounds.dart';
 export 'src/codec.dart';
 export 'src/debug.dart' show qrDebugEnabled, qrLog, qrLogVerbose;
@@ -10,13 +10,9 @@ export 'src/decode_result.dart';
 export 'src/decoder.dart';
 export 'src/decoder_state.dart' show QrDecoderState;
 export 'src/encode_qr.dart';
-export 'src/encoder.dart';
-export 'src/gf.dart';
 export 'src/image.dart';
-export 'src/info.dart';
+export 'src/info.dart' show EncodingType, ErrorCorrection;
 export 'src/opts.dart';
-export 'src/painter.dart';
 export 'src/pattern.dart' show Pattern;
 export 'src/result_image.dart';
-export 'src/rs.dart';
 export 'src/worker.dart';

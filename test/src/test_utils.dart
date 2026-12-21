@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
 import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/bitmap.dart';
 
 /// Reads the JPEG file at [path].
 QrImage readJPEG(String path) => _toQrImage(img.decodeJpg(File(path).readAsBytesSync()), path);

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/gf.dart';
+import 'package:pure_qr/src/rs.dart';
 import 'package:test/test.dart';
 
 final Uint8List _data = .fromList([for (var i = 0; i < 100; i++) i * 73 % 256]);

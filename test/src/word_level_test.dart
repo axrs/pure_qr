@@ -2,6 +2,11 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/encoder.dart';
+import 'package:pure_qr/src/gf.dart';
+import 'package:pure_qr/src/painter.dart';
+import 'package:pure_qr/src/rs.dart';
 import 'package:test/test.dart';
 
 // The encoder changes and counts 32 modules at a time. These tests compare it with simple code that reads one module at

@@ -295,8 +295,6 @@ implemented in the same way.
 | `QrDecoderState` | Buffers to reuse between decodes |
 | `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `decodeMulti`, `dispose` |
 
-The package also exports its low-level parts, such as `QrInfo`, `Gf` and `Rs`.
-
 ## How it works
 
 You do not need this section to use the package. It is for readers who want to know what happens between the text and the

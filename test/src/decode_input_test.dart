@@ -2,6 +2,8 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/painter.dart';
+import 'package:pure_qr/src/rs.dart';
 import 'package:test/test.dart';
 
 const _text = 'HELLO WORLD';

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/pyramid.dart';
 import 'package:test/test.dart';
