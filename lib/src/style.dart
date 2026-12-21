@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/symbol.dart';
@@ -24,6 +26,18 @@ enum QrModuleShape {
 
   /// A bar for each vertical line of dark modules, with round ends.
   verticalBars,
+
+  /// Slanted strokes of a crayon that go a little out of the module, as a picture that a child colors.
+  crayon,
+
+  /// The traces of a circuit board between the dark modules next to each other, with a pad at each end.
+  circuit,
+
+  /// Dots that become larger and smaller in waves from the center of the code.
+  ripple,
+
+  /// An X of two threads, as in cross-stitch.
+  crossStitch,
 }
 
 /// The shape of the ring or of the center of a finder pattern.
@@ -39,6 +53,9 @@ enum QrFinderShape {
 
   /// A square with round top left and bottom right corners.
   leaf,
+
+  /// A square with edges that are not straight, as if drawn by hand.
+  sketch,
 }
 
 /// The look of the dark modules that are not in a finder pattern.
@@ -190,6 +207,10 @@ final _moduleDrawers = <QrModuleShape, _ModuleDrawer>{
   .connected: _addConnected,
   .horizontalBars: _drawHorizontalBar,
   .verticalBars: _drawVerticalBar,
+  .crayon: _addCrayon,
+  .circuit: _addCircuit,
+  .ripple: _addRipple,
+  .crossStitch: _addCrossStitch,
 };
 
 double _centerX(_Cell cell) => cell.x + cell.offset + 0.5;
@@ -266,6 +287,100 @@ void _addBar(PathBuilder builder, _Cell cell, {required int columns, required in
   );
 }
 
+typedef _Point = ({double x, double y});
+
+/// Returns a number from 0 to 1 that is always the same for the same [x], [y] and [i].
+///
+/// The number has no relation to the numbers of the modules next to it. It is safe for web, because no value is
+/// larger than 2 to the power of 53.
+double _noise(int x, int y, int i) {
+  var h = ((x + 7) * 73856093) ^ ((y + 13) * 19349663) ^ ((i + 3) * 83492791);
+  h = ((h & 0xFFFFFF) * 2654435) & 0xFFFFFF;
+  h ^= h >> 11;
+  return (h & 0xFFFFFF) / 0xFFFFFF;
+}
+
+/// Adds a straight stroke from [from] to [to], with the [width] and square ends.
+///
+/// The stroke goes clockwise, as the other shapes. Thus two shapes on the same pixels do not make a hole.
+void _addStroke(PathBuilder builder, _Point from, _Point to, {required double width}) {
+  final (dx, dy) = (to.x - from.x, to.y - from.y);
+  final length = math.sqrt(dx * dx + dy * dy);
+  if (length == 0) return;
+  final (nx, ny) = (dy / length * width / 2, -dx / length * width / 2);
+  builder.polygon([
+    (x: from.x + nx, y: from.y + ny),
+    (x: to.x + nx, y: to.y + ny),
+    (x: to.x - nx, y: to.y - ny),
+    (x: from.x - nx, y: from.y - ny),
+  ]);
+}
+
+/// Adds 4 slanted strokes and a solid center. Each stroke has a width and ends that change a little from module to
+/// module.
+void _addCrayon(PathBuilder builder, _ModuleCells _, _Cell cell) {
+  final (cx, cy, s) = (_centerX(cell), _centerY(cell), cell.size);
+  _addSquare(builder, (x: cell.x, y: cell.y, offset: cell.offset, size: 0.5 * s), radius: 0.1 * s);
+  for (var k = 0; k < 4; k++) {
+    double noise(int i) => _noise(cell.x, cell.y, 4 * k + i) - 0.5;
+    final middle = -0.36 + 0.24 * k + 0.06 * noise(0);
+    final (left, right) = (-0.56 - 0.16 * noise(1), 0.56 + 0.16 * noise(2));
+    _addStroke(
+      builder,
+      (x: cx + s * left, y: cy + s * (middle + 0.15)),
+      (x: cx + s * right, y: cy + s * (middle - 0.15)),
+      width: s * (0.26 + 0.1 * noise(3)),
+    );
+  }
+}
+
+/// Adds a trace to the dark module at the right and to the dark module below, and a pad if the module has only one
+/// dark module next to it, or none.
+void _addCircuit(PathBuilder builder, _ModuleCells cells, _Cell cell) {
+  final (x, y, s) = (cell.x, cell.y, cell.size);
+  final (cx, cy, half) = (_centerX(cell), _centerY(cell), 0.25 * s);
+  if (cells.isDark(x + 1, y)) _addStroke(builder, (x: cx - half, y: cy), (x: cx + 1 + half, y: cy), width: 0.5 * s);
+  if (cells.isDark(x, y + 1)) _addStroke(builder, (x: cx, y: cy - half), (x: cx, y: cy + 1 + half), width: 0.5 * s);
+  final neighbors = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)].where((n) => cells.isDark(n.$1, n.$2)).length;
+  if (neighbors <= 1) builder.circle(cx: cx, cy: cy, r: 0.42 * s);
+}
+
+/// Adds a dot with a radius from 70 to 100 percent of the half size, in waves from the center of the code.
+void _addRipple(PathBuilder builder, _ModuleCells cells, _Cell cell) {
+  final middle = (cells.symbol.size - 1) / 2;
+  final distance = math.sqrt(math.pow(cell.x - middle, 2) + math.pow(cell.y - middle, 2));
+  final r = cell.size / 2 * (0.85 + 0.15 * math.cos(distance * 1.2));
+  builder.circle(cx: _centerX(cell), cy: _centerY(cell), r: r);
+}
+
+/// Adds two diagonal threads that cross at the center of the module.
+void _addCrossStitch(PathBuilder builder, _ModuleCells _, _Cell cell) {
+  final (cx, cy, h) = (_centerX(cell), _centerY(cell), 0.42 * cell.size);
+  _addStroke(builder, (x: cx - h, y: cy - h), (x: cx + h, y: cy + h), width: 0.32 * cell.size);
+  _addStroke(builder, (x: cx - h, y: cy + h), (x: cx + h, y: cy - h), width: 0.32 * cell.size);
+}
+
+/// Adds a square of side `2 * half` around ([cx], [cy]) with edges that move up to 0.06 modules in or out.
+void _addSketch(
+  PathBuilder builder, {
+  required double cx,
+  required double cy,
+  required double half,
+  bool hole = false,
+}) {
+  final steps = (2 * half / 0.5).round();
+  final points = <_Point>[];
+  for (final (side, (dx, dy)) in [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)].indexed) {
+    final (startX, startY) = (cx - half * (dx - dy), cy - half * (dy + dx));
+    for (var i = 0; i < steps; i++) {
+      final wobble = 0.12 * (_noise((cx * 4).round() + i, (cy * 4).round() + side, (half * 4).round()) - 0.5);
+      final along = 2 * half * i / steps;
+      points.add((x: startX + dx * along - dy * wobble, y: startY + dy * along + dx * wobble));
+    }
+  }
+  builder.polygon(hole ? points.reversed.toList() : points);
+}
+
 /// Adds a finder shape of side `2 * half` around ([cx], [cy]). If [hole] is `true`, the shape goes counterclockwise.
 void _addFinderShape(
   PathBuilder builder,
@@ -275,11 +390,12 @@ void _addFinderShape(
   required double half,
   bool hole = false,
 }) {
+  if (shape == .sketch) return _addSketch(builder, cx: cx, cy: cy, half: half, hole: hole);
   final corners = switch (shape) {
     .square => (0.0, 0.0, 0.0, 0.0),
     .rounded => (0.4 * half, 0.4 * half, 0.4 * half, 0.4 * half),
     .circle => (half, half, half, half),
-    .leaf => (0.7 * half, 0.0, 0.7 * half, 0.0),
+    .leaf || .sketch => (0.7 * half, 0.0, 0.7 * half, 0.0),
   };
   builder.rect(x: cx - half, y: cy - half, width: 2 * half, height: 2 * half, corners: corners, hole: hole);
 }

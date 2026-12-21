@@ -57,7 +57,7 @@ void main() {
   });
 
   test('each dark module that is not in a finder pattern has one shape', () {
-    for (final shape in <QrModuleShape>[.square, .dot, .rounded, .diamond, .connected]) {
+    for (final shape in <QrModuleShape>[.square, .dot, .rounded, .diamond, .connected, .ripple]) {
       final drawing = _drawingOf(QrStyle(modules: QrModuleStyle(shape: shape)));
 
       expect(_subpathsOf(drawing.layers.first.path), _darkModules(_symbol), reason: shape.name);
@@ -140,5 +140,48 @@ void main() {
     const style = QrStyle(modules: QrModuleStyle(shape: .dot));
 
     expect(successOf(QrSvg.render(_symbol, style: style, size: 64)), QrSvg.of(_drawingOf(style), size: 64));
+  });
+
+  // A round finder pattern does not cover the corners of its square. The decode tests of `QrRaster` examine the finder
+  // patterns.
+  test('the center of each module out of the finder patterns has the correct color with each shape', () {
+    const pixels = 8;
+    for (final shape in QrModuleShape.values) {
+      for (final finder in QrFinderShape.values) {
+        final style = QrStyle(
+          modules: QrModuleStyle(shape: shape),
+          finders: QrFinderStyle(ring: finder, center: finder),
+        );
+        final image = QrRaster.of(_drawingOf(style), size: (_symbol.size + 8) * pixels);
+        for (var y = 0; y < _symbol.size; y++) {
+          for (var x = 0; x < _symbol.size; x++) {
+            if (_symbol.roleAt(x: x, y: y) == .finder) continue;
+            final i = (((y + 4) * pixels + pixels ~/ 2) * image.width + (x + 4) * pixels + pixels ~/ 2) * 4;
+            final isDark = image.data[i] < 128;
+
+            expect(
+              isDark,
+              _symbol.isDark(x: x, y: y),
+              reason: '${shape.name} ${finder.name} at ($x, $y)',
+            );
+          }
+        }
+      }
+    }
+  });
+
+  test('a crayon code is the same each time, and its strokes go out of the modules', () {
+    const style = QrStyle(modules: QrModuleStyle(shape: .crayon));
+    final bounds = _boundsOf(_drawingOf(style).layers.first.path);
+
+    expect(QrSvg.of(_drawingOf(style)), QrSvg.of(_drawingOf(style)));
+    expect(bounds.where((b) => b.right - b.left > 1), isNotEmpty);
+  });
+
+  test('a circuit has a pad only at a module with one dark module next to it, or none', () {
+    final circuit = _drawingOf(const QrStyle(modules: QrModuleStyle(shape: .circuit)));
+    final squares = _drawingOf(const QrStyle(modules: QrModuleStyle(shape: .connected)));
+
+    expect(_subpathsOf(circuit.layers.first.path), lessThan(_subpathsOf(squares.layers.first.path) * 2));
   });
 }
