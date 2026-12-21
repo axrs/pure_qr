@@ -31,12 +31,29 @@ abstract final class QrSvg {
   }
 }
 
-/// Returns the attributes of [fill]. A gradient also goes into [defs], with the next free identifier.
+/// Returns the attributes of [fill]. A gradient also goes into [defs], if it is not there.
+///
+/// The identifier of a gradient comes from its content. Thus two SVG texts in one page can use the same identifier
+/// only for the same gradient.
 String _paintOf(QrFill fill, double side, List<String> defs) {
   if (fill case QrSolidFill(:final color)) return 'fill="${_hex(color)}"${_opacity('fill-opacity', color)}';
-  final id = 'g${defs.length}';
-  defs.add(_gradientOf(fill, side, id: id));
+  final template = _gradientOf(fill, side, id: _idMark);
+  final id = 'qr${_hashOf(template).toRadixString(16)}';
+  final gradient = template.replaceFirst('id="$_idMark"', 'id="$id"');
+  if (!defs.contains(gradient)) defs.add(gradient);
   return 'fill="url(#$id)"';
+}
+
+/// The text that holds the place of the identifier of a gradient until the identifier is known.
+const _idMark = '#';
+
+/// Returns a hash of [text], from 0 to 2 to the power of 28. The values stay small, so the result is the same on web.
+int _hashOf(String text) {
+  var hash = 17;
+  for (final unit in text.codeUnits) {
+    hash = (hash * 31 + unit) & 0xFFFFFFF;
+  }
+  return hash;
 }
 
 /// Returns the SVG element of the gradient [fill], with the identifier [id].

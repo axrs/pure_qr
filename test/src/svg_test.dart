@@ -110,11 +110,35 @@ void main() {
 
     test('each gradient has its own identifier, and its positions are in modules', () {
       final svg = QrSvg.of(drawing);
+      final ids = RegExp('id="(qr[0-9a-f]+)"').allMatches(svg).map((m) => m.group(1)).toList();
 
-      expect(svg, contains('<linearGradient id="g0" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="3" y2="1.5">'));
+      expect(svg, contains('gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="3" y2="1.5">'));
       expect(svg, contains('<stop offset="1" stop-color="#ffffff" stop-opacity="0"/>'));
-      expect(svg, contains('<radialGradient id="g1" gradientUnits="userSpaceOnUse" cx="1.5" cy="1.5" r="0.75">'));
-      expect(svg, contains('fill="url(#g1)"'));
+      expect(svg, contains('gradientUnits="userSpaceOnUse" cx="1.5" cy="1.5" r="0.75">'));
+      expect(ids, hasLength(2));
+      expect(ids.toSet(), hasLength(2));
+      expect(svg, contains('fill="url(#${ids.last})"'));
+    });
+
+    test('two drawings with different gradients have different identifiers, so that one page can show the two', () {
+      QrDrawing drawingWith(QrColor color) => QrDrawing(
+        size: 1,
+        background: null,
+        layers: [
+          QrLayer(
+            fill: QrFill.linear(
+              from: (x: 0, y: 0),
+              to: (x: 1, y: 1),
+              stops: [(offset: 0, color: color), (offset: 1, color: 0xFF000000)],
+            ),
+            path: _square(),
+          ),
+        ],
+      );
+      String idOf(String svg) => RegExp('id="(qr[0-9a-f]+)"').firstMatch(svg)!.group(1)!;
+
+      expect(idOf(QrSvg.of(drawingWith(0xFF0000FF))), isNot(idOf(QrSvg.of(drawingWith(0xFFFF0000)))));
+      expect(idOf(QrSvg.of(drawingWith(0xFF0000FF))), idOf(QrSvg.of(drawingWith(0xFF0000FF))));
     });
 
     test('a drawing with no background and no gradient has no rectangle and no definitions', () {

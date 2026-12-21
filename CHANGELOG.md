@@ -43,6 +43,7 @@
 - feature: add QrPng, which writes a styled code or an image as a PNG file
 - feature: add QrStyleCheck, which finds what makes a style hard to scan
 - feature: add the crayon, circuit, ripple and cross-stitch styles
+- fix: give each SVG gradient an identifier from its content
 
 ## 1.0.0
 
