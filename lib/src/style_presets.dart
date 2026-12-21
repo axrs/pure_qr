@@ -99,44 +99,48 @@ abstract final class QrStylePresets {
     background: .solid(0xFFF5EFE0),
   );
 
-  /// Navy squares with a little round corner, for a business card or a report.
+  /// Navy squares with cut corners, and finder patterns of the same shape, for a business card or a report.
   static const professional = QrStyle(
-    modules: QrModuleStyle(shape: .rounded, size: 0.92, fill: .solid(0xFF0B2545)),
-    finders: QrFinderStyle(ring: .rounded, center: .square),
+    modules: QrModuleStyle(shape: .octagon, size: 0.92, fill: .solid(0xFF0B2545)),
+    finders: QrFinderStyle(ring: .octagon, center: .octagon, centerFill: .solid(0xFF13315C)),
   );
 
-  /// Lines of code: horizontal bars in the color of text on a code page, with a violet cursor in each finder pattern.
+  /// The pixels of a screen, in the color of text on a code page, with a violet center in each finder pattern.
   static const dev = QrStyle(
-    modules: QrModuleStyle(shape: .horizontalBars, size: 0.78, fill: .solid(0xFF24292F)),
-    finders: QrFinderStyle(ring: .square, center: .square, centerFill: .solid(0xFF8250DF)),
+    modules: QrModuleStyle(shape: .pixel, fill: .solid(0xFF24292F)),
+    finders: QrFinderStyle(ring: .pixel, center: .pixel, centerFill: .solid(0xFF8250DF)),
     background: .solid(0xFFF6F8FA),
   );
 
-  /// Large dots in a gradient of magenta, violet and blue, with round finder patterns.
+  /// Hearts in a gradient of magenta, violet and blue, with flower finder patterns.
   static const fun = QrStyle(
     modules: QrModuleStyle(
-      shape: .dot,
-      size: 0.95,
+      shape: .heart,
       fill: .linear(
         from: (x: 0, y: 0),
         to: (x: 1, y: 1),
         stops: [(offset: 0, color: 0xFFC2185B), (offset: 0.5, color: 0xFF7B1FA2), (offset: 1, color: 0xFF1565C0)],
       ),
     ),
-    finders: QrFinderStyle(ring: .circle, center: .leaf, centerFill: .solid(0xFF00796B)),
+    finders: QrFinderStyle(
+      ring: .flower,
+      center: .flower,
+      ringFill: .solid(0xFFAD1457),
+      centerFill: .solid(0xFF00796B),
+    ),
   );
 
-  /// The drawing of an engineer: dark blue lines on pale blue paper, with finder patterns drawn by hand.
+  /// The drawing of an engineer: dark blue plus signs on pale blue paper, with notched finder patterns.
   static const blueprint = QrStyle(
-    modules: QrModuleStyle(shape: .connected, size: 0.7, fill: .solid(0xFF0D3B66)),
-    finders: QrFinderStyle(ring: .sketch, center: .square),
+    modules: QrModuleStyle(shape: .plus, fill: .solid(0xFF0D3B66)),
+    finders: QrFinderStyle(ring: .notched, center: .notched),
     background: .solid(0xFFE3F2FD),
   );
 
-  /// Diamonds in many colors, as paper confetti.
+  /// Paper confetti in many colors, with finder patterns of beads.
   static const confetti = QrStyle(
     modules: QrModuleStyle(
-      shape: .diamond,
+      shape: .confetti,
       fill: .linear(
         from: (x: 0, y: 0),
         to: (x: 1, y: 0.3),
@@ -149,12 +153,7 @@ abstract final class QrStylePresets {
         ],
       ),
     ),
-    finders: QrFinderStyle(
-      ring: .rounded,
-      center: .circle,
-      ringFill: .solid(0xFF37474F),
-      centerFill: .solid(0xFFAD1457),
-    ),
+    finders: QrFinderStyle(ring: .beads, center: .beads, ringFill: .solid(0xFF37474F), centerFill: .solid(0xFFAD1457)),
   );
 
   /// Each style, with its name.
