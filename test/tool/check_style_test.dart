@@ -124,6 +124,7 @@ void main() {
         '  0 setters\n'
         '  0 instance fields that are not final\n'
         '  0 else branches after a branch that ends in return\n'
+        '  0 throw and rethrow expressions\n'
         'Rules that give warnings only:\n'
         '  0 uses of dynamic\n'
         '  2 uses of the ! operator\n'
@@ -165,6 +166,13 @@ void main() {
       const source = 'class A {\n  int b(int c) {\n    if (c > 0) return 1; else return 2;\n  }\n}\n';
       expect(found(source), ['$kPath:3: A.b: else-after-return 1']);
     });
+  });
+
+  test('each throw and rethrow is a finding that fails, with the number of them in the file', () {
+    const source = 'void a() {\n  try {\n    throw StateError("x");\n  } on StateError {\n    rethrow;\n  }\n}\n';
+    final found = styleFindingsOf(kPath, source);
+    expect([for (final each in found) '$each'], ['$kPath:3: (file): throw 2']);
+    expect(found.single.rule.fails, isTrue);
   });
 
   group('the warnings', () {

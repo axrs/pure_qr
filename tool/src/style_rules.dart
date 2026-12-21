@@ -48,6 +48,10 @@ enum StyleRule {
   /// An `else` after a branch that ends in `return`. The value is the number of them in the function.
   elseAfterReturn('else-after-return', 'else branches after a branch that ends in return'),
 
+  /// A `throw` or a `rethrow`. The package reports a failure with a `QrResult`. The value is the number of them in the
+  /// file.
+  throws('throw', 'throw and rethrow expressions', counts: true),
+
   /// The type `dynamic`. The value is the number of them in the file.
   dynamic('dynamic', 'uses of dynamic', fails: false, counts: true),
 
@@ -323,6 +327,18 @@ final class _Finder extends RecursiveAstVisitor<void> {
   void visitPostfixExpression(PostfixExpression node) {
     if (node.operator.type == .BANG) _use(.nullAssertion, node.operator);
     super.visitPostfixExpression(node);
+  }
+
+  @override
+  void visitThrowExpression(ThrowExpression node) {
+    _use(.throws, node.throwKeyword);
+    super.visitThrowExpression(node);
+  }
+
+  @override
+  void visitRethrowExpression(RethrowExpression node) {
+    _use(.throws, node.rethrowKeyword);
+    super.visitRethrowExpression(node);
   }
 
   @override

@@ -4,7 +4,8 @@
 ///
 /// - a long function, or a function with too many positional parameters;
 /// - a setter, or an instance field that is not `final`;
-/// - an `else` after a `return`.
+/// - an `else` after a `return`;
+/// - a `throw` or a `rethrow`. The package reports a failure with a `QrResult`.
 ///
 /// The other rules give warnings only: `dynamic`, the `!` operator, a long file and a class with many public members.
 ///
