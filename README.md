@@ -155,6 +155,22 @@ final image = QrRaster.render(symbol, style: style, size: 300).valueOrNull;
 final texts = image == null ? null : QrDecoder.decode(image).valueOrNull?.map((r) => r.text);
 ```
 
+`QrStyleCheck.of` finds what makes a style hard to scan. It gives a list of `QrStyleWarning`s, each with a
+`QrStyleIssue` and a message:
+
+| Issue | Cause |
+|---|---|
+| `lowContrast` | The contrast ratio of the dark and the light colors, with each end of each gradient, is less than 3 |
+| `inverted` | A module color is lighter than a background color. Many scanners read only dark codes on light |
+| `transparentBackground` | The code is easy to read only on a light surface |
+| `smallModules` | The module size is less than 0.5 |
+| `smallQuietZone` | The quiet zone is less than 2 modules |
+| `invalidStyle` | A value of the style is not permitted |
+| `notDecoded` | This decoder did not read the code with 6 or 3 pixels for each module, with or without a blur |
+
+Give `decode: false` to skip the decodes, which take some milliseconds. Phone scanners are less tolerant than this
+decoder, so test a printed code with real phones too.
+
 `QrPng.render` gives a PNG file, and `QrPng.encode` writes any `QrImage` as a PNG file. The package has its own
 encoder, with no other package.
 
@@ -450,6 +466,7 @@ implemented in the same way.
 | `QrDrawing`, `QrLayer`, `QrPath`, `QrFill` | A styled code as layers of paths |
 | `QrSvg` | A styled code as SVG text: `render`, `of` |
 | `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
+| `QrStyleCheck`, `QrStyleIssue`, `QrStyleWarning` | The problems that make a styled code hard to scan |
 | `QrPng` | A styled code, or a `QrImage`, as a PNG file: `render`, `encode` |
 | `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
 | `QrCodec` | `encode` and `decode` as methods, which a test can replace |

@@ -41,6 +41,7 @@
 - feature: add QrStyle with module shapes, finder shapes and gradients
 - feature: add QrRaster, which draws a styled code as RGBA pixels
 - feature: add QrPng, which writes a styled code or an image as a PNG file
+- feature: add QrStyleCheck, which finds what makes a style hard to scan
 
 ## 1.0.0
 
