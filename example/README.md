@@ -14,9 +14,16 @@ A Flutter app for Android that reads QR codes from the camera with [pure_qr](..)
   frames. "Auto" decodes the next frame as soon as the last decode ends.
 - **Statistics.** The median and the 95th percentile of the decode time, the frames for each second, the codes in each
   frame, and a table to compare runs with different settings.
-- **Create a code.** The QR button makes a styled code from text, Wi-Fi details, a telephone number, an SMS or an
-  email address, with `QrPayload`. Select one of the `QrStylePresets`. The page shows the PNG file from `QrPng` and the
-  warnings of `QrStyleCheck`, which it makes in a background isolate.
+- **Create a code.** The QR button opens a page that makes a styled code:
+  - **Content:** text, Wi-Fi, a call, an SMS, an email, WhatsApp, a location, a contact or an event, with the helpers
+    of `QrPayload`. Each kind starts with example values.
+  - **Theme:** a thumbnail of your code in each of the `QrStylePresets`.
+  - **Style:** change the module shape, the finder shape, the module size and the colors of the theme. Each shape has a
+    sample.
+  - **Extras:** the error correction level, a sample `QrLogo` and a sample `QrPicture`.
+
+  The page shows the code from `QrPng` and the warnings of `QrStyleCheck`, and copies the text or the SVG of
+  `QrSvg`. It makes them in background isolates.
 
 The app gives the brightness plane of each camera frame to `QrImage` as `ImageFormat.grayscale`, with the
 `bytesPerRow` of the camera. It does not convert the colors.
@@ -41,7 +48,7 @@ Use `--release` to see the real speed. A debug build is much slower.
 | `lib/src/geometry.dart`, `overlay.dart` | The corners of each code, and the boxes on the preview |
 | `lib/src/settings.dart`, `settings_sheet.dart` | The settings and their bottom sheet |
 | `lib/src/timing.dart` | The test frames and the measurement of the decode time for each resolution |
-| `lib/src/design.dart`, `create_page.dart` | The content and the style of a new code, its preview, and the create page |
+| `lib/src/design.dart`, `samples.dart`, `create_page.dart` | The content and the style of a new code, the sample logo, picture and shapes, and the create page |
 | `lib/src/captured.dart`, `results_page.dart`, `detail_page.dart` | The captured codes and their screens |
 | `lib/src/stats.dart`, `stats_page.dart` | The statistics and their screen |
 
