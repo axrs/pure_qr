@@ -9,6 +9,7 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 > **This project is mainly driven by AI.** AI agents wrote most of the code, tests and documentation, under human
 > direction and review. Read the code, run the tests, and report anything suspicious.
 
+- [Quick start](#quick-start)
 - [Features](#features)
 - [Installation](#installation)
 - [Generate a code](#generate-a-code)
@@ -20,10 +21,59 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 - [Performance](#performance)
 - [Development](#development)
 
+## Quick start
+
+Add the package:
+
+```yaml
+dependencies:
+  pure_qr: ^2.0.0
+```
+
+Then encode a text, draw it in a style, and read it again:
+
+```dart
+import 'dart:io';
+
+import 'package:pure_qr/pure_qr.dart';
+
+void main() {
+  // Encode a text. Each operation returns a QrResult, and never throws.
+  final symbol = encodeQR(text: 'https://github.com/axrs/pure_qr').valueOrNull;
+  if (symbol == null) return;
+
+  // Draw the code in a ready-made style, as a PNG file or as SVG text.
+  final png = QrPng.render(symbol, style: QrStylePresets.ocean, size: 512).valueOrNull;
+  final svg = QrSvg.render(symbol, style: QrStylePresets.ocean).valueOrNull;
+  if (png != null) File('code.png').writeAsBytesSync(png);
+  if (svg != null) File('code.svg').writeAsStringSync(svg);
+
+  // Read all the codes of an image: raw RGB, RGBA or grayscale pixels, for example a camera frame.
+  final image = QrRaster.render(symbol, style: QrStylePresets.ocean, size: 512).valueOrNull;
+  if (image == null) return;
+  for (final code in QrDecoder.decode(image).valueOrNull ?? const <QrDecodeResult>[]) {
+    print('${code.text} at ${code.bounds}');
+  }
+}
+```
+
+Next:
+
+- [Style a code](#style-a-code) shows each shape and each ready-made style.
+- [Wi-Fi, contacts and other content](#wi-fi-contacts-and-other-content) makes the text for a Wi-Fi network, a
+  contact, an event and more.
+- [From a camera](#from-a-camera) reads codes from a Flutter camera in a background isolate.
+- [Replace the codec in your tests](#replace-the-codec-in-your-tests) shows how to test your code without real codes.
+
 ## Features
 
 - **Generate** QR codes of versions 1–40 with every error correction level. The encoding, version and mask are
   automatic, or you choose them.
+- **Style** a code with 16 module shapes, 10 finder shapes, gradients, a logo or a picture, or use one of 15
+  ready-made styles. Get it as SVG text, RGBA pixels, a PNG file, or paths for a Flutter `CustomPainter`.
+- **Check a style** with `QrStyleCheck`, which finds low contrast and decodes the drawing at several sizes.
+- **Make the text** of a Wi-Fi network, an SMS, a call, an email, a WhatsApp chat, a map position, a contact or an
+  event with `QrPayload`.
 - **Read** one QR code, or all the codes of a photo, from raw RGB, RGBA or grayscale pixels, including rows with padding.
 - **Get the image of a code** that was read: cropped, normalized or as modules.
 - **Decode in the background** with `QrWorker`, which skips old camera frames.
@@ -31,7 +81,7 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 | Platform | Generate and read | `QrWorker` |
 |---|:---:|:---:|
 | Dart VM and Flutter on mobile and desktop | Yes | Yes |
-| Web | Yes | No, because the web has no isolates |
+| Web, compiled to JavaScript or WebAssembly | Yes | No, because the web has no isolates |
 
 **Not supported:** kanji mode, for both generation and reading. The reader skips an ECI designator and reads the bytes as
 UTF-8, or as Latin-1 if they are not valid UTF-8.
@@ -140,15 +190,26 @@ void main() {
 
 | Option | Values | Default |
 |---|---|---|
-| `modules.shape` | `square`, `dot`, `rounded`, `diamond`, `connected`, `horizontalBars`, `verticalBars`, and the original shapes below | `square` |
+| `modules.shape` | A `QrModuleShape`. [The module shapes](#module-shapes) shows each one | `square` |
 | `modules.size` | The size of each shape, as a part of the module: 0.3–1 | 1 |
 | `modules.fill` | `QrFill.solid`, `QrFill.linear`, `QrFill.radial` or `QrFill.cells`. A color is `0xAARRGGBB` | Black |
-| `finders.ring`, `finders.center` | `square`, `rounded`, `circle`, `leaf`, and the original shapes below | `square` |
+| `finders.ring`, `finders.center` | A `QrFinderShape`. [The finder shapes](#finder-shapes) shows each one | `square` |
 | `finders.ringFill`, `finders.centerFill` | A `QrFill`, or `null` for the fill of the modules (the ring) or of the ring (the center) | `null` |
 | `background` | A `QrFill`, or `null` for no background | White |
 | `quietZone` | The light area around the code, in modules | 4 |
 
-The package also has shapes of its own:
+Each image below is a code of `https://github.com/axrs/pure_qr`. Run `task images` to draw them again.
+
+#### Module shapes
+
+|  |  |  |  |
+|:---:|:---:|:---:|:---:|
+| <img src="doc/images/module_square.png" width="111" alt="square"><br>`square` | <img src="doc/images/module_dot.png" width="111" alt="dot"><br>`dot` | <img src="doc/images/module_rounded.png" width="111" alt="rounded"><br>`rounded` | <img src="doc/images/module_diamond.png" width="111" alt="diamond"><br>`diamond` |
+| <img src="doc/images/module_connected.png" width="111" alt="connected"><br>`connected` | <img src="doc/images/module_horizontalBars.png" width="111" alt="horizontalBars"><br>`horizontalBars` | <img src="doc/images/module_verticalBars.png" width="111" alt="verticalBars"><br>`verticalBars` | <img src="doc/images/module_crayon.png" width="111" alt="crayon"><br>`crayon` |
+| <img src="doc/images/module_circuit.png" width="111" alt="circuit"><br>`circuit` | <img src="doc/images/module_ripple.png" width="111" alt="ripple"><br>`ripple` | <img src="doc/images/module_crossStitch.png" width="111" alt="crossStitch"><br>`crossStitch` | <img src="doc/images/module_octagon.png" width="111" alt="octagon"><br>`octagon` |
+| <img src="doc/images/module_pixel.png" width="111" alt="pixel"><br>`pixel` | <img src="doc/images/module_heart.png" width="111" alt="heart"><br>`heart` | <img src="doc/images/module_plus.png" width="111" alt="plus"><br>`plus` | <img src="doc/images/module_confetti.png" width="111" alt="confetti"><br>`confetti` |
+
+Some of these shapes are new:
 
 | Shape | Look |
 |---|---|
@@ -162,6 +223,16 @@ The package also has shapes of its own:
 | `plus` | A plus sign, as a mark on the drawing of an engineer |
 | `confetti` | A rectangle that turns by a different angle in each module |
 
+#### Finder shapes
+
+The modules of these images are gray, so that the finder patterns are easy to see.
+
+|  |  |  |  |
+|:---:|:---:|:---:|:---:|
+| <img src="doc/images/finder_square.png" width="111" alt="square"><br>`square` | <img src="doc/images/finder_rounded.png" width="111" alt="rounded"><br>`rounded` | <img src="doc/images/finder_circle.png" width="111" alt="circle"><br>`circle` | <img src="doc/images/finder_leaf.png" width="111" alt="leaf"><br>`leaf` |
+| <img src="doc/images/finder_sketch.png" width="111" alt="sketch"><br>`sketch` | <img src="doc/images/finder_octagon.png" width="111" alt="octagon"><br>`octagon` | <img src="doc/images/finder_pixel.png" width="111" alt="pixel"><br>`pixel` | <img src="doc/images/finder_flower.png" width="111" alt="flower"><br>`flower` |
+| <img src="doc/images/finder_notched.png" width="111" alt="notched"><br>`notched` | <img src="doc/images/finder_beads.png" width="111" alt="beads"><br>`beads` |  |  |
+
 | Finder shape | Look |
 |---|---|
 | `sketch` | A square with edges that are not straight, as if drawn by hand |
@@ -171,17 +242,45 @@ The package also has shapes of its own:
 | `notched` | A square with a square notch in each corner |
 | `beads` | A bead for each module |
 
-The look of `crayon`, `confetti` and `sketch` changes from module to module, but the same code always gives the same drawing. Each
-of these shapes keeps a dark center in each dark module, and the tests decode each one with 3 pixels for each module,
-with and without a blur.
+The look of `crayon`, `confetti` and `sketch` changes from module to module, but the same code always gives the same
+drawing. Each of these shapes keeps a dark center in each dark module, and the tests decode each one with 3 pixels for
+each module, with and without a blur.
 
-`QrStylePresets` has ready-made styles: `classic`, `soft`, `dots`, `ocean`, `sunset`, `forest`, `crayon`, `circuit`,
-`ripple`, `stitch`, `professional`, `dev`, `fun`, `blueprint` and `confetti`. `QrStylePresets.all` gives each one with its name. The tests check that each preset has no
-`QrStyleIssue`:
+#### Ready-made styles
+
+`QrStylePresets` has 15 ready-made styles, and `QrStylePresets.all` gives each one with its name:
 
 ```dart
 final svg = QrSvg.render(symbol, style: QrStylePresets.crayon);
 ```
+
+|  |  |  |  |
+|:---:|:---:|:---:|:---:|
+| <img src="doc/images/preset_classic.png" width="111" alt="classic"><br>`classic` | <img src="doc/images/preset_soft.png" width="111" alt="soft"><br>`soft` | <img src="doc/images/preset_dots.png" width="111" alt="dots"><br>`dots` | <img src="doc/images/preset_ocean.png" width="111" alt="ocean"><br>`ocean` |
+| <img src="doc/images/preset_sunset.png" width="111" alt="sunset"><br>`sunset` | <img src="doc/images/preset_forest.png" width="111" alt="forest"><br>`forest` | <img src="doc/images/preset_crayon.png" width="111" alt="crayon"><br>`crayon` | <img src="doc/images/preset_circuit.png" width="111" alt="circuit"><br>`circuit` |
+| <img src="doc/images/preset_ripple.png" width="111" alt="ripple"><br>`ripple` | <img src="doc/images/preset_stitch.png" width="111" alt="stitch"><br>`stitch` | <img src="doc/images/preset_professional.png" width="111" alt="professional"><br>`professional` | <img src="doc/images/preset_dev.png" width="111" alt="dev"><br>`dev` |
+| <img src="doc/images/preset_fun.png" width="111" alt="fun"><br>`fun` | <img src="doc/images/preset_blueprint.png" width="111" alt="blueprint"><br>`blueprint` | <img src="doc/images/preset_confetti.png" width="111" alt="confetti"><br>`confetti` |  |
+
+| Style | Look |
+|---|---|
+| `classic` | Black squares on white, as the QR standard shows |
+| `soft` | Round squares that join, in dark slate, with round finder patterns |
+| `dots` | Dots, with round finder patterns |
+| `ocean` | Blue to violet, with leaf finder patterns |
+| `sunset` | Deep red to orange on cream, with diamonds |
+| `forest` | Dark green vertical bars, as the stems of plants |
+| `crayon` | A picture that a child colors with crayons, with finder patterns drawn by hand |
+| `circuit` | The traces of a circuit board, dark green on a pale board |
+| `ripple` | Dots in waves from the center, in a radial gradient of dark teal to indigo |
+| `stitch` | Red cross-stitch on linen |
+| `professional` | Navy squares with cut corners, for a business card or a report |
+| `dev` | The pixels of a screen, in the color of text on a code page, with a violet center in each finder pattern |
+| `fun` | Hearts in a gradient of magenta, violet and blue, with flower finder patterns |
+| `blueprint` | The drawing of an engineer: dark blue plus signs on pale blue paper, with notched finder patterns |
+| `confetti` | Paper confetti in many colors, with finder patterns of beads |
+
+The tests check that each preset has no `QrStyleIssue`, and that the decoder reads it with each size from 2 to 12
+pixels for each module, in steps of 0.5.
 
 #### A logo
 
@@ -404,7 +503,7 @@ A request of the worker never completes with an error. It completes with a `QrFa
 
 The [`example`](example) folder has a complete Android app with this code. It draws a box around each code on the
 camera preview, keeps a list of the codes, shows the decode time and the frames per second, and lets you change the
-options while the camera runs.
+options while the camera runs. Its "Create a code" page makes a styled code of each kind of content, in each style.
 
 ### Choose the resolution and the frame rate
 
@@ -420,21 +519,26 @@ Start with one of these settings, then measure on your phone:
 only the newest frame. The decode rate is then the number of decodes in one second, up to the rate of the camera,
 which is usually 30 frames/s. A lower, fixed rate only saves battery and heat. Do not use 12 MP for video.
 
-These are the decode times of one frame on a desktop computer (AMD Ryzen 9 5950X, AOT, median of 9 decodes):
+These are the decode times of one frame, as the median of 9 decodes with AOT, on two devices:
 
-| Video | Frame | One code, `stopAtFirst` | One code, all codes | No code in view |
-|---|---|---:|---:|---:|
-| 480p | 720×480 | 1.1 ms | 20 ms | 69 ms |
-| 720p | 1280×720 | 2.9 ms | 80 ms | 282 ms |
-| 1080p | 1920×1080 | 6.8 ms | 307 ms | 649 ms |
-| 12 MP | 4000×3000 | 38 ms | 4,487 ms | 5,125 ms |
+- **Desktop:** a computer with an AMD Ryzen 9 5950X.
+- **Pixel 9a:** a phone, in a release build of a Flutter app, on the main isolate.
+
+| Video | Frame | One code, `stopAtFirst`: desktop | Pixel 9a | One code, all codes: desktop | Pixel 9a | No code in view: desktop | Pixel 9a |
+|---|---|---:|---:|---:|---:|---:|---:|
+| 480p | 720×480 | 1.0 ms | 1.4 ms | 17 ms | 25 ms | 26 ms | 40 ms |
+| 720p | 1280×720 | 2.8 ms | 4.0 ms | 58 ms | 97 ms | 80 ms | 126 ms |
+| 1080p | 1920×1080 | 6.3 ms | 8.4 ms | 134 ms | 227 ms | 244 ms | 421 ms |
+| 12 MP | 4000×3000 | 37 ms | 53 ms | 1,306 ms | 2,201 ms | 1,365 ms | 2,313 ms |
 
 - **A frame with no code is the slowest**, because the decoder searches all of it before it returns an empty list.
   `stopAtFirst` makes a decode fast only when a code is in view.
-- **A phone is often several times slower** than this computer. The settings of the example app have a "Measure"
-  button, which shows the decode time and the possible frame rate for each resolution on the phone.
+- **The Pixel 9a is about 1.3 to 1.7 times slower** than the desktop. Older and cheaper phones can be much slower.
+  The settings of the example app have a "Measure" button, which shows the decode time and the possible frame rate for
+  each resolution on your phone.
 - **The frames are generated:** a light background with a little noise, as a camera in good light, and codes that fill
-  one third of the height. To measure them on your computer, run `task benchmark:video`.
+  one third of the height. To measure them on your computer, run `task benchmark:video`. The phone ran the same
+  benchmark in an app.
 
 ### Many images with no worker
 
@@ -472,7 +576,7 @@ final codes = QrDecoder.decode(
   options: const QrDecodeOptions(
     resultImage: QrResultImageOptions(mode: QrResultImageMode.crop, padding: 8, maxDimension: 256),
   ),
-).valueOrNull ?? const [];
+).valueOrNull ?? const <QrDecodeResult>[];
 
 for (final code in codes) {
   final crop = code.resultImage!;
@@ -589,8 +693,9 @@ flowchart TD
     rs --> mix["Interleave the blocks"]
     mix --> draw["Draw the fixed patterns, then the code words in a zigzag"]
     draw --> mask["Try the 8 masks and keep the one with the lowest penalty"]
-    mask --> layout["Add the border and the scale"]
-    layout --> bitmap(["Bitmap"])
+    mask --> symbol(["QrSymbol"])
+    symbol --> bitmap["toBitmap adds the border and the scale"]
+    symbol --> style["QrStyle draws shapes and colors"]
 ```
 
 - **Encoding and version.** Digits need fewer bits than letters, and letters fewer than bytes. The encoding and the error
@@ -657,11 +762,11 @@ the same pixels. Lower is better.
 | Workload | pure_qr, JIT | pure_qr, AOT | `qr`, Node |
 |---|---:|---:|---:|
 | Encode version 1 (11 characters) | 0.006 ms | 0.005 ms | 0.006 ms |
-| Encode version 22 (768 bytes) | 0.138 ms | 0.125 ms | 0.165 ms |
-| Encode version 40 (768 bytes) | 0.385 ms | 0.363 ms | 0.407 ms |
-| Decode version 1 (100×100) | 0.032 ms | 0.034 ms | 0.046 ms |
-| Decode version 22 (218×218) | 0.286 ms | 0.299 ms | 0.464 ms |
-| Decode version 40 (362×362) | 0.771 ms | 0.807 ms | 1.185 ms |
+| Encode version 22 (768 bytes) | 0.141 ms | 0.123 ms | 0.165 ms |
+| Encode version 40 (768 bytes) | 0.393 ms | 0.366 ms | 0.398 ms |
+| Decode version 1 (100×100) | 0.032 ms | 0.033 ms | 0.049 ms |
+| Decode version 22 (218×218) | 0.298 ms | 0.305 ms | 0.464 ms |
+| Decode version 40 (362×362) | 0.798 ms | 0.808 ms | 1.211 ms |
 
 - **JIT** is `dart run` and the debug mode of Flutter. **AOT** is a compiled program and the release mode of Flutter.
 - Each time is the average of one operation in 1 second, and the median of 5 rounds. The decode of pure_qr uses
@@ -678,29 +783,29 @@ task benchmark:compare
 
 ### Codes in photos
 
-`decode` reads 1187 of the 1227 marked codes (97%) in the photos of [BoofCV](https://boofcv.org). The photos are
-difficult on purpose. The time is for one photo, with AOT.
+`decode` reads 1188 of the 1227 marked codes (97%) in the photos of [BoofCV](https://boofcv.org). The photos are
+difficult on purpose. The time is for one photo, with JIT (`dart run`).
 
 | Photos | Codes read | Time |
 |---|---:|---:|
-| `lots`: many codes in one photo | 420 of 420 (100%) | 1,052 ms |
-| `rotations` | 132 of 132 (100%) | 220 ms |
-| `brightness` | 84 of 84 (100%) | 674 ms |
-| `close` | 40 of 40 (100%) | 499 ms |
-| `noncompliant` | 26 of 26 (100%) | 122 ms |
-| `shadows` | 20 of 20 (100%) | 233 ms |
-| `monitor`: a code on a screen | 17 of 17 (100%) | 1,820 ms |
-| `bright_spots` | 94 of 96 (98%) | 755 ms |
-| `high_version`: codes with many modules | 36 of 37 (97%) | 192 ms |
-| `curved` | 58 of 60 (97%) | 406 ms |
-| `nominal` | 75 of 78 (96%) | 270 ms |
-| `glare` | 50 of 53 (94%) | 289 ms |
-| `blurred` | 55 of 63 (87%) | 390 ms |
-| `perspective` | 30 of 35 (86%) | 60 ms |
-| `damaged` | 33 of 43 (77%) | 379 ms |
-| `pathological` | 17 of 23 (74%) | 18 ms |
+| `lots`: many codes in one photo | 420 of 420 (100%) | 888 ms |
+| `rotations` | 132 of 132 (100%) | 189 ms |
+| `brightness` | 84 of 84 (100%) | 763 ms |
+| `close` | 40 of 40 (100%) | 519 ms |
+| `noncompliant` | 26 of 26 (100%) | 133 ms |
+| `shadows` | 20 of 20 (100%) | 218 ms |
+| `monitor`: a code on a screen | 17 of 17 (100%) | 982 ms |
+| `bright_spots` | 94 of 96 (98%) | 1,097 ms |
+| `high_version`: codes with many modules | 36 of 37 (97%) | 168 ms |
+| `curved` | 58 of 60 (97%) | 370 ms |
+| `nominal` | 75 of 78 (96%) | 188 ms |
+| `glare` | 50 of 53 (94%) | 248 ms |
+| `blurred` | 55 of 63 (87%) | 645 ms |
+| `perspective` | 30 of 35 (86%) | 57 ms |
+| `pathological` | 18 of 23 (78%) | 17 ms |
+| `damaged` | 33 of 43 (77%) | 275 ms |
 
-The average is 390 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
+The average is 380 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
 paper. To measure this on your computer, run:
 
 ```bash
@@ -716,11 +821,11 @@ median of 3 reads, with AOT.
 
 | Image | Codes | Module size | Codes read | Time |
 |---|---:|---:|---:|---:|
-| 12 megapixels | 130 | 3–5 px | 130 | 309 ms |
-| 12 megapixels | 520 | 3–5 px | 520 | 573 ms |
-| 12 megapixels | 825 | 2.5–4 px | 825 | 679 ms |
-| 12 megapixels | 1,850 | 1.5–2.4 px | 1,849 | 1,852 ms |
-| 48 megapixels | 3,300 | 2.5–4 px | 3,300 | 2,836 ms |
+| 12 megapixels | 130 | 3–5 px | 130 | 294 ms |
+| 12 megapixels | 520 | 3–5 px | 520 | 544 ms |
+| 12 megapixels | 825 | 2.5–4 px | 825 | 647 ms |
+| 12 megapixels | 1,850 | 1.5–2.4 px | 1,849 | 1,683 ms |
+| 48 megapixels | 3,300 | 2.5–4 px | 3,300 | 2,575 ms |
 
 No result was wrong. The time increases in proportion to the number of codes. In a photo, give each module at least 3
 pixels, because blur and perspective make small modules hard to read. To measure this on your computer, run:
@@ -737,6 +842,7 @@ Install the tools of `.tool-versions`. The checks are tasks of [task](https://ta
 task fixtures   # Get the git submodules with the test fixtures (one time)
 task check      # Run every check: format, analysis, imports, style, workflows and tests
 task coverage   # Run the tests and write coverage/lcov.info
+task images     # Draw the images of the styles in the README again
 task benchmark  # Run the benchmarks of pure_qr
 task benchmark:detection  # Count the codes that QrDecoder.decode reads in photos
 task benchmark:many       # Time QrDecoder.decode on images with hundreds or thousands of codes
@@ -744,7 +850,7 @@ task benchmark:video      # Time QrDecoder.decode on camera frames from 480p to 
 task example    # Check the Android example app (needs Flutter)
 ```
 
-The tests cover 97% of the lines of `lib`. [AGENTS.md](AGENTS.md) has the rules of the workflow, and
+The tests cover 99% of the lines of `lib`. [AGENTS.md](AGENTS.md) has the rules of the workflow, and
 [GUIDELINES.md](GUIDELINES.md) has the rules of the code.
 
 ## Credits

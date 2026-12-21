@@ -13,6 +13,9 @@
 # https://dart.dev/tools/pub/private-files#pubspec-lock.
 pubspec.lock
 
+# The images of the README. pub.dev shows them from the repository, so the package does not need them.
+/doc/images/
+
 # Build output, API docs and coverage.
 build/
 coverage/

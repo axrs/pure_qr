@@ -113,13 +113,18 @@ tasks:
       # Use one process. If many test files load at the same time, the connection that reads the coverage can fail.
       - dart test --concurrency=1 --coverage-path=coverage/lcov.info
 
+  images:
+    desc: Draw the images of the styles in the README to doc/images.
+    cmds:
+      - dart run tool/readme_images.dart
+
   benchmark:
     desc: Run the benchmarks. Run no other task at the same time, because it changes the results.
     cmds:
       - dart run benchmark/qr_benchmark.dart
 
   benchmark:detection:
-    desc: Count the codes that decodeMulti reads in the photos of BoofCV, for example "task benchmark:detection -- lots".
+    desc: Count the codes that QrDecoder.decode reads in the photos of BoofCV, for example "task benchmark:detection -- lots".
     cmds:
       - dart run benchmark/detection_benchmark.dart {{.CLI_ARGS}}
 
