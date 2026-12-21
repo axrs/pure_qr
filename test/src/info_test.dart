@@ -7,8 +7,6 @@ void main() {
       expect(QrInfo.size(version: 1), 21);
       expect(QrInfo.size(version: 2), 25);
       expect(QrInfo.size(version: 40), 177);
-      expect(() => QrInfo.size(version: 0), throwsArgumentError);
-      expect(() => QrInfo.size(version: 41), throwsArgumentError);
     });
 
     test('sizeType calculation', () {
@@ -65,8 +63,8 @@ void main() {
       expect(QrInfo.detectType('abc'), EncodingType.byte);
     });
 
-    test('decodeAlphabet errors', () {
-      expect(() => QrInfo.decodeAlphabet(alphabet: 'ABC', input: 'D'), throwsArgumentError);
+    test('decodeAlphabet gives null for a character that is not in the alphabet', () {
+      expect(QrInfo.decodeAlphabet(alphabet: 'ABC', input: 'D'), isNull);
     });
   });
 }

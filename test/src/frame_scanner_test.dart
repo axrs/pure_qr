@@ -67,10 +67,10 @@ QrImage _blurred(QrImage image, {required int radius}) {
 
 /// Returns a copy of [code] with light modules in place of the finder pattern at [corner]. The border has 4 modules.
 Bitmap _withoutFinder(Bitmap code, BitmapPoint corner) =>
-    Bitmap.fromString('$code')..rectV(c: (x: corner.x + 4, y: corner.y + 4), size: (width: 7, height: 7), v: false);
+    parseBitmap('$code')..rectV(c: (x: corner.x + 4, y: corner.y + 4), size: (width: 7, height: 7), v: false);
 
 void main() {
-  final code = encodeQR(text: _text, opts: const QrOpts(version: 1, border: 4));
+  final code = encodeCode(text: _text, opts: const QrOpts(version: 1, border: 4));
   final modules = code.width;
 
   List<String> read(QrImage image) => [for (final result in decodeAll(image)) result.text];
@@ -134,7 +134,7 @@ void main() {
   });
 
   test('reads a code of the version 40 on paper with a bend of 3 modules', () {
-    final large = encodeQR(
+    final large = encodeCode(
       text: _text,
       opts: const QrOpts(version: 40, ecc: .low, border: 6),
     );

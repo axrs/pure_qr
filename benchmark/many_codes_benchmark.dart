@@ -56,7 +56,7 @@ void main() {
   for (var top = 0; top + cell <= height; top += cell) {
     for (var left = 0; left + cell <= width; left += cell) {
       final text = 'C${texts.length}-${random.nextInt(1 << 30)}';
-      final code = encodeQR(text: text);
+      final code = _encode(text: text);
       // The diagonal of the code must fit in the cell.
       final module = math.min(
         minModule + random.nextDouble() * (maxModule - minModule),
@@ -106,3 +106,9 @@ void _draw(
     }
   }
 }
+
+/// Returns the code of [text]. Stops the benchmark if the encoder fails.
+Bitmap _encode({required String text, QrOpts? opts}) => switch (encodeQR(text: text, opts: opts)) {
+  QrSuccess(:final value) => value,
+  final QrFailure<Bitmap> failure => throw StateError('$failure'),
+};

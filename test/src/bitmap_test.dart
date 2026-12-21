@@ -1,4 +1,5 @@
 import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/result.dart';
 import 'package:test/test.dart';
 
 import 'test_utils.dart';
@@ -12,22 +13,13 @@ void main() {
       expect(b.definedWords, everyElement(0));
     });
 
-    test('a new bitmap gets the pixels of its data', () {
-      const data = [
-        [true, false],
-        [null, true],
-      ];
-
-      expect('${Bitmap(width: 2, height: 2, data: data)}', 'X \n?X');
-    });
-
-    test('fromString reads X as a dark pixel', () {
+    test('parse reads X as a dark pixel', () {
       const s = '''
 X  
  X 
   X
 ''';
-      final b = Bitmap.fromString(s);
+      final b = parseBitmap(s);
       expect(b.width, equals(3));
       expect(b.height, equals(3));
       expect(b.get(x: 0, y: 0), isTrue);
@@ -57,7 +49,7 @@ X
     });
 
     test('embed copies another bitmap', () {
-      final b1 = Bitmap.fromString('X \n X');
+      final b1 = parseBitmap('X \n X');
       final b2 = Bitmap(width: 5, height: 5)..embed(c: (x: 1, y: 1), src: b1);
       expect(b2.get(x: 1, y: 1), isTrue);
       expect(b2.get(x: 2, y: 1), isFalse);
@@ -65,11 +57,11 @@ X
     });
 
     test('transpose changes the rows to columns', () {
-      expect('${Bitmap.fromString('X  \n XX').transpose()}', 'X \n X\n X');
+      expect('${parseBitmap('X  \n XX').transpose()}', 'X \n X\n X');
     });
 
     test('scale makes each pixel larger', () {
-      expect('${Bitmap.fromString('X ').scale(factor: 2)}', 'XX  \nXX  ');
+      expect('${parseBitmap('X ').scale(factor: 2)}', 'XX  \nXX  ');
     });
 
     test('rectFn fills an area with the values of a function', () {
@@ -81,36 +73,34 @@ X
       expect(b.get(x: 1, y: 1), isTrue);
     });
 
-    final Map<String, Bitmap Function()> invalid = {
-      'a width of 0': () => Bitmap(width: 0, height: 5),
-      'a height of 0': () => Bitmap(width: 5, height: 0),
-      'a scale of 0': () => Bitmap(width: 5, height: 5).scale(factor: 0),
-      'lines with different lengths': () => Bitmap.fromString('X\nXX'),
-      'an unknown symbol': () => Bitmap.fromString('A'),
-      'data with a missing row': () => Bitmap(
-        width: 1,
-        height: 2,
-        data: [
-          [true],
-        ],
-      ),
-      'data with a short row': () => Bitmap(
-        width: 2,
-        height: 2,
-        data: [
-          [true, true],
-          [true],
-        ],
-      ),
-    };
-    for (final MapEntry(key: name, value: create) in invalid.entries) {
-      test('$name is an ArgumentError', () {
-        expect(create, throwsArgumentError);
+    test('a side that is less than 1 gives a bitmap with no modules', () {
+      for (final bitmap in [Bitmap(width: 0, height: 5), Bitmap(width: 5, height: -1)]) {
+        expect(bitmap.width * bitmap.height, 0);
+      }
+    });
+
+    test('a reset to a negative side gives a bitmap with no modules', () {
+      final bitmap = Bitmap(width: 4, height: 4)..reset(width: -2, height: 3);
+
+      expect((bitmap.width, bitmap.height), (0, 3));
+    });
+
+    test('a scale of 0 gives a copy with the same size', () {
+      expect('${parseBitmap('X ').scale(factor: 0)}', 'X ');
+    });
+
+    final invalid = {'lines with different lengths': 'X\nXX', 'an unknown symbol': 'A'};
+    for (final MapEntry(key: name, value: text) in invalid.entries) {
+      test('parse fails for $name', () {
+        expect(
+          Bitmap.parse(text),
+          isA<QrFailure<Bitmap>>().having((failure) => failure.reason, 'reason', QrFailureReason.invalidBitmap),
+        );
       });
     }
 
-    test('toString gives the text that fromString reads', () {
-      final b = Bitmap.fromString('X?\n X');
+    test('toString gives the text that parse reads', () {
+      final b = parseBitmap('X?\n X');
       expect(b.toString(), equals('X?\n X'));
     });
 
@@ -118,12 +108,12 @@ X
     const ascii = {'X \n X': '▄▀\n', ' \n ': '█\n', 'X\nX': ' \n'};
     for (final MapEntry(key: pixels, value: text) in ascii.entries) {
       test('toASCII of ${pixels.split('\n')} is "${text.trimRight()}"', () {
-        expect(Bitmap.fromString(pixels).toASCII(), text);
+        expect(parseBitmap(pixels).toASCII(), text);
       });
     }
 
     test('rectSlice gives a part of the bitmap', () {
-      final b = Bitmap.fromString('XXX\nX X\nXXX');
+      final b = parseBitmap('XXX\nX X\nXXX');
       final s = b.rectSlice(offset: 1, size: 1);
       expect(s.width, equals(1));
       expect(s.height, equals(1));
@@ -144,17 +134,17 @@ X
 
     test('getRuns gives the length of each run of one color', () {
       final runs = <int>[];
-      Bitmap.fromString('XXX XX').getRuns(0, runs.add);
+      parseBitmap('XXX XX').getRuns(0, runs.add);
 
       expect(runs, [3, 1, 2]);
     });
 
     test('countBoxes2x2 counts the blocks with one color', () {
-      expect(Bitmap.fromString('XXX\nXXX').countBoxes2x2(0), 2);
+      expect(parseBitmap('XXX\nXXX').countBoxes2x2(0), 2);
     });
 
     test('countPatternInRow counts a pattern that overlaps', () {
-      expect(Bitmap.fromString('X X X').countPatternInRow(0, 3, 5, 5), 2);
+      expect(parseBitmap('X X X').countPatternInRow(0, 3, 5, 5), 2);
     });
 
     test('popcnt counts all the pixels of a full word', () {
@@ -170,7 +160,7 @@ X
     });
 
     test('popcnt counts the dark pixels', () {
-      final b = Bitmap.fromString('X X X');
+      final b = parseBitmap('X X X');
       expect(b.popcnt(), equals(3));
     });
 

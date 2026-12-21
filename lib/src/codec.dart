@@ -17,7 +17,7 @@ interface class QrCodec {
   const QrCodec();
 
   /// Does the same as the function `encodeQR`.
-  Bitmap encodeQR({required String text, QrOpts? opts}) => functions.encodeQR(text: text, opts: opts);
+  QrResult<Bitmap> encode({required String text, QrOpts? opts}) => functions.encodeQR(text: text, opts: opts);
 
   /// Does the same as [QrDecoder.decode].
   QrResult<List<QrDecodeResult>> decode(

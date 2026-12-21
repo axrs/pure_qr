@@ -19,7 +19,7 @@ void _flip(Bitmap code, Iterable<BitmapPoint> positions) {
   }
 }
 
-Bitmap _version7(String text) => encodeQR(
+Bitmap _version7(String text) => encodeCode(
   text: text,
   opts: const QrOpts(version: 7, ecc: .medium, border: 0),
 );
@@ -28,14 +28,14 @@ void main() {
   const texts = {'numeric': '0123456789', 'alphanumeric': 'HELLO WORLD 123', 'byte': r'hello! @#$%'};
   for (final MapEntry(key: encoding, value: text) in texts.entries) {
     test('decodeBitmap reads a $encoding text', () {
-      final code = encodeQR(text: text, opts: const QrOpts(border: 0));
+      final code = encodeCode(text: text, opts: const QrOpts(border: 0));
 
       expect(successOf(QrDecoder.decodeBitmap(code)).text, text);
     });
   }
 
   test('decodeBitmap fails for a code with a border', () {
-    expect(QrDecoder.decodeBitmap(encodeQR(text: 'HELLO BORDER')), isA<QrFailure<QrCodeContent>>());
+    expect(QrDecoder.decodeBitmap(encodeCode(text: 'HELLO BORDER')), isA<QrFailure<QrCodeContent>>());
   });
 
   test('decodeBitmap fails for a bitmap with no code', () {
@@ -62,7 +62,7 @@ void main() {
   });
 
   test('decodeBitmap reads a code with no text', () {
-    expect(successOf(QrDecoder.decodeBitmap(encodeQR(text: '', opts: const QrOpts(border: 0)))).text, isEmpty);
+    expect(successOf(QrDecoder.decodeBitmap(encodeCode(text: '', opts: const QrOpts(border: 0)))).text, isEmpty);
   });
 
   test('decodeBitmap reads a code with 3 errors in one copy of the version information', () {
@@ -90,7 +90,7 @@ void main() {
 
   test('decode reads a code of version 7 from an RGB image', () {
     final text = 'VERSION 7 TEST' * 5;
-    final code = encodeQR(
+    final code = encodeCode(
       text: text,
       opts: const QrOpts(version: 7, ecc: .high),
     );
@@ -104,7 +104,7 @@ void main() {
 
     setUp(() {
       const opts = QrOpts(version: 2, ecc: .quartile, mask: 5, scale: scale, border: 4);
-      result = decodeFirst(imageOfBitmap(encodeQR(text: 'BOUNDS TEST', opts: opts)));
+      result = decodeFirst(imageOfBitmap(encodeCode(text: 'BOUNDS TEST', opts: opts)));
     });
 
     test('has the properties of the code', () {

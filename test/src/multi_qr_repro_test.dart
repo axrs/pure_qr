@@ -48,7 +48,7 @@ void main() {
     });
 
     test('decodeMulti reads light codes on a dark background', () {
-      final code = encodeQR(text: 'Inverted', opts: const QrOpts(scale: 4, border: 4));
+      final code = encodeCode(text: 'Inverted', opts: const QrOpts(scale: 4, border: 4));
 
       expect(decodeAll(imageOfBitmap(code.negated())).map((result) => result.text), ['Inverted']);
     });

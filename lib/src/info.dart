@@ -412,16 +412,8 @@ class QrInfo {
     ],
   };
 
-  /// Validates QR version is within range [1..40].
-  static void validateVersion(int version) {
-    if (version < 1 || version > 40) {
-      throw ArgumentError('Invalid QR version: $version. Must be between 1 and 40.');
-    }
-  }
-
   /// Encodes version into symbol size (modules per side).
   static int size({required int version}) {
-    validateVersion(version);
     return 21 + 4 * (version - 1);
   }
 
@@ -433,7 +425,6 @@ class QrInfo {
 
   /// ISO/IEC 18004:2024 Annex E Table E.1: row/column coordinate list of alignment-pattern centres.
   static List<int> alignmentPatterns({required int version}) {
-    validateVersion(version);
     if (version == 1) return [];
     const first = 6;
     final last = size(version: version) - first - 1;
@@ -550,17 +541,14 @@ class QrInfo {
 
   /// Maps each character of [input] to its index in [alphabet], which has only ASCII characters.
   ///
-  /// Throws an [ArgumentError] if [input] contains a character that is not
-  /// in [alphabet].
-  static List<int> decodeAlphabet({required String alphabet, required String input}) {
+  /// Returns `null` if [input] contains a character that is not in [alphabet].
+  static List<int>? decodeAlphabet({required String alphabet, required String input}) {
     final indexes = _indexesOf(alphabet);
     final res = Uint8List(input.length);
     for (var i = 0; i < input.length; i++) {
       final unit = input.codeUnitAt(i);
       final index = unit < indexes.length ? indexes[unit] : _noIndex;
-      if (index == _noIndex) {
-        throw ArgumentError('Unknown letter: "${input[i]}". Allowed: $alphabet');
-      }
+      if (index == _noIndex) return null;
       res[i] = index;
     }
     return res;

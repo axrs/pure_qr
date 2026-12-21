@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pure_qr/src/debug.dart';
+import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/transpose.dart';
 
 /// A position in a [Bitmap]: the column `x` and the row `y`.
@@ -9,6 +10,9 @@ typedef BitmapPoint = ({int x, int y});
 
 /// The size of an area in a [Bitmap], in modules or pixels.
 typedef BitmapSize = ({int width, int height});
+
+/// The value of each character of the text of a bitmap.
+const Map<String, DrawValue> _symbols = {'X': true, ' ': false, '?': null};
 
 /// A rectangle that is fully in a bitmap.
 typedef _Area = ({int x, int y, int width, int height});
@@ -43,74 +47,51 @@ int _rangeMask(int shift, int len) {
 /// Pixels are tri-state ([DrawValue]): black, white, or undefined. Values
 /// are stored as packed 32-bit words for fast word-level operations.
 class Bitmap {
-  /// Creates a bitmap of [width] x [height] pixels, all initially undefined.
+  /// Creates a bitmap of [width] x [height] modules. All the modules are undefined.
   ///
-  /// When [data] is provided, it must be a `height`-long list of
-  /// `width`-long rows used to initialize the pixels.
-  ///
-  /// Throws an [ArgumentError] if the dimensions are not positive or if
-  /// [data] does not match them.
-  Bitmap({required int width, required int height, List<List<DrawValue>>? data})
+  /// A side that is less than 1 gives a bitmap with no modules.
+  factory Bitmap({required int width, required int height}) => ._(math.max(0, width), math.max(0, height));
+
+  Bitmap._(int width, int height)
     : _width = width,
       _height = height,
       _words = (width + 31) ~/ 32,
       _fullWords = width ~/ 32,
       _tailMask = _rangeMask(0, (width % 32 == 0) ? 32 : width % 32),
       _value = Uint32List(((width + 31) ~/ 32) * height),
-      _defined = Uint32List(((width + 31) ~/ 32) * height) {
-    if (width <= 0 || height <= 0) {
-      throw ArgumentError('Bitmap: dimensions must be positive');
-    }
-    if (data != null) {
-      if (data.length != height) {
-        throw ArgumentError('Bitmap: data height mismatch');
-      }
-      for (var y = 0; y < height; y++) {
-        final row = data[y];
-        if (row.length != width) {
-          throw ArgumentError('Bitmap: data width mismatch at y=$y');
-        }
-        for (var x = 0; x < width; x++) {
-          set(x: x, y: y, v: row[x]);
-        }
-      }
-    }
-  }
+      _defined = Uint32List(((width + 31) ~/ 32) * height);
 
-  /// Parses a bitmap from an ASCII representation, the inverse of
-  /// [toString]: `'X'` = black, `' '` = white, `'?'` = undefined.
+  /// Reads a bitmap from the text that [toString] gives: `'X'` is dark, `' '` is light, and `'?'` is undefined.
   ///
-  /// Leading and trailing newlines are ignored. Throws an [ArgumentError]
-  /// on inconsistent row widths or unknown symbols.
-  factory Bitmap.fromString(String s) {
-    final trimmed = s.replaceAll(RegExp(r'^\n+|\n+$'), '');
-    final lines = trimmed.split('\n');
-    final height = lines.length;
-    final width = height > 0 ? lines[0].length : 0;
-    final rows = <List<DrawValue>>[];
-    for (final line in lines) {
-      if (line.length != width) {
-        throw ArgumentError('Bitmap.fromString: inconsistent row widths');
-      }
-      rows.add(
-        line.split('').map((c) {
-          if (c == 'X') return true;
-          if (c == ' ') return false;
-          if (c == '?') return null;
-          throw ArgumentError('Bitmap.fromString: unknown symbol=$c');
-        }).toList(),
-      );
+  /// The function ignores the line breaks at the start and at the end. The result is a [QrFailure] with
+  /// [QrFailureReason.invalidBitmap] if the lines do not have the same length, or if a character is not one of the
+  /// three.
+  static QrResult<Bitmap> parse(String text) {
+    final lines = text.replaceAll(RegExp(r'^\n+|\n+$'), '').split('\n');
+    final width = lines.first.length;
+    if (lines.any((line) => line.length != width)) {
+      return const QrFailure(.invalidBitmap, 'the lines have different lengths');
     }
-    return Bitmap(width: width, height: height, data: rows.isEmpty ? null : rows);
+    final bitmap = Bitmap(width: width, height: lines.length);
+    for (final (y, line) in lines.indexed) {
+      for (var x = 0; x < width; x++) {
+        final symbol = line[x];
+        if (!_symbols.containsKey(symbol)) {
+          return QrFailure(.invalidBitmap, 'the character "$symbol" is not X, a space or ?');
+        }
+        bitmap.set(x: x, y: y, v: _symbols[symbol]);
+      }
+    }
+    return QrSuccess(bitmap);
   }
 
   /// Re-initializes the bitmap with new dimensions, reusing its internal
   /// buffers if they are large enough. Otherwise, allocates new ones.
-  void reset({required int width, required int height}) {
-    if (width <= 0 || height <= 0) {
-      throw ArgumentError('Bitmap: dimensions must be positive');
-    }
+  ///
+  /// A side that is less than 1 gives a bitmap with no modules.
+  void reset({required int width, required int height}) => _resize(math.max(0, width), math.max(0, height));
 
+  void _resize(int width, int height) {
     final wordsPerRow = (width + 31) ~/ 32;
     final totalWords = wordsPerRow * height;
 
@@ -340,10 +321,10 @@ class Bitmap {
   /// Returns a new bitmap enlarged by the integer [factor], where each
   /// pixel becomes a `factor` x `factor` block.
   ///
-  /// Throws an [ArgumentError] if [factor] is not positive.
+  /// A [factor] that is less than 1 gives a copy with the same size.
   Bitmap scale({required int factor}) {
     qrLog(() => 'Bitmap.scale(factor: $factor)');
-    if (factor <= 0) throw ArgumentError('factor must be positive');
+    if (factor < 1) return scale(factor: 1);
     final res = Bitmap(width: width * factor, height: height * factor)
       .._fillArea((x: 0, y: 0, width: width * factor, height: height * factor), v: false);
     for (var y = 0; y < height; y++) {
@@ -449,7 +430,7 @@ class Bitmap {
     }
   }
 
-  /// Returns an ASCII representation, the inverse of [Bitmap.fromString]:
+  /// Returns an ASCII representation, the inverse of [Bitmap.parse]:
   /// `'X'` = black, `' '` = white, `'?'` = undefined.
   @override
   String toString() {

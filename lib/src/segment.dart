@@ -9,22 +9,23 @@ class Segment {
 
   /// Encodes [text] in the mode [type]. The function [encoder] gives the bytes of [EncodingType.byte].
   ///
-  /// Throws an [ArgumentError] if the mode does not have a character of [text], and an [UnsupportedError] if the
-  /// package cannot encode the mode.
-  factory Segment.encode(String text, {required EncodingType type, required Uint8List Function(String) encoder}) {
+  /// Returns `null` if the mode does not have a character of [text], or if the package cannot encode the mode.
+  static Segment? encode(String text, {required EncodingType type, required Uint8List Function(String) encoder}) {
     switch (type) {
       case .numeric:
         final values = QrInfo.decodeAlphabet(alphabet: QrInfo.numericAlphabet, input: text);
+        if (values == null) return null;
         final bits = values.length ~/ 3 * 10 + const [0, 4, 7][values.length % 3];
         return Segment._(type: type, values: values, payloadBits: bits);
       case .alphanumeric:
         final values = QrInfo.decodeAlphabet(alphabet: QrInfo.alphanumericAlphabet, input: text);
+        if (values == null) return null;
         return Segment._(type: type, values: values, payloadBits: values.length * 11 ~/ 2 + values.length % 2);
       case .byte:
         final values = encoder(text);
         return Segment._(type: type, values: values, payloadBits: values.length * 8);
       case .kanji || .eci:
-        throw UnsupportedError('Encoding type EncodingType.${type.name} not supported yet');
+        return null;
     }
   }
 
@@ -46,11 +47,10 @@ class Segment {
 
   /// Returns the data code words for [version] and [ecc], with the header, the terminator and the padding.
   ///
-  /// Throws an [Exception] if the capacity is not sufficient.
+  /// Make sure that the segment [fits] in the code.
   Uint8List toDataWords({required int version, required ErrorCorrection ecc}) {
     final capacity = QrInfo.capacity(version: version, ecc: ecc).capacity;
     final bits = bitLength(version: version);
-    if (bits > capacity) throw Exception('Capacity overflow: bits=$bits capacity=$capacity');
 
     final words = Uint8List(capacity ~/ 8);
     final mode = int.parse(QrInfo.modeBits[type]!, radix: 2);

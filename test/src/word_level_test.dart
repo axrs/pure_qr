@@ -7,7 +7,10 @@ import 'package:pure_qr/src/encoder.dart';
 import 'package:pure_qr/src/gf.dart';
 import 'package:pure_qr/src/painter.dart';
 import 'package:pure_qr/src/rs.dart';
+import 'package:pure_qr/src/segment.dart';
 import 'package:test/test.dart';
+
+import 'test_utils.dart';
 
 // The encoder changes and counts 32 modules at a time. These tests compare it with simple code that reads one module at
 // a time.
@@ -89,7 +92,7 @@ void main() {
       final target = _randomBitmap(random, holes: true);
       final source = _randomBitmap(random, holes: true);
       final offset = (x: random.nextInt(target.width), y: random.nextInt(target.height));
-      final expected = Bitmap.fromString(target.toString());
+      final expected = parseBitmap(target.toString());
       for (var y = 0; y < min(source.height, target.height - offset.y); y++) {
         for (var x = 0; x < min(source.width, target.width - offset.x); x++) {
           if (!source.isDefined(x: x, y: y)) continue;
@@ -130,7 +133,8 @@ void main() {
     final random = Random(4);
     for (final version in [1, 2, 6, 7, 14, 25, 40]) {
       final text = _textOf(random, 14 * version ~/ 2);
-      final data = encodeBytes(version: version, ecc: .medium, data: text, type: .byte);
+      final segment = Segment.encode(text, type: .byte, encoder: utf8ToBytes)!;
+      final data = encodeBytes(segment, version: version, ecc: .medium);
       final penalties = [
         for (var mask = 0; mask < 8; mask++)
           _simplePenalty(drawQR(version: version, ecc: .medium, data: data, maskIdx: mask, test: true)),

@@ -4,6 +4,8 @@ import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr/src/equalizer.dart';
 import 'package:test/test.dart';
 
+import 'test_utils.dart';
+
 const _size = 25;
 
 /// Returns the brightness of each module of [code], which has a border of one module.
@@ -18,8 +20,8 @@ Float64List _brightnessOf(Bitmap code, {double share = 0, double dark = 20, doub
 }
 
 void main() {
-  final code = encodeQR(text: 'EQUALIZER', opts: const QrOpts(version: 2, border: 1));
-  final modules = encodeQR(text: 'EQUALIZER', opts: const QrOpts(version: 2, border: 0));
+  final code = encodeCode(text: 'EQUALIZER', opts: const QrOpts(version: 2, border: 1));
+  final modules = encodeCode(text: 'EQUALIZER', opts: const QrOpts(version: 2, border: 0));
 
   test('reads modules that are sharp', () {
     expect('${equalize(_brightnessOf(code), size: _size)}', '$modules');

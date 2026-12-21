@@ -76,27 +76,12 @@ class Interleaver {
   }
 }
 
-/// Main entry point for QR encoding.
+/// Returns the code words of [segment] for [version] and [ecc]: the data with the terminator and the padding, and then
+/// the error correction words. The words of the blocks are interleaved.
 ///
-/// Encodes [data] using mode [type] for the given [version] and [ecc]
-/// level, adds terminator and padding bits, and returns the interleaved
-/// data plus error correction bytes ready to be drawn.
-///
-/// A custom byte [encoder] may be supplied for [EncodingType.byte] payloads
-/// (defaults to [utf8ToBytes]).
-///
-/// Throws an [UnsupportedError] for unsupported modes ([EncodingType.kanji],
-/// [EncodingType.eci]) and an [Exception] if the payload exceeds the
-/// capacity of the chosen version and level.
-Uint8List encodeBytes({
-  required int version,
-  required ErrorCorrection ecc,
-  required String data,
-  required EncodingType type,
-  Uint8List Function(String)? encoder,
-}) {
-  qrLog(() => 'encodeBytes(version: $version, ecc: $ecc, type: $type)');
-  final segment = Segment.encode(data, type: type, encoder: encoder ?? utf8ToBytes);
+/// Make sure that the [segment] fits in a code of [version] and [ecc].
+Uint8List encodeBytes(Segment segment, {required int version, required ErrorCorrection ecc}) {
+  qrLog(() => 'encodeBytes(version: $version, ecc: $ecc, type: ${segment.type})');
   final words = segment.toDataWords(version: version, ecc: ecc);
   qrLog(() => 'encodeBytes: total bytes to interleave: ${words.length}');
   return Interleaver(version: version, ecc: ecc).encode(words);

@@ -80,24 +80,30 @@ void main() {
   ).report();
 
   print('\n# Decoding Benchmarks');
-  final smallBm = encodeQR(
+  final smallBm = _encode(
     text: smallText,
     opts: const QrOpts(version: 1, ecc: .medium, scale: 4),
   );
   final smallImg = bitmapToQrImage(smallBm);
   DecodeBenchmark('Small V1 (scale 4)', smallImg, 'HELLO WORLD').report();
 
-  final midBm = encodeQR(
+  final midBm = _encode(
     text: 'H' * 250,
     opts: const QrOpts(version: 10, ecc: .medium, scale: 2),
   );
   final midImg = bitmapToQrImage(midBm);
   DecodeBenchmark('Mid V10 (scale 2)', midImg, 'H' * 250).report();
 
-  final largeBm = encodeQR(
+  final largeBm = _encode(
     text: 'H' * 1000,
     opts: const QrOpts(version: 40, ecc: .medium, scale: 1),
   );
   final largeImg = bitmapToQrImage(largeBm);
   DecodeBenchmark('Huge V40 (scale 1)', largeImg, 'H' * 1000).report();
 }
+
+/// Returns the code of [text]. Stops the benchmark if the encoder fails.
+Bitmap _encode({required String text, QrOpts? opts}) => switch (encodeQR(text: text, opts: opts)) {
+  QrSuccess(:final value) => value,
+  final QrFailure<Bitmap> failure => throw StateError('$failure'),
+};

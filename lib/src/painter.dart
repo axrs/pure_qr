@@ -77,10 +77,9 @@ Bitmap drawQRBest({
 class _Canvas {
   /// Draws [data] in a code of [version].
   ///
-  /// Throws an [Exception] if the code is too small for [data].
+  /// Make sure that the code of [version] has a module for each bit of [data].
   factory _Canvas({required int version, required Uint8List data}) {
     final layout = CodeLayout.of(version: version);
-    if (8 * data.length > layout.positions.length) throw Exception('QR: bytes left after draw');
     return _Canvas._(version: version, layout: layout, rows: _placeData(data, layout));
   }
 

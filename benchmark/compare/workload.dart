@@ -80,7 +80,7 @@ List<Workload> createWorkloads() => [
 ];
 
 Workload _decode({required String text, required int version, required int scale, required bool reuse}) {
-  final code = encodeQR(
+  final code = _encode(
     text: text,
     opts: QrOpts(version: version, scale: scale),
   );
@@ -121,3 +121,9 @@ List<Workload> readWorkloads({required String folder}) {
     for (final each in descriptions) .fromJson(each! as Map<String, Object?>, folder: folder),
   ];
 }
+
+/// Returns the code of [text]. Stops the benchmark if the encoder fails.
+Bitmap _encode({required String text, QrOpts? opts}) => switch (encodeQR(text: text, opts: opts)) {
+  QrSuccess(:final value) => value,
+  final QrFailure<Bitmap> failure => throw StateError('$failure'),
+};

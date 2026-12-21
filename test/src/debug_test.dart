@@ -17,7 +17,7 @@ void main() {
   tearDown(() => qrDebugEnabled = false);
 
   test('encodeQR prints its steps', () {
-    expect(_printsOf(() => encodeQR(text: 'HELLO')), contains(contains('[QR] encodeBytes')));
+    expect(_printsOf(() => encodeCode(text: 'HELLO')), contains(contains('[QR] encodeBytes')));
   });
 
   test('decode prints its steps', () {
@@ -32,7 +32,7 @@ void main() {
   test('encodeQR prints nothing if the flag is off', () {
     qrDebugEnabled = false;
 
-    expect(_printsOf(() => encodeQR(text: 'HELLO')), isEmpty);
+    expect(_printsOf(() => encodeCode(text: 'HELLO')), isEmpty);
   });
 
   test('qrLogVerbose writes to the developer log and does not print', () {

@@ -4,6 +4,8 @@ import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/perspective.dart';
 import 'package:test/test.dart';
 
+import 'test_utils.dart';
+
 const _scale = 4;
 
 /// The version 7 has alignment patterns in 3 rows and 3 columns, and 45 modules on a side.
@@ -24,7 +26,7 @@ Perspective _transformWith({required double error}) {
 }
 
 void main() {
-  final code = encodeQR(text: 'GRID', opts: const QrOpts(version: 7, border: 0));
+  final code = encodeCode(text: 'GRID', opts: const QrOpts(version: 7, border: 0));
   final image = code.scale(factor: _scale);
 
   test('the lines of the grid go through the centers of the alignment patterns', () {

@@ -32,6 +32,7 @@
 - fix!: stop exporting the low-level parts of the encoder and decoder
 - feature: add QrResult, a success or a failure with its cause
 - feature!: decode with one method that returns a QrResult of the codes
+- feature!: return a QrResult when a code or a bitmap is made
 
 ## 1.0.0
 

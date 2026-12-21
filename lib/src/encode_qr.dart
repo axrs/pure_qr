@@ -3,27 +3,32 @@ import 'package:pure_qr/src/encoder.dart';
 import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/opts.dart';
 import 'package:pure_qr/src/painter.dart';
+import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/segment.dart';
 
 /// Encodes [text] into a QR code [Bitmap].
 ///
-/// Generation is controlled by [opts]; when omitted, sensible defaults are
-/// used (medium error correction, auto-detected encoding, smallest fitting
-/// version, best mask, and a 2-module border).
+/// The [opts] control the code. Without them, the code has medium error correction, the smallest encoding, the
+/// smallest version, the best mask and a border of 2 modules.
 ///
-/// Throws an [Exception] if the payload does not fit in any QR version.
-Bitmap encodeQR({
-  required String text,
-  QrOpts? opts,
-}) {
+/// The result is a [QrFailure] in these conditions:
+///
+/// - [QrFailureReason.invalidOptions]: an option has a value that is not permitted.
+/// - [QrFailureReason.unsupportedText]: the selected encoding cannot hold a character of [text].
+/// - [QrFailureReason.textTooLong]: [text] does not fit in the selected version, or in version 40.
+QrResult<Bitmap> encodeQR({required String text, QrOpts? opts}) {
   final options = opts ?? const QrOpts();
+  if (options.problem case final problem?) return QrFailure(.invalidOptions, problem);
   final encoding = options.encoding ?? QrInfo.detectType(text);
-
-  final version = options.version ?? _smallestVersion(options.ecc, encoding, text);
-  final data = encodeBytes(version: version, ecc: options.ecc, data: text, type: encoding);
-
+  final segment = Segment.encode(text, type: encoding, encoder: utf8ToBytes);
+  if (segment == null) return QrFailure(.unsupportedText, 'the encoding ${encoding.name} cannot hold the text');
+  final version = options.version ?? _smallestVersion(segment, options.ecc);
+  if (version == null || !segment.fits(version: version, ecc: options.ecc)) {
+    return QrFailure(.textTooLong, 'the text does not fit in version ${version ?? 40} with ${options.ecc.name} ecc');
+  }
+  final data = encodeBytes(segment, version: version, ecc: options.ecc);
   final code = drawQRBest(version: version, ecc: options.ecc, data: data, maskIdx: options.mask);
-  return _applyLayout(options, code);
+  return QrSuccess(_applyLayout(options, code));
 }
 
 /// Adds the border, and then makes each module larger.
@@ -35,11 +40,10 @@ Bitmap _applyLayout(QrOpts options, Bitmap code) {
   };
 }
 
-/// Returns the smallest version that can hold [text], or 40 if no version can hold it.
-int _smallestVersion(ErrorCorrection ecc, EncodingType encoding, String text) {
-  final segment = Segment.encode(text, type: encoding, encoder: utf8ToBytes);
-  for (var version = 1; version < 40; version++) {
+/// Returns the smallest version that can hold [segment], or `null` if no version can hold it.
+int? _smallestVersion(Segment segment, ErrorCorrection ecc) {
+  for (var version = 1; version <= 40; version++) {
     if (segment.fits(version: version, ecc: ecc)) return version;
   }
-  return 40;
+  return null;
 }

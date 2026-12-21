@@ -37,17 +37,13 @@ Bitmap _imageOf(Bitmap code, {double bend = 0}) {
     return code.isInside(x: u.floor(), y: v.floor()) && code.get(x: u.floor(), y: v.floor());
   }
 
-  return Bitmap(
-    width: side,
-    height: side,
-    data: [
-      for (var y = 0; y < side; y++) [for (var x = 0; x < side; x++) isDark(x, y)],
-    ],
-  );
+  return bitmapOf([
+    for (var y = 0; y < side; y++) [for (var x = 0; x < side; x++) isDark(x, y)],
+  ]);
 }
 
 void main() {
-  final code = encodeQR(text: 'FITTER', opts: const QrOpts(version: 2, border: 0));
+  final code = encodeCode(text: 'FITTER', opts: const QrOpts(version: 2, border: 0));
 
   test('all the known modules agree with the correct grid', () {
     expect(GridFitter(_imageOf(code), _baseWith()).share, 1);

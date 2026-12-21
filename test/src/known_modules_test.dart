@@ -2,10 +2,12 @@ import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr/src/known_modules.dart';
 import 'package:test/test.dart';
 
+import 'test_utils.dart';
+
 void main() {
   for (final version in [1, 2, 13]) {
     test('the known modules are the same as in a code of the version $version', () {
-      final code = encodeQR(
+      final code = encodeCode(
         text: 'KNOWN',
         opts: QrOpts(version: version, border: 1),
       );
