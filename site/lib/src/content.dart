@@ -107,7 +107,7 @@ enum ContentKind {
 
 /// The example value of each field, so that each kind shows a code at once. The values are samples.
 const exampleFields = {
-  'url': 'https://github.com/axrs/pure_qr',
+  'url': 'https://qr.axrs.dev',
   'text': 'Hello from pure_qr',
   'ssid': 'Guest network',
   'password': 'correct horse battery staple',

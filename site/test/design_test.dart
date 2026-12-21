@@ -24,7 +24,7 @@ void main() {
     });
 
     test('each kind gives the text of its helper', () {
-      expect(contentOf(ContentKind.url, exampleFields).valueOrNull, 'https://github.com/axrs/pure_qr');
+      expect(contentOf(ContentKind.url, exampleFields).valueOrNull, 'https://qr.axrs.dev');
       expect(
         contentOf(ContentKind.wifi, const {
           'ssid': 'Home',
@@ -102,8 +102,8 @@ void main() {
       final rendered = render(const Design());
 
       expect(rendered.svg, startsWith('<svg'));
-      expect(rendered.text, 'https://github.com/axrs/pure_qr');
-      expect(rendered.facts, 'Version 3 · 29 × 29 modules · error correction M (15%)');
+      expect(rendered.text, 'https://qr.axrs.dev');
+      expect(rendered.facts, 'Version 2 · 25 × 25 modules · error correction M (15%)');
       expect(rendered.problem, isNull);
     });
 
