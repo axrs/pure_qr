@@ -38,6 +38,7 @@
 - feature: add QrPayload for Wi-Fi, messages, calls, contacts and events
 - feature!: return a QrSymbol with the role of each module from encodeQR
 - feature: add QrDrawing, a code as layers of paths, and QrSvg to write it
+- feature: add QrStyle with module shapes, finder shapes and gradients
 
 ## 1.0.0
 

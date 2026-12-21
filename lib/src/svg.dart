@@ -1,7 +1,16 @@
 import 'package:pure_qr/src/drawing.dart';
+import 'package:pure_qr/src/result.dart';
+import 'package:pure_qr/src/style.dart';
+import 'package:pure_qr/src/symbol.dart';
 
 /// Writes a styled code as SVG text.
 abstract final class QrSvg {
+  /// Returns the SVG text of [symbol] in [style], with a width and a height of [size] pixels.
+  ///
+  /// The result is a [QrFailure] with [QrFailureReason.invalidOptions] if a value of the style is not permitted.
+  static QrResult<String> render(QrSymbol symbol, {QrStyle style = const QrStyle(), double size = 512}) =>
+      style.draw(symbol).map((drawing) => of(drawing, size: size));
+
   /// Returns the SVG text of [drawing], with a width and a height of [size] pixels.
   ///
   /// If [size] is not positive, the SVG has no width and no height, and fills the area that it gets.

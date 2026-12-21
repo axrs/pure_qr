@@ -112,6 +112,46 @@ module, and `blocks` gives the code words of each block. It also has the `versio
 | `unsupportedText` | The selected `encoding` cannot hold a character of the text |
 | `textTooLong` | The text does not fit in the selected version, or in version 40 |
 
+### Style a code
+
+`QrStyle` draws a code with other shapes and colors. `QrSvg.render` gives SVG text:
+
+```dart
+import 'package:pure_qr/pure_qr.dart';
+
+void main() {
+  final symbol = encodeQR(text: 'https://example.com', opts: const QrOpts(ecc: .quartile)).valueOrNull;
+  if (symbol == null) return;
+  const style = QrStyle(
+    modules: QrModuleStyle(
+      shape: .connected,
+      fill: .linear(
+        from: (x: 0, y: 0),
+        to: (x: 1, y: 1),
+        stops: [(offset: 0, color: 0xFF1A73E8), (offset: 1, color: 0xFF7B1FA2)],
+      ),
+    ),
+    finders: QrFinderStyle(ring: .rounded, center: .circle, centerFill: .solid(0xFFE8710A)),
+  );
+  print(QrSvg.render(symbol, style: style, size: 256).valueOrNull);
+}
+```
+
+| Option | Values | Default |
+|---|---|---|
+| `modules.shape` | `square`, `dot`, `rounded`, `diamond`, `connected`, `horizontalBars`, `verticalBars` | `square` |
+| `modules.size` | The size of each shape, as a part of the module: 0.3–1 | 1 |
+| `modules.fill` | `QrFill.solid`, `QrFill.linear` or `QrFill.radial`. A color is `0xAARRGGBB` | Black |
+| `finders.ring`, `finders.center` | `square`, `rounded`, `circle`, `leaf` | `square` |
+| `finders.ringFill`, `finders.centerFill` | A `QrFill`, or `null` for the fill of the modules (the ring) or of the ring (the center) | `null` |
+| `background` | A `QrFill`, or `null` for no background | White |
+| `quietZone` | The light area around the code, in modules | 4 |
+
+`QrStyle.draw` gives a `QrDrawing` instead: layers of `QrPath`, in modules, each with one `QrFill`. `QrPath.visit` gives
+the commands with the arguments of the Flutter `Path` methods, so a `CustomPainter` can draw the code. Each style keeps
+the proportions of the finder patterns and a center of the correct color in each module. A module size out of 0.3–1, or
+a negative quiet zone, is an `invalidOptions` failure.
+
 ### Wi-Fi, contacts and other content
 
 A phone does more than open a link when the text of a code has a known format. `QrPayload` makes that text:
@@ -395,6 +435,9 @@ implemented in the same way.
 | Symbol | Purpose |
 |---|---|
 | `encodeQR` | Encodes text to a `QrResult<QrSymbol>` |
+| `QrStyle`, `QrModuleStyle`, `QrFinderStyle`, `QrModuleShape`, `QrFinderShape` | The look of a styled code |
+| `QrDrawing`, `QrLayer`, `QrPath`, `QrFill` | A styled code as layers of paths |
+| `QrSvg` | A styled code as SVG text: `render`, `of` |
 | `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
 | `QrCodec` | `encode` and `decode` as methods, which a test can replace |
 | `QrOpts` | The options of `encodeQR` |
