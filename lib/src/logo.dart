@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pure_qr/src/encode_qr.dart';
 import 'package:pure_qr/src/image.dart';
+import 'package:pure_qr/src/image_colors.dart';
 import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/opts.dart';
 import 'package:pure_qr/src/result.dart';
@@ -46,7 +47,7 @@ final class QrLogo {
     if (!(margin >= 0 && margin <= kMaxLogoMargin)) {
       return 'the logo margin is $margin, but it must be 0 to $kMaxLogoMargin';
     }
-    return image == null ? null : _imageProblem(image!);
+    return image == null ? null : imageDataProblem(image!, name: 'logo image');
   }
 
   /// Returns the area of the logo and its margin in [symbol], in modules from the top left corner of the code.
@@ -125,14 +126,6 @@ QrOpts _optionsWith(QrOpts opts, {required ErrorCorrection ecc, required int? ve
 
 /// The number of larger versions that [QrLogo.encode] tries.
 const _extraVersions = 10;
-
-/// Returns a description of the problem if the data of [image] does not agree with its size and format, or `null`.
-String? _imageProblem(QrImage image) {
-  final QrImage(:width, :height, :data, :bytesPerRow, :pixelStride) = image;
-  final isValid = width > 0 && height > 0 && pixelStride >= image.bytesPerPixel && bytesPerRow > 0;
-  if (isValid && data.length >= (height - 1) * bytesPerRow + width * pixelStride) return null;
-  return 'the logo image of ${width}x$height does not agree with its data';
-}
 
 /// Returns `true` if a logo must not cover a module with [role]. A scanner needs these modules to find the code.
 bool _isProtected(QrModuleRole role) => switch (role) {

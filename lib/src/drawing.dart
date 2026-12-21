@@ -32,6 +32,14 @@ sealed class QrFill {
     required double radius,
     required List<QrColorStop> stops,
   }) = QrRadialGradient;
+
+  /// A color for each cell of a grid, from the top left cell to the right and then down.
+  const factory QrFill.cells({
+    required ({double x, double y}) origin,
+    required double cell,
+    required int columns,
+    required List<QrColor> colors,
+  }) = QrCellColors;
 }
 
 /// A [QrFill] of one color.
@@ -113,6 +121,38 @@ final class QrPath {
           close();
       }
     }
+  }
+}
+
+/// A color for each cell of a grid of squares.
+///
+/// The grid starts at [origin], and each cell has the side [cell]. These values are parts of the side of the drawing,
+/// as the positions of a gradient. A point out of the grid is transparent. A style uses one cell for each module.
+final class QrCellColors extends QrFill {
+  /// Creates a grid of colors.
+  const QrCellColors({required this.origin, required this.cell, required this.columns, required this.colors});
+
+  /// The top left corner of the grid.
+  final ({double x, double y}) origin;
+
+  /// The side of each cell.
+  final double cell;
+
+  /// The number of cells in a row.
+  final int columns;
+
+  /// The color of each cell, row after row. The number of rows is the length of [colors] divided by [columns].
+  final List<QrColor> colors;
+
+  /// Returns the color of the cell at the position ([x], [y]), as parts of the side of the drawing. Returns 0, which
+  /// is transparent, if the position is out of the grid.
+  QrColor colorAt(double x, double y) {
+    if (columns <= 0 || cell <= 0) return 0;
+    final column = ((x - origin.x) / cell).floor();
+    final row = ((y - origin.y) / cell).floor();
+    final index = row * columns + column;
+    if (column < 0 || column >= columns || row < 0 || index >= colors.length) return 0;
+    return colors[index];
   }
 }
 

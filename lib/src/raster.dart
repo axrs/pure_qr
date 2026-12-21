@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/image.dart';
+import 'package:pure_qr/src/image_colors.dart';
 import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/style.dart';
 import 'package:pure_qr/src/symbol.dart';
@@ -196,7 +197,7 @@ void _drawLogo(Uint8List pixels, QrImage image, {required _LogoBox box, required
       _blend(
         pixels,
         (y * side + x) * 4,
-        color: _meanColor(image, from: from, to: to),
+        color: meanColorOf(image, from: from, to: to),
         cover: cover,
       );
     }
@@ -206,38 +207,6 @@ void _drawLogo(Uint8List pixels, QrImage image, {required _LogoBox box, required
 /// Returns the part of the pixel at [index] that is between [start] and [end], from 0 to 1.
 double _overlap(int index, double start, double end) =>
     (math.min(index + 1.0, end) - math.max(index.toDouble(), start)).clamp(0, 1);
-
-/// Returns the mean color of the pixels of [image] from [from] to [to], without [to]. The color has no
-/// premultiplied alpha.
-QrColor _meanColor(QrImage image, {required ({int x, int y}) from, required ({int x, int y}) to}) {
-  final sums = [0.0, 0.0, 0.0, 0.0];
-  var count = 0;
-  for (var y = math.max(0, from.y); y < math.min(image.height, math.max(to.y, from.y + 1)); y++) {
-    for (var x = math.max(0, from.x); x < math.min(image.width, math.max(to.x, from.x + 1)); x++) {
-      final color = _pixelOf(image, x, y);
-      final alpha = (color >> 24) & 0xFF;
-      for (var channel = 0; channel < 3; channel++) {
-        sums[channel] += ((color >> (16 - 8 * channel)) & 0xFF) * alpha;
-      }
-      sums[3] += alpha;
-      count++;
-    }
-  }
-  if (count == 0 || sums[3] == 0) return 0;
-  final (r, g, b) = (sums[0] ~/ sums[3], sums[1] ~/ sums[3], sums[2] ~/ sums[3]);
-  return ((sums[3] / count).round() << 24) | (r << 16) | (g << 8) | b;
-}
-
-/// Returns the color of the pixel at ([x], [y]) of [image], as 0xAARRGGBB.
-QrColor _pixelOf(QrImage image, int x, int y) {
-  final i = y * image.bytesPerRow + x * image.pixelStride;
-  final d = image.data;
-  return switch (image.format) {
-    .grayscale => 0xFF000000 | d[i] << 16 | d[i] << 8 | d[i],
-    .rgb => 0xFF000000 | d[i] << 16 | d[i + 1] << 8 | d[i + 2],
-    .rgba => d[i + 3] << 24 | d[i] << 16 | d[i + 1] << 8 | d[i + 2],
-  };
-}
 
 /// Paints [fill] over [pixels], in the parts that [coverage] gives.
 void _paint(Uint8List pixels, _Coverage coverage, QrFill fill, {required int side}) {
@@ -266,6 +235,7 @@ void _blend(Uint8List pixels, int index, {required QrColor color, required doubl
 /// Returns a function that gives the color of [fill] at a pixel position.
 QrColor Function(double x, double y) _colorFunctionOf(QrFill fill, int side) => switch (fill) {
   QrSolidFill(:final color) => (_, _) => color,
+  final QrCellColors cells => (x, y) => cells.colorAt(x / side, y / side),
   final QrLinearGradient linear => _linear(linear, side),
   QrRadialGradient(:final center, :final radius, :final stops) => (x, y) {
     final distance = math.sqrt(math.pow(x / side - center.x, 2) + math.pow(y / side - center.y, 2));

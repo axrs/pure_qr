@@ -1,6 +1,9 @@
 import 'dart:convert';
 
+import 'dart:typed_data';
+
 import 'package:pure_qr/src/drawing.dart';
+import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/png.dart';
 import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/style.dart';
@@ -71,8 +74,9 @@ int _hashOf(String text) {
   return hash;
 }
 
-/// Returns the SVG element of the gradient [fill], with the identifier [id].
+/// Returns the SVG element of the gradient or the grid of colors [fill], with the identifier [id].
 String _gradientOf(QrFill fill, double side, {required String id}) {
+  if (fill is QrCellColors) return _patternOf(fill, side, id: id);
   String at(double value) => _number(value * side);
   final (tag, geometry, stops) = switch (fill) {
     QrLinearGradient(:final from, :final to, :final stops) => (
@@ -85,13 +89,36 @@ String _gradientOf(QrFill fill, double side, {required String id}) {
       'cx="${at(center.x)}" cy="${at(center.y)}" r="${at(radius)}"',
       stops,
     ),
-    QrSolidFill() => ('', '', const <QrColorStop>[]),
+    QrSolidFill() || QrCellColors() => ('', '', const <QrColorStop>[]),
   };
   final colors = [
     for (final (:offset, :color) in stops)
       '<stop offset="${_number(offset)}" stop-color="${_hex(color)}"${_opacity('stop-opacity', color)}/>',
   ];
   return '<$tag id="$id" gradientUnits="userSpaceOnUse" $geometry>${colors.join()}</$tag>';
+}
+
+/// Returns a `pattern` element for [cells]: a PNG image with one pixel for each cell, without smooth edges.
+String _patternOf(QrCellColors cells, double side, {required String id}) {
+  final QrCellColors(:origin, :cell, :columns, :colors) = cells;
+  final rows = columns <= 0 ? 0 : colors.length ~/ columns;
+  final pixels = Uint8List(columns * rows * 4);
+  for (var i = 0; i < columns * rows; i++) {
+    pixels.setAll(i * 4, [
+      (colors[i] >> 16) & 0xFF,
+      (colors[i] >> 8) & 0xFF,
+      colors[i] & 0xFF,
+      (colors[i] >> 24) & 0xFF,
+    ]);
+  }
+  final png = QrPng.encode(QrImage(width: columns, height: rows, data: pixels, format: .rgba)).valueOrNull;
+  final image = png == null
+      ? ''
+      : '<image href="data:image/png;base64,${base64Encode(png)}" x="${_number(origin.x * side)}" '
+            'y="${_number(origin.y * side)}" width="${_number(columns * cell * side)}" '
+            'height="${_number(rows * cell * side)}" preserveAspectRatio="none" style="image-rendering:pixelated"/>';
+  final size = _number(side);
+  return '<pattern id="$id" patternUnits="userSpaceOnUse" width="$size" height="$size">$image</pattern>';
 }
 
 String _pathData(QrPath path) {

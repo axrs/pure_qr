@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:pure_qr/src/decoder.dart';
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/image.dart';
+import 'package:pure_qr/src/image_colors.dart';
 import 'package:pure_qr/src/raster.dart';
 import 'package:pure_qr/src/style.dart';
 import 'package:pure_qr/src/symbol.dart';
@@ -64,14 +65,19 @@ abstract final class QrStyleCheck {
 }
 
 List<QrStyleWarning> _colorWarnings(QrStyle style) {
-  final background = style.background;
-  final light = background == null ? const [0xFFFFFFFF] : _colorsOf(background);
-  final finders = style.finders;
-  final dark = [
-    for (final fill in [style.modules.fill, ?finders.ringFill, ?finders.centerFill]) ..._colorsOf(fill),
+  final QrStyle(:background, :finders, :picture) = style;
+  // With a picture, the fill of the modules paints only the finder patterns that have no fill of their own.
+  final modulesFill = picture == null || finders.ringFill == null ? style.modules.fill : null;
+  final light = [
+    ...(background == null ? const [0xFFFFFFFF] : _colorsOf(background)).map(luminanceOf),
+    ?picture?.lightLevel,
   ];
-  final darkest = light.map(_luminanceOf).reduce(math.min);
-  final lightest = dark.map(_luminanceOf).reduce(math.max);
+  final dark = [
+    for (final fill in [?modulesFill, ?finders.ringFill, ?finders.centerFill]) ..._colorsOf(fill).map(luminanceOf),
+    ?picture?.darkLevel,
+  ];
+  final darkest = light.reduce(math.min);
+  final lightest = dark.reduce(math.max);
   final ratio = (math.max(darkest, lightest) + 0.05) / (math.min(darkest, lightest) + 0.05);
   return [
     if (background == null) (issue: .transparentBackground, message: 'the background is transparent'),
@@ -83,19 +89,9 @@ List<QrStyleWarning> _colorWarnings(QrStyle style) {
 
 List<QrColor> _colorsOf(QrFill fill) => switch (fill) {
   QrSolidFill(:final color) => [color],
+  QrCellColors(:final colors) => colors,
   QrLinearGradient(:final stops) || QrRadialGradient(:final stops) => [for (final stop in stops) stop.color],
 };
-
-/// Returns the relative luminance of [color] on white, from 0 for black to 1 for white, as in WCAG 2.
-double _luminanceOf(QrColor color) {
-  final alpha = ((color >> 24) & 0xFF) / 255;
-  double channel(int shift) {
-    final value = (((color >> shift) & 0xFF) * alpha + 255 * (1 - alpha)) / 255;
-    return value <= 0.04045 ? value / 12.92 : math.pow((value + 0.055) / 1.055, 2.4).toDouble();
-  }
-
-  return 0.2126 * channel(16) + 0.7152 * channel(8) + 0.0722 * channel(0);
-}
 
 /// The pixels for each module and the blur of the decode checks.
 const _decodeChecks = [

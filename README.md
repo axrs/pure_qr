@@ -142,7 +142,7 @@ void main() {
 |---|---|---|
 | `modules.shape` | `square`, `dot`, `rounded`, `diamond`, `connected`, `horizontalBars`, `verticalBars`, and the original shapes below | `square` |
 | `modules.size` | The size of each shape, as a part of the module: 0.3–1 | 1 |
-| `modules.fill` | `QrFill.solid`, `QrFill.linear` or `QrFill.radial`. A color is `0xAARRGGBB` | Black |
+| `modules.fill` | `QrFill.solid`, `QrFill.linear`, `QrFill.radial` or `QrFill.cells`. A color is `0xAARRGGBB` | Black |
 | `finders.ring`, `finders.center` | `square`, `rounded`, `circle`, `leaf`, and the original shapes below | `square` |
 | `finders.ringFill`, `finders.centerFill` | A `QrFill`, or `null` for the fill of the modules (the ring) or of the ring (the center) | `null` |
 | `background` | A `QrFill`, or `null` for no background | White |
@@ -207,6 +207,27 @@ if (symbol != null) {
 - `QrRaster` and `QrPng` draw the pixels of `image`. `QrSvg` uses `href`, or the pixels as a PNG `data:` URI.
 
 The tests decode codes with logos of 0.1 to 0.3 for short and long texts.
+
+#### A picture
+
+A `QrPicture` shows a picture through the code. Each module gets the mean color of the part of the picture under it:
+
+```dart
+final style = QrStyle(
+  modules: const QrModuleStyle(shape: .dot, size: 0.8),
+  picture: QrPicture(image: photoPixels), // a QrImage
+);
+```
+
+- A dark module becomes darker until its relative luminance is at most `darkLevel` (0.1). A light module becomes
+  lighter until its relative luminance is at least `lightLevel` (0.55). The contrast ratio of the two levels must be
+  at least 3.
+- A square in the light color is under each module, and the shape in the dark color is on it. The finder patterns
+  keep their own fill, and the picture replaces the fill of the modules.
+- The middle of a picture that is not square fills the code. The quiet zone and the finder patterns stay on the
+  background.
+- The fill of the modules is a `QrCellColors`: one color for each module. `QrSvg` writes it as a `pattern` with a
+  small PNG image, one pixel for each module.
 
 `QrRaster.render` gives the pixels instead, as an RGBA `QrImage` of up to 4096 × 4096 pixels with smooth edges. A
 `QrImage` is also the input of `QrDecoder`, so a test can make sure that a style can be read:
@@ -530,6 +551,7 @@ implemented in the same way.
 | `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
 | `QrStylePresets` | Ready-made styles |
 | `QrLogo`, `QrLogoLayer` | A picture in the middle of a styled code |
+| `QrPicture`, `QrCellColors` | A picture that shows through a styled code, and a fill with one color for each module |
 | `QrStyleCheck`, `QrStyleIssue`, `QrStyleWarning` | The problems that make a styled code hard to scan |
 | `QrPng` | A styled code, or a `QrImage`, as a PNG file: `render`, `encode` |
 | `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |

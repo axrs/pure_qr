@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/logo.dart';
+import 'package:pure_qr/src/picture.dart';
 import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/shape_paths.dart';
 import 'package:pure_qr/src/symbol.dart';
@@ -137,6 +138,7 @@ final class QrStyle {
     this.background = const QrFill.solid(0xFFFFFFFF),
     this.quietZone = 4,
     this.logo,
+    this.picture,
   });
 
   /// The look of the modules that are not in a finder pattern.
@@ -151,15 +153,18 @@ final class QrStyle {
   /// The width of the light area around the code, in modules. The QR standard asks for 4.
   final int quietZone;
 
-  /// The picture in the middle of the code, or `null` for no picture.
+  /// The logo in the middle of the code, or `null` for no logo.
   final QrLogo? logo;
+
+  /// The picture that shows through the modules, or `null` for no picture. A picture replaces the fill of the modules.
+  final QrPicture? picture;
 
   /// Returns a description of the first value that is not valid, or `null` if all the values are valid.
   String? get problem {
     final size = modules.size;
     if (!(size >= _minModuleSize && size <= 1)) return 'the module size is $size, but it must be $_minModuleSize to 1';
     if (quietZone < 0) return 'quietZone is $quietZone, but it must not be negative';
-    return logo?.problem;
+    return logo?.problem ?? picture?.problem;
   }
 
   /// Returns the drawing of [symbol] in this style.
@@ -172,7 +177,9 @@ final class QrStyle {
     final offset = quietZone.toDouble();
     final finderRing = finders.ringFill ?? modules.fill;
     final layers = [
-      QrLayer(fill: modules.fill, path: _modulesPath(symbol, offset)),
+      if (_pictureFill(symbol, offset, dark: false) case final light?)
+        QrLayer(fill: light, path: _lightModulesPath(symbol, offset)),
+      QrLayer(fill: _pictureFill(symbol, offset, dark: true) ?? modules.fill, path: _modulesPath(symbol, offset)),
       QrLayer(fill: finderRing, path: _findersPath(symbol, offset, ring: true)),
       QrLayer(fill: finders.centerFill ?? finderRing, path: _findersPath(symbol, offset, ring: false)),
     ];
@@ -184,6 +191,32 @@ final class QrStyle {
         logo: _logoLayer(symbol, offset),
       ),
     );
+  }
+
+  /// Returns a fill with the dark or the light color of the picture for each module, or `null` if the style has no
+  /// picture.
+  QrFill? _pictureFill(QrSymbol symbol, double offset, {required bool dark}) {
+    final picture = this.picture;
+    if (picture == null) return null;
+    final side = symbol.size + 2 * offset;
+    return QrFill.cells(
+      origin: (x: offset / side, y: offset / side),
+      cell: 1 / side,
+      columns: symbol.size,
+      colors: picture.colorsFor(symbol, dark: dark),
+    );
+  }
+
+  /// Returns a square for each module that is not in a finder pattern and is not under the logo.
+  QrPath _lightModulesPath(QrSymbol symbol, double offset) {
+    final builder = PathBuilder();
+    final cells = _ModuleCells(symbol, logo: logo);
+    for (var y = 0; y < symbol.size; y++) {
+      for (var x = 0; x < symbol.size; x++) {
+        if (cells.isFree(x, y)) builder.rect(x: x + offset, y: y + offset, width: 1, height: 1);
+      }
+    }
+    return builder.build();
   }
 
   QrLogoLayer? _logoLayer(QrSymbol symbol, double offset) {
@@ -233,9 +266,13 @@ final class _ModuleCells {
   ];
 
   /// Returns `true` if the module at ([x], [y]) is dark, is not a part of a finder pattern, and is not under the logo.
-  bool isDark(int x, int y) {
+  bool isDark(int x, int y) => symbol.isDark(x: x, y: y) && isFree(x, y);
+
+  /// Returns `true` if the module at ([x], [y]) is in the code, is not a part of a finder pattern, and is not under
+  /// the logo.
+  bool isFree(int x, int y) {
     final role = symbol.roleAt(x: x, y: y);
-    if (role == .finder || role == .separator || !symbol.isDark(x: x, y: y)) return false;
+    if (role == .finder || role == .separator || role == .quietZone) return false;
     return !(logo?.covers(symbol, x: x, y: y) ?? false);
   }
 }
