@@ -76,11 +76,11 @@ h3 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 18px 0 8px;
 .top h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 650; letter-spacing: -0.035em; }
 .lede { color: var(--muted); max-width: 60ch; margin: 0; font-size: 16px; }
 
-.layout { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: clamp(20px, 3vw, 36px); align-items: start; }
-.controls { display: grid; gap: 16px; }
+.layout { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: clamp(20px, 3vw, 36px); align-items: start; }
+.controls { display: grid; gap: 16px; grid-column: 1; grid-row: 1; }
 
 .preview {
-  position: sticky; top: 16px; display: grid; gap: 14px; padding: 16px; border-radius: 16px;
+  grid-column: 2; grid-row: 1; position: sticky; top: 16px; display: grid; gap: 14px; padding: 16px; border-radius: 16px;
   background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow);
 }
 .stage {
@@ -197,6 +197,7 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
 @media (max-width: 860px) {
   .top .wrap { grid-template-columns: minmax(0, 1fr); }
   .layout { grid-template-columns: minmax(0, 1fr); }
+  .preview, .controls { grid-column: auto; grid-row: auto; }
   .preview { position: static; }
   .stage { max-width: 460px; width: 100%; margin-inline: auto; }
 }
