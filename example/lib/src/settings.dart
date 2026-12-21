@@ -4,15 +4,23 @@ import 'package:pure_qr/pure_qr.dart';
 /// The largest width or height of a result image, in pixels.
 const _maxResultImageSize = 256;
 
+/// The value of [ScanSettings.maxFramesPerSecond] that has no limit. Then the app decodes the next frame when the last
+/// decode ends.
+const autoFramesPerSecond = 0;
+
+/// The limit of frames that the app uses when the user turns off [autoFramesPerSecond].
+const defaultFramesPerSecond = 15;
+
 /// The settings that a user can change while the camera runs.
 class ScanSettings {
-  /// Creates settings. The defaults read all the codes in a frame, one time for each text, in a worker isolate.
+  /// Creates settings. The defaults read all the codes in a frame, one time for each text, in a worker isolate, as
+  /// fast as the phone can.
   const ScanSettings({
     this.uniqueOnly = true,
     this.stopAtFirst = false,
     this.useWorker = true,
     this.resolution = ResolutionPreset.high,
-    this.maxFramesPerSecond = 15,
+    this.maxFramesPerSecond = autoFramesPerSecond,
     this.imageMode = QrResultImageMode.normalized,
   });
 
@@ -28,8 +36,11 @@ class ScanSettings {
   /// The resolution of the camera.
   final ResolutionPreset resolution;
 
-  /// The largest number of frames that the app decodes in one second.
+  /// The largest number of frames that the app decodes in one second, or [autoFramesPerSecond] for no limit.
   final int maxFramesPerSecond;
+
+  /// If `true`, the app decodes the next frame when the last decode ends.
+  bool get isAutoFramesPerSecond => maxFramesPerSecond <= autoFramesPerSecond;
 
   /// The image that each result has.
   final QrResultImageMode imageMode;
@@ -47,7 +58,9 @@ class ScanSettings {
   );
 
   /// The shortest time between the start of two decodes.
-  Duration get minGap => Duration(microseconds: Duration.microsecondsPerSecond ~/ maxFramesPerSecond);
+  Duration get minGap => isAutoFramesPerSecond
+      ? Duration.zero
+      : Duration(microseconds: Duration.microsecondsPerSecond ~/ maxFramesPerSecond);
 
   /// A short text that names the settings, for example "All codes · unique · worker · 720p".
   String get label => [

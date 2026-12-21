@@ -7,8 +7,11 @@ A Flutter app for Android that reads QR codes from the camera with [pure_qr](..)
 - **Captured codes.** A list of each text that the app read, with a search, filters and the number of reads. The detail
   screen shows the image of the result and each field of `QrDecodeResult`.
 - **Quick settings.** Change the options while the camera runs: all codes or the first code (`stopAtFirst`), `uniqueOnly`,
-  `QrWorker` or the main isolate, the camera resolution, a limit of frames for each second, and the
+  `QrWorker` or the main isolate, the camera resolution, a limit of frames for each second or "Auto", and the
   `QrResultImageMode`.
+- **Decode time for each resolution.** "Measure" in the settings decodes a test frame at 480p, 720p, 1080p and 12 MP
+  on the phone, and shows the time and the frame rate that it allows. Use it to choose the resolution and the limit of
+  frames. "Auto" decodes the next frame as soon as the last decode ends.
 - **Statistics.** The median and the 95th percentile of the decode time, the frames for each second, the codes in each
   frame, and a table to compare runs with different settings.
 
@@ -34,6 +37,7 @@ Use `--release` to see the real speed. A debug build is much slower.
 | `lib/src/engine.dart`, `frame.dart` | One frame to `QrImage`, and the decode on the main isolate or a `QrWorker` |
 | `lib/src/geometry.dart`, `overlay.dart` | The corners of each code, and the boxes on the preview |
 | `lib/src/settings.dart`, `settings_sheet.dart` | The settings and their bottom sheet |
+| `lib/src/timing.dart` | The test frames and the measurement of the decode time for each resolution |
 | `lib/src/captured.dart`, `results_page.dart`, `detail_page.dart` | The captured codes and their screens |
 | `lib/src/stats.dart`, `stats_page.dart` | The statistics and their screen |
 

@@ -1,8 +1,11 @@
+import 'package:camera/camera.dart' show ResolutionPreset;
 import 'package:material_ui/material_ui.dart';
 import 'package:pure_qr/pure_qr.dart';
 
+import 'format.dart';
 import 'scan_controller.dart';
 import 'settings.dart';
+import 'timing.dart';
 
 /// Shows the settings of the decoder in a bottom sheet. Each change applies to the next frame.
 Future<void> showSettingsSheet(BuildContext context, ScanController controller) => showModalBottomSheet<void>(
@@ -79,20 +82,32 @@ class _SettingsList extends StatelessWidget {
           onSelectionChanged: (value) => update(settings.copyWith(resolution: value.first)),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            const Expanded(child: Text('Decode at most')),
-            Text('${settings.maxFramesPerSecond} frames / s'),
-          ],
+        _DecodeTimes(controller: controller),
+        const SizedBox(height: 12),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Auto frame rate'),
+          subtitle: const Text('Decode the next frame as soon as the last decode ends'),
+          value: settings.isAutoFramesPerSecond,
+          onChanged: (value) =>
+              update(settings.copyWith(maxFramesPerSecond: value ? autoFramesPerSecond : _suggestedRate(controller))),
         ),
-        Slider(
-          min: 1,
-          max: 30,
-          divisions: 29,
-          value: settings.maxFramesPerSecond.toDouble(),
-          label: '${settings.maxFramesPerSecond}',
-          onChanged: (value) => update(settings.copyWith(maxFramesPerSecond: value.round())),
-        ),
+        if (!settings.isAutoFramesPerSecond) ...[
+          Row(
+            children: [
+              const Expanded(child: Text('Decode at most')),
+              Text('${settings.maxFramesPerSecond} frames / s'),
+            ],
+          ),
+          Slider(
+            min: 1,
+            max: maxCameraFramesPerSecond.toDouble(),
+            divisions: maxCameraFramesPerSecond - 1,
+            value: settings.maxFramesPerSecond.toDouble(),
+            label: '${settings.maxFramesPerSecond}',
+            onChanged: (value) => update(settings.copyWith(maxFramesPerSecond: value.round())),
+          ),
+        ],
         Text('Frames that come during a decode are skipped.', style: hint),
         const _Heading('Result image'),
         Wrap(
@@ -114,6 +129,62 @@ class _SettingsList extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text('QrResultImageMode · the picture on the detail screen. None is fastest.', style: hint),
+      ],
+    );
+  }
+}
+
+/// Gives the rate that the measured decode time of the resolution allows, or [defaultFramesPerSecond] if the app did
+/// not measure it.
+int _suggestedRate(ScanController controller) {
+  final time = controller.decodeTimes[controller.settings.resolution];
+  return time == null ? defaultFramesPerSecond : framesPerSecondFor(time);
+}
+
+/// The decode time of a test frame at each resolution, and the frame rate that it allows.
+class _DecodeTimes extends StatelessWidget {
+  const _DecodeTimes({required this.controller});
+
+  final ScanController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final times = controller.decodeTimes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            const Expanded(child: Text('Decode time on this phone')),
+            TextButton(
+              onPressed: controller.isMeasuring ? null : controller.measureDecodeTimes,
+              child: Text(controller.isMeasuring ? 'Measuring…' : (times.isEmpty ? 'Measure' : 'Measure again')),
+            ),
+          ],
+        ),
+        Table(
+          columnWidths: const {0: FlexColumnWidth(), 1: FlexColumnWidth(), 2: FlexColumnWidth(1.4)},
+          children: [for (final resolution in frameSizes.keys) _rowOf(resolution, times[resolution])],
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'The median of 5 decodes of one code in a test frame, with the decode settings above. Max is 12 MP. '
+          'With the worker, the app can decode about this number of frames each second.',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+      ],
+    );
+  }
+
+  /// The row of [resolution]. The row of the resolution of the settings is bold.
+  TableRow _rowOf(ResolutionPreset resolution, Duration? time) {
+    final style = resolution == controller.settings.resolution ? const TextStyle(fontWeight: FontWeight.bold) : null;
+    final ms = time == null ? null : time.inMicroseconds / Duration.microsecondsPerMillisecond;
+    return TableRow(
+      children: [
+        Text(resolutionLabels[resolution] ?? resolution.name, style: style),
+        Text(formatMs(ms), style: style),
+        Text(time == null ? '' : 'up to ${framesPerSecondFor(time)} frames / s', style: style),
       ],
     );
   }

@@ -10,6 +10,7 @@ import 'engine.dart';
 import 'frame.dart';
 import 'settings.dart';
 import 'stats.dart';
+import 'timing.dart';
 
 /// Runs the camera, decodes its frames with pure_qr, and keeps the codes and the statistics.
 class ScanController extends ChangeNotifier {
@@ -29,6 +30,8 @@ class ScanController extends ChangeNotifier {
   bool _isBusy = false;
   bool _isDisposed = false;
   bool _isFlashOn = false;
+  bool _isMeasuring = false;
+  Map<ResolutionPreset, Duration> _decodeTimes = const {};
   DateTime _lastStart = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// The settings now.
@@ -51,6 +54,32 @@ class ScanController extends ChangeNotifier {
 
   /// If `true`, the flash is on.
   bool get isFlashOn => _isFlashOn;
+
+  /// If `true`, [measureDecodeTimes] runs, and the app does not decode the frames of the camera.
+  bool get isMeasuring => _isMeasuring;
+
+  /// The median decode time of a test frame at each resolution, from the last [measureDecodeTimes].
+  Map<ResolutionPreset, Duration> get decodeTimes => _decodeTimes;
+
+  /// Measures the decode time of a test frame at each resolution, with the decode options of the settings now.
+  ///
+  /// The app does not decode the frames of the camera during the measurement. Thus the two do not use the processor at
+  /// the same time.
+  Future<void> measureDecodeTimes() async {
+    if (_isMeasuring) return;
+    _isMeasuring = true;
+    _decodeTimes = const {};
+    _notify();
+    final options = _settings.options;
+    for (final resolution in frameSizes.keys) {
+      final time = await measureDecodeTime(resolution, options);
+      if (_isDisposed) return;
+      _decodeTimes = {..._decodeTimes, resolution: time};
+      _notify();
+    }
+    _isMeasuring = false;
+    _notify();
+  }
 
   /// Starts the worker and the camera.
   Future<void> start() async {
@@ -133,7 +162,7 @@ class ScanController extends ChangeNotifier {
 
   void _onFrame(CameraImage image) {
     final now = DateTime.now();
-    if (_isBusy || now.difference(_lastStart) < _settings.minGap) return;
+    if (_isBusy || _isMeasuring || now.difference(_lastStart) < _settings.minGap) return;
     _isBusy = true;
     _lastStart = now;
     // The decode reads the buffer of the camera before its first await, so the buffer is still valid.

@@ -34,6 +34,14 @@ void main() {
     expect(const ScanSettings(maxFramesPerSecond: 10).minGap, const Duration(milliseconds: 100));
   });
 
+  test('the default frame rate is auto, which has no gap between two decodes', () {
+    const settings = ScanSettings();
+
+    expect(settings.isAutoFramesPerSecond, isTrue);
+    expect(settings.minGap, Duration.zero);
+    expect(const ScanSettings(maxFramesPerSecond: 15).isAutoFramesPerSecond, isFalse);
+  });
+
   test('a copy with one change is not equal, and a copy with no change is equal', () {
     const settings = ScanSettings();
 
