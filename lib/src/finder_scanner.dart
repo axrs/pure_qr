@@ -13,6 +13,24 @@ const _modules = 7;
 /// The same as [kRunVariance], for a diagonal line. It has more noise, so the limit is larger.
 const double _diagonalVariance = 1.333;
 
+/// The shortest dark center of a styled finder pattern on a diagonal line, in modules. A round center has 3 modules.
+const _minCenterOnDiagonal = 2.4;
+
+/// The longest dark center of a styled finder pattern on a diagonal line, in modules. A square center has 4.2 modules.
+const _maxCenterOnDiagonal = 4.9;
+
+/// The shortest light area on each side of the center of a styled finder pattern, in modules.
+const _minGapOnDiagonal = 1.0;
+
+/// The smallest module, in pixels, of a styled finder pattern. In a smaller pattern, the noise of the image looks the same.
+const _minStyledModuleSize = 2.5;
+
+/// The largest difference of the centers on the two diagonal lines, as a part of the longer center.
+const _maxCenterDifference = 0.3;
+
+/// The smallest part of the dark center on a diagonal line on each side of the center point.
+const _minCenterSide = 0.3;
+
 /// The smallest number of rows from one scan to the next.
 const _minRowStep = 3;
 
@@ -139,8 +157,12 @@ Pattern? _confirm(Bitmap bitmap, Int32List runs, {required BitmapPoint end, doub
   final offsetX = _measureLine(bitmap, runs, center: (x: column, y: y.toInt()), step: (x: 1, y: 0));
   if (offsetX == null) return null;
   final x = offsetX + column;
-  if (!_isFinderOnDiagonal(bitmap, (x: x.toInt(), y: y.toInt()))) return null;
-  return Pattern(x: x, y: y, moduleSize: totalOf(runs) / _modules);
+  final center = (x: x.toInt(), y: y.toInt());
+  final moduleSize = totalOf(runs) / _modules;
+  if (!_isFinderOnDiagonal(bitmap, center) && !_hasCenterOnDiagonals(bitmap, center, moduleSize, middle: runs[2])) {
+    return null;
+  }
+  return Pattern(x: x, y: y, moduleSize: moduleSize);
 }
 
 /// Returns the distance from [center] to the center of the finder pattern on the line in the direction [step].
@@ -174,6 +196,52 @@ bool _isFinderOnDiagonal(Bitmap bitmap, BitmapPoint center) {
   final runs = Int32List(_colors.length);
   final end = measureRuns(bitmap, runs, center: center, step: (x: 1, y: 1), pattern: _colors);
   return end != null && _isFinder(runs, varianceFactor: _diagonalVariance);
+}
+
+/// Returns `true` if the two diagonal lines through [center] cross the dark center of a styled finder pattern.
+///
+/// Some styles draw the ring of the pattern as a thin circle with four dots, or as four bars with open corners. Then the
+/// diagonal line does not cross the ring. On the two diagonal lines, the center must have a light area on each side.
+///
+/// The two centers must have almost the same length, and agree with the [middle] run of the horizontal line.
+bool _hasCenterOnDiagonals(Bitmap bitmap, BitmapPoint center, double moduleSize, {required int middle}) {
+  if (moduleSize < _minStyledModuleSize || !bitmap.get(x: center.x, y: center.y)) return false;
+  final first = _centerOnDiagonal(bitmap, center, moduleSize, step: (x: 1, y: 1));
+  final second = first == null ? null : _centerOnDiagonal(bitmap, center, moduleSize, step: (x: 1, y: -1));
+  if (first == null || second == null) return false;
+  final across = middle / moduleSize;
+  bool agrees(double length) =>
+      length >= _minCenterOnDiagonal * across / 3 && length <= _maxCenterOnDiagonal * across / 3;
+  return (first - second).abs() <= _maxCenterDifference * math.max(first, second) && agrees(first) && agrees(second);
+}
+
+/// Returns the length of the dark center on the diagonal line in the direction [step], in modules.
+///
+/// Returns `null` if a light area does not follow the center on the two sides, or if [center] is not near the middle.
+double? _centerOnDiagonal(Bitmap bitmap, BitmapPoint center, double moduleSize, {required BitmapPoint step}) {
+  // One step on a diagonal line moves the square root of 2 pixels.
+  final unit = moduleSize / math.sqrt2;
+  final gap = (_minGapOnDiagonal * unit).ceil();
+  final forward = _darkThenLight(bitmap, center, step: step, gap: gap);
+  final back = _darkThenLight(bitmap, center, step: (x: -step.x, y: -step.y), gap: gap);
+  if (forward == null || back == null) return null;
+  final length = forward + back - 1;
+  return math.min(forward, back) >= _minCenterSide * length ? length / unit : null;
+}
+
+/// Returns the number of dark pixels from [from] in the direction [step], or `null` if [gap] light pixels do not follow.
+///
+/// A pixel outside the bitmap is light.
+int? _darkThenLight(Bitmap bitmap, BitmapPoint from, {required BitmapPoint step, required int gap}) {
+  var (:x, :y) = from;
+  var dark = 0;
+  for (; bitmap.isInside(x: x, y: y) && bitmap.get(x: x, y: y); x += step.x, y += step.y) {
+    dark++;
+  }
+  for (var i = 0; i < gap; i++, x += step.x, y += step.y) {
+    if (bitmap.isInside(x: x, y: y) && bitmap.get(x: x, y: y)) return null;
+  }
+  return dark;
 }
 
 bool _isFinder(Int32List runs, {double varianceFactor = kRunVariance}) {

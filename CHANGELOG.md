@@ -34,6 +34,7 @@
 - feature!: decode with one method that returns a QrResult of the codes
 - feature!: return a QrResult when a code or a bitmap is made
 - fix: reject false finder trios in noisy frames before the slow sampling
+- fix: read finder patterns drawn as a planet or as bars with open corners
 
 ## 1.0.0
 
