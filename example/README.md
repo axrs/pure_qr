@@ -6,7 +6,7 @@ A Flutter app for Android that reads QR codes from the camera with [pure_qr](..)
   code that the app read before has an orange box.
 - **Captured codes.** A list of each text that the app read, with a search, filters and the number of reads. The detail
   screen shows the image of the result and each field of `QrDecodeResult`.
-- **Quick settings.** Change the options while the camera runs: `decodeMulti` or `decode`, `uniqueOnly`, `stopAtFirst`,
+- **Quick settings.** Change the options while the camera runs: all codes or the first code (`stopAtFirst`), `uniqueOnly`,
   `QrWorker` or the main isolate, the camera resolution, a limit of frames for each second, and the
   `QrResultImageMode`.
 - **Statistics.** The median and the 95th percentile of the decode time, the frames for each second, the codes in each

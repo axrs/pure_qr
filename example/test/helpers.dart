@@ -5,7 +5,7 @@ import 'package:pure_qr_example/src/frame.dart';
 
 /// Returns a frame with the code of [text], [scale] pixels for each module, and [padding] bytes at the end of each row.
 LumaFrame frameWithCode(String text, {int scale = 4, int padding = 0}) {
-  final code = encodeQR(text: text);
+  final code = encodeQR(text: text).valueOrNull!;
   final width = code.width * scale;
   final height = code.height * scale;
   final bytesPerRow = width + padding;

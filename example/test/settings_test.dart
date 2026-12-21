@@ -13,20 +13,20 @@ void main() {
     expect(options.stopAtFirst, isTrue);
     expect(options.resultImage.mode, QrResultImageMode.modules);
     expect(options.resultImage.format, QrResultImageFormat.grayscale);
-    expect(options.resultImage.validate, returnsNormally);
+    expect(options.resultImage.problem, isNull);
   });
 
   test('each image mode is valid with the grayscale format', () {
     for (final mode in QrResultImageMode.values) {
-      expect(ScanSettings(imageMode: mode).options.resultImage.validate, returnsNormally, reason: mode.name);
+      expect(ScanSettings(imageMode: mode).options.resultImage.problem, isNull, reason: mode.name);
     }
   });
 
   test('the label names the settings', () {
-    expect(const ScanSettings().label, 'Multi · unique · worker · 720p');
+    expect(const ScanSettings().label, 'All codes · unique · worker · 720p');
     expect(
-      const ScanSettings(multi: false, useWorker: false, resolution: ResolutionPreset.veryHigh).label,
-      'Single · main isolate · 1080p',
+      const ScanSettings(stopAtFirst: true, useWorker: false, resolution: ResolutionPreset.veryHigh).label,
+      'First code · main isolate · 1080p',
     );
   });
 

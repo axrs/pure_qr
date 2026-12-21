@@ -216,23 +216,20 @@ class _QuickToggles extends StatelessWidget {
             decoration: BoxDecoration(color: _panelColor, borderRadius: BorderRadius.circular(20)),
             child: SegmentedButton<bool>(
               segments: const [
-                ButtonSegment(value: true, label: Text('Multi')),
-                ButtonSegment(value: false, label: Text('Single')),
+                ButtonSegment(value: false, label: Text('All codes')),
+                ButtonSegment(value: true, label: Text('First code')),
               ],
-              selected: {settings.multi},
-              onSelectionChanged: (value) => controller.update(settings.copyWith(multi: value.first)),
+              selected: {settings.stopAtFirst},
+              onSelectionChanged: (value) => controller.update(settings.copyWith(stopAtFirst: value.first)),
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
             ),
           ),
           _Toggle(
             label: 'Unique only',
             selected: settings.uniqueOnly,
-            onSelected: settings.multi ? (value) => controller.update(settings.copyWith(uniqueOnly: value)) : null,
-          ),
-          _Toggle(
-            label: 'Stop at first',
-            selected: settings.stopAtFirst,
-            onSelected: settings.multi ? (value) => controller.update(settings.copyWith(stopAtFirst: value)) : null,
+            onSelected: settings.stopAtFirst
+                ? null
+                : (value) => controller.update(settings.copyWith(uniqueOnly: value)),
           ),
           _Toggle(
             label: 'Worker isolate',

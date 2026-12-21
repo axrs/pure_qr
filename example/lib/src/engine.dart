@@ -13,27 +13,15 @@ Future<FrameResult> decodeFrame(LumaFrame frame, ScanSettings settings, {QrWorke
   final watch = Stopwatch()..start();
   final image = lumaImageOf(frame, copy: worker != null);
   final copy = watch.elapsed;
-  final results = worker == null ? _decodeHere(image, settings) : await _decodeOn(worker, image, settings);
+  final result = worker == null
+      ? QrDecoder.decode(image, options: settings.options)
+      : await worker.decode(image, options: settings.options);
   watch.stop();
-  return (results: results, copy: copy, decode: watch.elapsed - copy);
+  return (results: _codesOf(result), copy: copy, decode: watch.elapsed - copy);
 }
 
-List<QrDecodeResult> _decodeHere(QrImage image, ScanSettings settings) {
-  if (settings.multi) return QrDecoder.decodeMulti(image, options: settings.options);
-  try {
-    return [QrDecoder.decode(image, options: settings.options)];
-  } on Exception {
-    // The frame has no code that the decoder can read.
-    return const [];
-  }
-}
-
-Future<List<QrDecodeResult>> _decodeOn(QrWorker worker, QrImage image, ScanSettings settings) async {
-  try {
-    if (settings.multi) return await worker.decodeMulti(image, options: settings.options);
-    return [await worker.decode(image, options: settings.options)];
-  } on Exception {
-    // The frame has no code, or the worker stopped.
-    return const [];
-  }
-}
+List<QrDecodeResult> _codesOf(QrResult<List<QrDecodeResult>> result) => switch (result) {
+  QrSuccess(:final value) => value,
+  // The frame is too small, a newer frame replaced it, or the worker stopped. The frame then has no code to show.
+  QrFailure() => const [],
+};

@@ -45,25 +45,20 @@ class _SettingsList extends StatelessWidget {
         const _Heading('Decode'),
         SegmentedButton<bool>(
           segments: const [
-            ButtonSegment(value: true, label: Text('decodeMulti')),
-            ButtonSegment(value: false, label: Text('decode')),
+            ButtonSegment(value: false, label: Text('All codes')),
+            ButtonSegment(value: true, label: Text('First code')),
           ],
-          selected: {settings.multi},
-          onSelectionChanged: (value) => update(settings.copyWith(multi: value.first)),
+          selected: {settings.stopAtFirst},
+          onSelectionChanged: (value) => update(settings.copyWith(stopAtFirst: value.first)),
         ),
+        const SizedBox(height: 4),
+        Text('stopAtFirst · "First code" is faster when one code is enough', style: hint),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Unique only'),
           subtitle: const Text('uniqueOnly · one result for each text'),
           value: settings.uniqueOnly,
-          onChanged: settings.multi ? (value) => update(settings.copyWith(uniqueOnly: value)) : null,
-        ),
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Stop at first'),
-          subtitle: const Text('stopAtFirst · faster when one code is enough'),
-          value: settings.stopAtFirst,
-          onChanged: settings.multi ? (value) => update(settings.copyWith(stopAtFirst: value)) : null,
+          onChanged: settings.stopAtFirst ? null : (value) => update(settings.copyWith(uniqueOnly: value)),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,

@@ -8,7 +8,6 @@ const _maxResultImageSize = 256;
 class ScanSettings {
   /// Creates settings. The defaults read all the codes in a frame, one time for each text, in a worker isolate.
   const ScanSettings({
-    this.multi = true,
     this.uniqueOnly = true,
     this.stopAtFirst = false,
     this.useWorker = true,
@@ -16,9 +15,6 @@ class ScanSettings {
     this.maxFramesPerSecond = 15,
     this.imageMode = QrResultImageMode.normalized,
   });
-
-  /// If `true`, the app uses `decodeMulti`. If `false`, it uses `decode`, which reads one code.
-  final bool multi;
 
   /// The value of [QrDecodeOptions.uniqueOnly].
   final bool uniqueOnly;
@@ -53,18 +49,16 @@ class ScanSettings {
   /// The shortest time between the start of two decodes.
   Duration get minGap => Duration(microseconds: Duration.microsecondsPerSecond ~/ maxFramesPerSecond);
 
-  /// A short text that names the settings, for example "Multi · unique · worker · 720p".
+  /// A short text that names the settings, for example "All codes · unique · worker · 720p".
   String get label => [
-    multi ? 'Multi' : 'Single',
-    if (multi && uniqueOnly) 'unique',
-    if (multi && stopAtFirst) 'stop at first',
+    stopAtFirst ? 'First code' : 'All codes',
+    if (!stopAtFirst && uniqueOnly) 'unique',
     useWorker ? 'worker' : 'main isolate',
     resolutionLabels[resolution] ?? resolution.name,
   ].join(' · ');
 
   /// Returns a copy with the values that are not `null`.
   ScanSettings copyWith({
-    bool? multi,
     bool? uniqueOnly,
     bool? stopAtFirst,
     bool? useWorker,
@@ -72,7 +66,6 @@ class ScanSettings {
     int? maxFramesPerSecond,
     QrResultImageMode? imageMode,
   }) => ScanSettings(
-    multi: multi ?? this.multi,
     uniqueOnly: uniqueOnly ?? this.uniqueOnly,
     stopAtFirst: stopAtFirst ?? this.stopAtFirst,
     useWorker: useWorker ?? this.useWorker,
@@ -84,7 +77,6 @@ class ScanSettings {
   @override
   bool operator ==(Object other) =>
       other is ScanSettings &&
-      other.multi == multi &&
       other.uniqueOnly == uniqueOnly &&
       other.stopAtFirst == stopAtFirst &&
       other.useWorker == useWorker &&
@@ -93,7 +85,7 @@ class ScanSettings {
       other.imageMode == imageMode;
 
   @override
-  int get hashCode => Object.hash(multi, uniqueOnly, stopAtFirst, useWorker, resolution, maxFramesPerSecond, imageMode);
+  int get hashCode => Object.hash(uniqueOnly, stopAtFirst, useWorker, resolution, maxFramesPerSecond, imageMode);
 }
 
 /// The resolutions that the settings offer, with their names.

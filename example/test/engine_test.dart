@@ -26,7 +26,7 @@ void main() {
     expect(image.data, frame.bytes);
   });
 
-  test('decodeMulti reads a code from a frame with padding at the end of each row', () async {
+  test('decode reads a code from a frame with padding at the end of each row', () async {
     final frame = frameWithCode('https://pub.dev/packages/pure_qr', padding: 24);
 
     final (:results, copy: _, :decode) = await decodeFrame(frame, const ScanSettings(useWorker: false));
@@ -39,7 +39,7 @@ void main() {
   test('decode with no code in the frame gives no result', () async {
     final (:results, copy: _, decode: _) = await decodeFrame(
       emptyFrame(),
-      const ScanSettings(multi: false, useWorker: false),
+      const ScanSettings(stopAtFirst: true, useWorker: false),
     );
 
     expect(results, isEmpty);

@@ -13,6 +13,7 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 - [Installation](#installation)
 - [Generate a code](#generate-a-code)
 - [Read a code](#read-a-code)
+- [Errors](#errors)
 - [Replace the codec in your tests](#replace-the-codec-in-your-tests)
 - [API overview](#api-overview)
 - [How it works](#how-it-works)
@@ -46,15 +47,19 @@ dependencies:
 
 ## Generate a code
 
-`encodeQR` returns a `Bitmap` in which `true` is a dark module. The defaults are medium error correction and a border of
-2 modules.
+`encodeQR` returns a `QrResult<Bitmap>`. On success, the `Bitmap` has `true` for each dark module. The defaults are
+medium error correction and a border of 2 modules.
 
 ```dart
 import 'package:pure_qr/pure_qr.dart';
 
 void main() {
-  final code = encodeQR(text: 'https://example.com');
-  print(code.toASCII());
+  switch (encodeQR(text: 'https://example.com')) {
+    case QrSuccess(value: final code):
+      print(code.toASCII());
+    case QrFailure(:final reason, :final message):
+      print('Cannot encode the text: $reason, $message');
+  }
 }
 ```
 
@@ -64,7 +69,7 @@ Use `QrOpts` to control the result, and `get` to draw the code in any format:
 import 'package:pure_qr/pure_qr.dart';
 
 void main() {
-  final code = encodeQR(
+  final result = encodeQR(
     text: 'HELLO WORLD',
     opts: const QrOpts(
       ecc: ErrorCorrection.high,
@@ -75,6 +80,8 @@ void main() {
       scale: 4,
     ),
   );
+  final code = result.valueOrNull;
+  if (code == null) return;
 
   for (var y = 0; y < code.height; y++) {
     for (var x = 0; x < code.width; x++) {
@@ -91,12 +98,16 @@ void main() {
 | `encoding` | `numeric`, `alphanumeric`, `byte` | The smallest that fits the text |
 | `version` | 1–40 | The smallest that fits the text |
 | `mask` | 0–7 | The mask with the lowest penalty |
-| `border` | Width of the quiet zone, in modules | 2 |
-| `scale` | Pixels for each module | 1 |
+| `border` | Width of the quiet zone, in modules, 0 or more | 2 |
+| `scale` | Pixels for each module, 1 or more | 1 |
 
 The QR standard asks for a border of 4 modules. Use `border: 4` if the area around the code is not light.
 
-`encodeQR` throws an `Exception` if the text does not fit.
+| Failure reason | Cause |
+|---|---|
+| `invalidOptions` | An option is outside its values, or the encoding is `kanji` or `eci` |
+| `unsupportedText` | The selected `encoding` cannot hold a character of the text |
+| `textTooLong` | The text does not fit in the selected version, or in version 40 |
 
 ## Read a code
 
@@ -120,36 +131,40 @@ void main() {
     format: ImageFormat.rgba,
   );
 
-  for (final result in QrDecoder.decodeMulti(image)) {
-    print('${result.text} at ${result.bounds}');
+  switch (QrDecoder.decode(image)) {
+    case QrSuccess(value: final codes):
+      for (final code in codes) {
+        print('${code.text} at ${code.bounds}');
+      }
+    case QrFailure(:final reason, :final message):
+      print('Cannot decode the image: $reason, $message');
   }
 }
 ```
 
-| Method | Returns | If there is no code |
-|---|---|---|
-| `QrDecoder.decode` | The most prominent code | Throws an `Exception` |
-| `QrDecoder.decodeMulti` | Every code that it can read | Returns an empty list |
+`QrDecoder.decode` returns a `QrResult` with the list of the codes that it can read. The list is empty if the image has
+no code. It skips a code that it cannot read.
 
-`decodeMulti` searches more thoroughly, so it also reads codes that `decode` cannot find, but it needs more time. For the
-best chance to read one code, use `decodeMulti` with `stopAtFirst`.
+| Failure reason | Cause |
+|---|---|
+| `invalidOptions` | A value of `QrResultImageOptions` is not valid |
+| `invalidImage` | `data` is shorter than the size, `bytesPerRow` and `pixelStride` need |
+| `imageTooSmall` | A side of the image is less than 40 pixels |
 
-Both methods throw an `ArgumentError` for options that are not valid.
-
-Use `QrDecodeOptions` to choose what `decodeMulti` returns:
+Use `QrDecodeOptions` to choose what `decode` returns:
 
 ```dart
 // One result for each label, also if two labels have the same text.
-final labels = QrDecoder.decodeMulti(image, options: const QrDecodeOptions(uniqueOnly: false));
+final labels = QrDecoder.decode(image, options: const QrDecodeOptions(uniqueOnly: false));
 
-// Stop when one code is found.
-final first = QrDecoder.decodeMulti(image, options: const QrDecodeOptions(stopAtFirst: true)).firstOrNull;
+// Stop when one code is found. This is much faster if one code is sufficient.
+final first = QrDecoder.decode(image, options: const QrDecodeOptions(stopAtFirst: true)).valueOrNull?.firstOrNull;
 ```
 
-| Option | Effect on `decodeMulti` | Default |
+| Option | Effect on `decode` | Default |
 |---|---|---|
 | `uniqueOnly` | Returns only one code for each text | `true` |
-| `stopAtFirst` | Stops when it has one code | `false` |
+| `stopAtFirst` | Stops when it has one code. It first tries a fast search for the most prominent code | `false` |
 
 ### From a camera
 
@@ -172,11 +187,16 @@ Future<void> startScanning(CameraController controller, QrWorker worker) async {
       bytesPerRow: plane.bytesPerRow,
     );
 
-    try {
-      final result = await worker.decode(image);
-      print('Found: ${result.text}');
-    } on Exception {
-      // The frame has no code, or a newer frame replaced it.
+    switch (await worker.decode(image)) {
+      case QrSuccess(value: final codes):
+        for (final code in codes) {
+          print('Found: ${code.text}');
+        }
+      case QrFailure(reason: QrFailureReason.superseded):
+        // A newer frame replaced this frame.
+        break;
+      case QrFailure(:final message):
+        print('Cannot decode the frame: $message');
     }
   });
 }
@@ -193,7 +213,9 @@ final worker = await QrWorker.spawn();
 await worker.dispose();
 ```
 
-After `dispose`, each request completes with an `Exception`.
+A request of the worker never completes with an error. It completes with a `QrFailure` if a newer frame replaced it
+(`superseded`), if the worker is disposed (`workerDisposed`), or if the isolate had an unexpected problem
+(`workerFailed`).
 
 The [`example`](example) folder has a complete Android app with this code. It draws a box around each code on the
 camera preview, keeps a list of the codes, shows the decode time and the frames per second, and lets you change the
@@ -207,7 +229,7 @@ collector less work. Do not share a state between isolates. `QrWorker` already h
 ```dart
 final state = QrDecoderState();
 
-List<QrDecodeResult> readFrame(QrImage frame) => QrDecoder.decodeMulti(frame, state: state);
+QrResult<List<QrDecodeResult>> readFrame(QrImage frame) => QrDecoder.decode(frame, state: state);
 ```
 
 ### Pixels with padding
@@ -230,15 +252,17 @@ final image = QrImage(
 The options can ask for an image of each code:
 
 ```dart
-final result = QrDecoder.decode(
+final codes = QrDecoder.decode(
   image,
   options: const QrDecodeOptions(
     resultImage: QrResultImageOptions(mode: QrResultImageMode.crop, padding: 8, maxDimension: 256),
   ),
-);
+).valueOrNull ?? const [];
 
-final crop = result.resultImage!;
-print('${crop.width}×${crop.height} pixels, ${crop.data.length} bytes');
+for (final code in codes) {
+  final crop = code.resultImage!;
+  print('${crop.width}×${crop.height} pixels, ${crop.data.length} bytes');
+}
 ```
 
 | `mode` | Image | `format` |
@@ -252,10 +276,25 @@ print('${crop.width}×${crop.height} pixels, ${crop.data.length} bytes');
 The default `format` is `source`, so set it for `normalized` and `modules`. `padding` applies only to `crop`.
 `maxDimension` makes a large image smaller, but never makes an image larger.
 
+## Errors
+
+pure_qr never throws. Each operation that can fail returns a `QrResult`, which is a `QrSuccess` with a value or a
+`QrFailure` with a `reason` and a `message`. A `switch` on a `QrResult` must handle both cases, so the analyzer tells you
+if you forget the failure:
+
+```dart
+final text = switch (QrDecoder.decodeBitmap(modules)) {
+  QrSuccess(:final value) => value.text,
+  QrFailure(:final reason) => 'No text: $reason',
+};
+```
+
+Use `valueOrNull` if the cause of a failure does not matter, and `map` to change the value of a success.
+
 ## Replace the codec in your tests
 
-`encodeQR` and `QrDecoder` are static, so a test cannot replace them. `QrCodec` has the same functions as methods of an
-object. Give it to your class:
+`encodeQR` and `QrDecoder` are static, so a test cannot replace them. `QrCodec` has one method to encode and one method
+to decode. Give it to your class:
 
 ```dart
 class TicketPrinter {
@@ -263,7 +302,7 @@ class TicketPrinter {
 
   final QrCodec codec;
 
-  Bitmap print(String id) => codec.encodeQR(text: id);
+  Bitmap? print(String id) => codec.encode(text: id).valueOrNull;
 }
 ```
 
@@ -272,7 +311,14 @@ Then a test gives its own class, or a mock of a package such as [`mocktail`](htt
 ```dart
 class FakeCodec extends Fake implements QrCodec {
   @override
-  Bitmap encodeQR({required String text, QrOpts? opts}) => Bitmap.fromString('X');
+  QrResult<Bitmap> encode({required String text, QrOpts? opts}) => QrSuccess(Bitmap(width: 21, height: 21));
+
+  @override
+  QrResult<List<QrDecodeResult>> decode(
+    QrImage image, {
+    QrDecoderState? state,
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) => const QrFailure(.imageTooSmall);
 }
 ```
 
@@ -283,17 +329,18 @@ implemented in the same way.
 
 | Symbol | Purpose |
 |---|---|
-| `encodeQR` | Encodes text to a `Bitmap` |
-| `QrCodec` | The same functions as methods, which a test can replace: `encodeQR`, `decodeQR`, `decodeMultiQR` |
+| `encodeQR` | Encodes text to a `QrResult<Bitmap>` |
+| `QrCodec` | `encode` and `decode` as methods, which a test can replace |
 | `QrOpts` | The options of `encodeQR` |
-| `Bitmap` | A grid of modules: `get`, `width`, `height`, `scale`, `border`, `toASCII` |
+| `Bitmap` | A grid of modules: `get`, `width`, `height`, `scale`, `border`, `toASCII`, and `parse` to read `toString` |
 | `QrImage` | The pixels to decode: `width`, `height`, `data`, `format`, `bytesPerRow`, `pixelStride` |
-| `QrDecoder` | Decodes one code (`decode`) or every code (`decodeMulti`) |
+| `QrDecoder` | Decodes the codes of an image (`decode`), or the modules of one code (`decodeBitmap`) |
 | `QrDecodeResult` | `text`, `bounds`, `points`, `version`, `size`, `ecc`, `mask`, `moduleSize`, `resultImage` |
 | `QrDecodeOptions`, `QrResultImageOptions` | Choose which codes to return, and ask for an image of the code |
 | `QrResultImage` | The image of the code, and its `sourceRect` in the source |
 | `QrDecoderState` | Buffers to reuse between decodes |
-| `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `decodeMulti`, `dispose` |
+| `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `dispose` |
+| `QrResult`, `QrSuccess`, `QrFailure`, `QrFailureReason` | The result of an operation that can fail |
 
 ## How it works
 
@@ -331,7 +378,7 @@ flowchart TD
 
 ### From pixels to text
 
-`decodeMulti` searches for codes in several forms of the image, because a code can be clear in one form and not in
+`decode` searches for codes in several forms of the image, because a code can be clear in one form and not in
 another. It creates the next form only when it needs it, so `stopAtFirst` can save much work.
 
 ```mermaid
@@ -362,9 +409,9 @@ flowchart TD
 - **Groups of three.** Many groups in a photo with many codes are not one code. The distances, the angle and the timing
   patterns reject most of them before the decoder reads the modules.
 - **Perspective.** The centers of the three patterns and a fourth point, usually an alignment pattern, give the position
-  of every module, also if the camera saw the code from the side. Paper is not always flat, so `decodeMulti` also reads a
+  of every module, also if the camera saw the code from the side. Paper is not always flat, so `decode` also reads a
   code of version 7 or larger in cells, with an alignment pattern at the corners of each cell.
-- **Second and third pass.** If some finder patterns are not in a code after all the forms, `decodeMulti` tries them
+- **Second and third pass.** If some finder patterns are not in a code after all the forms, `decode` tries them
   again. It bends the grid until the fixed patterns have the correct colors and each module has one color. This reads
   codes on bottles. If the code is not sharp, it calculates how much light each module gets from its neighbors, and
   removes it. Then it takes the patterns in pairs, and searches the third pattern, which can be
@@ -372,7 +419,8 @@ flowchart TD
 - **Repair.** Reed-Solomon corrects the wrong modules. If there are too many, the group is not a code or the code is too
   damaged, and the decoder continues with the next group.
 
-`decode` is simpler: it uses only the image at its full size and its negative, and reads the most prominent code.
+With `stopAtFirst`, `decode` first tries a simpler search: it uses only the image at its full size and its negative, and
+reads the most prominent code. If that search reads no code, `decode` continues with the passes above.
 
 ## Performance
 
@@ -390,7 +438,8 @@ the same pixels. Lower is better.
 | Decode version 40 (362×362) | 0.771 ms | 0.807 ms | 1.185 ms |
 
 - **JIT** is `dart run` and the debug mode of Flutter. **AOT** is a compiled program and the release mode of Flutter.
-- Each time is the average of one operation in 1 second, and the median of 5 rounds.
+- Each time is the average of one operation in 1 second, and the median of 5 rounds. The decode of pure_qr uses
+  `stopAtFirst`, because `qr` also reads one code.
 - A reused `QrDecoderState` gave almost the same times. It saves memory allocations, not time.
 - Versions: Dart 3.14.2, Node 25.2.1, and `qr` at commit
   [`0ba1015`](https://github.com/paulmillr/qr/commit/0ba1015), 5 commits after 0.7.2.
@@ -403,7 +452,7 @@ task benchmark:compare
 
 ### Codes in photos
 
-`decodeMulti` reads 1187 of the 1227 marked codes (97%) in the photos of [BoofCV](https://boofcv.org). The photos are
+`decode` reads 1187 of the 1227 marked codes (97%) in the photos of [BoofCV](https://boofcv.org). The photos are
 difficult on purpose. The time is for one photo, with AOT.
 
 | Photos | Codes read | Time |
@@ -435,7 +484,7 @@ task benchmark:detection
 
 ### Many codes in one image
 
-`decodeMulti` has no limit on the number of codes. These images have one code in each cell of a grid, each at a random
+`decode` has no limit on the number of codes. These images have one code in each cell of a grid, each at a random
 angle and with a random module size. The codes are sharp, so the time shows the speed of the search. The time is the
 median of 3 reads, with AOT.
 
@@ -463,8 +512,8 @@ task fixtures   # Get the git submodules with the test fixtures (one time)
 task check      # Run every check: format, analysis, imports, style, workflows and tests
 task coverage   # Run the tests and write coverage/lcov.info
 task benchmark  # Run the benchmarks of pure_qr
-task benchmark:detection  # Count the codes that decodeMulti reads in photos
-task benchmark:many       # Time decodeMulti on images with hundreds or thousands of codes
+task benchmark:detection  # Count the codes that QrDecoder.decode reads in photos
+task benchmark:many       # Time QrDecoder.decode on images with hundreds or thousands of codes
 task example    # Check the Android example app (needs Flutter)
 ```
 

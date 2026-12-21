@@ -45,11 +45,11 @@ void main() {
   });
 
   test('a saved run stays after a reset', () {
-    final stats = statsOf([10, 20, 30])..saveRun('Multi · worker');
+    final stats = statsOf([10, 20, 30])..saveRun('All codes · worker');
 
     stats.reset();
 
-    expect(stats.saved.single, (label: 'Multi · worker', medianMs: 20.0, codesPerFrame: 2.0));
+    expect(stats.saved.single, (label: 'All codes · worker', medianMs: 20.0, codesPerFrame: 2.0));
     expect(stats.medianMs, isNull);
   });
 }

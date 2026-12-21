@@ -15,13 +15,19 @@ Write a public function like Clojure's thread macros:
 The public function reads top to bottom as a short list of steps. Each step is a private function (or method) whose name says what it does. The details live in the steps, not in the public function. A reader learns what the function does from the public function alone, and reads a step only to learn how.
 
 ```dart
-Bitmap encodeQR({required String text, QrOpts? opts}) {
+QrResult<Bitmap> encodeQR({required String text, QrOpts? opts}) {
   final options = opts ?? const QrOpts();
+  if (options.problem case final problem?) return QrFailure(.invalidOptions, problem);
   final encoding = options.encoding ?? QrInfo.detectType(text);
-  final version = options.version ?? _smallestVersion(options.ecc, encoding, text);
-  final data = encodeBytes(version: version, ecc: options.ecc, data: text, type: encoding);
+  final segment = Segment.encode(text, type: encoding, encoder: utf8ToBytes);
+  if (segment == null) return QrFailure(.unsupportedText, 'the encoding ${encoding.name} cannot hold the text');
+  final version = options.version ?? _smallestVersion(segment, options.ecc);
+  if (version == null || !segment.fits(version: version, ecc: options.ecc)) {
+    return QrFailure(.textTooLong, 'the text does not fit in version ${version ?? 40} with ${options.ecc.name} ecc');
+  }
+  final data = encodeBytes(segment, version: version, ecc: options.ecc);
   final code = drawQRBest(version: version, ecc: options.ecc, data: data, maskIdx: options.mask);
-  return _applyLayout(options, code);
+  return QrSuccess(_applyLayout(options, code));
 }
 ```
 
@@ -105,11 +111,15 @@ Data last lets the older arguments be bound once and the function be used as a s
 
 ## Errors
 
-- **Wrong use by the caller** throws an `ArgumentError` with the name of the argument: a size of zero, a negative padding, a version outside 1 to 40.
-- **Input that cannot be processed** throws an `Exception` with a message that tells what failed: a text that is too long, an image with no code.
-- **Check early.** Check the arguments at the start of the public function, before any work.
-- **Catch with a type:** `on Exception catch (_)`. An `Error` is a bug, so don't hide it. A decode step may catch an `Exception` to try the next strategy; say in a comment which failure it expects.
-- **Document it.** The doc comment of a public function says what it throws and when.
+Dart does not make a caller handle an exception, so the package never throws. `task style` fails on a `throw` or a `rethrow` in `lib`.
+
+- **A public operation that can fail returns a `QrResult`:** a `QrSuccess` with the value, or a `QrFailure` with a `QrFailureReason` and a message that tells what failed. A caller reads it with an exhaustive `switch`.
+- **Wrong use by the caller is a failure too:** a negative padding, a version outside 1 to 40. Give it the reason `invalidOptions`, `invalidImage` or `invalidBitmap`. An options class has a `problem` getter that describes the first value that is not valid.
+- **A constructor cannot fail.** Make the value safe (a `Bitmap` with a negative side has no modules), or use a static method that returns a `QrResult`, such as `Bitmap.parse`.
+- **An internal step returns `null`** when it cannot continue, for example a trio that is not a code. The caller then tries the next strategy. Use a `QrResult` inside the package only if the caller needs the reason.
+- **A precondition is a documented contract**, not a check: "Make sure that the segment fits in the code." The public function checks its input before any work, so that the internal steps get valid values.
+- **Catch only what a platform library throws**, with a type, and say in a comment why. A new failure of the package gets a value of `QrFailureReason`.
+- **Document it.** The doc comment of a public function says which reasons it gives and when.
 
 ## Types
 
@@ -232,7 +242,7 @@ Tests can repeat themselves. A test that reads well on its own beats a shared he
 
 - A comment says **why**, not what. If a comment explains what the code does, rename or extract until it doesn't need to.
 - Don't leave code in comments, and don't leave notes about how the code was written. Git keeps the history.
-- Every public API has a `///` doc comment: what it does, what it returns, and what it throws. The lint `public_member_api_docs` enforces this.
+- Every public API has a `///` doc comment: what it does, what it returns, and how it fails. The lint `public_member_api_docs` enforces this.
 - Comments are in ASD-STE100; see [AGENTS.md](AGENTS.md#code-comments-asd-ste100).
 
 ## Tests

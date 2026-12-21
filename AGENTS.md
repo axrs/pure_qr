@@ -100,7 +100,7 @@ Each symbol that `lib/pure_qr.dart` exports is public API. Some exports have no 
 
 - **No runtime dependencies.** `pubspec.yaml` has no `dependencies`, and `lib` imports no other package, not even `package:meta`. `task imports` checks this.
 - **No platform libraries.** `lib` does not import `dart:io`, `dart:ffi`, `dart:ui` or a web library. The input is raw pixels; loading an image is the work of the app. Only the files of the worker import `dart:isolate`.
-- **Errors.** Wrong use by the caller throws an `ArgumentError`. Input that cannot be encoded or decoded throws an `Exception`. `QrDecoder.decodeMulti` returns an empty list when it finds no code, and skips a code that it cannot decode. See [GUIDELINES.md](GUIDELINES.md#errors).
+- **No throwing.** `lib` has no `throw` and no `rethrow`; `task style` fails on one. A public operation that can fail returns a `QrResult`: a `QrSuccess`, or a `QrFailure` with a `QrFailureReason`. Wrong use by the caller is a failure too. Internal steps return `null` when they cannot continue. `QrDecoder.decode` returns an empty list when it finds no code, and skips a code that it cannot decode. See [GUIDELINES.md](GUIDELINES.md#errors).
 - **State is optional and not shared.** `QrDecoderState` only reuses buffers: a decode with a state gives the same result as a decode without it. One state belongs to one isolate.
 - **The worker mirrors the decoder.** `QrWorker` sends options and results between isolates as maps. When you add a field to `QrImage`, `QrDecodeOptions` or `QrDecodeResult`, add it to both functions for that type in `worker_messages.dart`, with a test.
 - **Performance is a feature.** Measure a change to a hot path with `task benchmark` before and after, and report the two results. See [GUIDELINES.md](GUIDELINES.md#hot-paths).
@@ -127,7 +127,7 @@ The rules that matter most:
 // STE:
 /// Reads the brightness of each pixel.
 ///
-/// Throws an [Exception] if the image is too small.
+/// Returns `null` if the image is too small.
 ```
 
 A doc comment must still give the information that the reader needs. If STE makes a sentence unclear, write two short sentences. Don't remove the information.
