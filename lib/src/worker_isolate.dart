@@ -3,6 +3,7 @@ import 'dart:isolate';
 
 import 'package:pure_qr/src/decoder.dart';
 import 'package:pure_qr/src/decoder_state.dart';
+import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/worker_messages.dart';
 
 /// The message that stops the isolate.
@@ -26,19 +27,12 @@ Future<void> _serve(SendPort replyTo) async {
 
 Message _respond(QrDecoderState state, Message request) {
   try {
-    return {'results': _decode(state, request)};
-    // The isolate must continue after an error, because the next request can be correct.
+    final image = readImage(request['image']! as Message);
+    final options = readOptions(request['options']! as Message);
+    return writeResponse(QrDecoder.decode(image, state: state, options: options));
+    // The isolate must continue after an unexpected problem, because the next request can be correct.
     // ignore: avoid_catches_without_on_clauses
   } catch (error) {
-    return {'error': '$error'};
+    return writeResponse(QrFailure(.workerFailed, '$error'));
   }
-}
-
-List<Message> _decode(QrDecoderState state, Message request) {
-  final image = readImage(request['image']! as Message);
-  final options = readOptions(request['options']! as Message);
-  final results = request['multi']! as bool
-      ? QrDecoder.decodeMulti(image, state: state, options: options)
-      : [QrDecoder.decode(image, state: state, options: options)];
-  return [for (final result in results) writeResult(result)];
 }

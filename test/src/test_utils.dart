@@ -4,6 +4,32 @@ import 'dart:typed_data';
 import 'package:image/image.dart' as img;
 import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr/src/bitmap.dart';
+import 'package:test/test.dart';
+
+/// Returns the value of [result]. If [result] is a failure, the test fails.
+T successOf<T>(QrResult<T> result) => switch (result) {
+  QrSuccess(:final value) => value,
+  final QrFailure<T> failure => fail('Expected a success, but got $failure'),
+};
+
+/// Returns the codes that `QrDecoder.decode` reads in [image]. If the decode fails, the test fails.
+List<QrDecodeResult> decodeAll(
+  QrImage image, {
+  QrDecoderState? state,
+  QrDecodeOptions options = const QrDecodeOptions(),
+}) => successOf(QrDecoder.decode(image, state: state, options: options));
+
+/// Returns the first code that `QrDecoder.decode` reads in [image], with `stopAtFirst`. If there is no code, the test
+/// fails.
+QrDecodeResult decodeFirst(
+  QrImage image, {
+  QrDecoderState? state,
+  QrDecodeOptions options = const QrDecodeOptions(),
+}) {
+  final first = QrDecodeOptions(resultImage: options.resultImage, uniqueOnly: options.uniqueOnly, stopAtFirst: true);
+  final results = decodeAll(image, state: state, options: first);
+  return results.isEmpty ? fail('The image has no code that the decoder can read') : results.first;
+}
 
 /// Reads the JPEG file at [path].
 QrImage readJPEG(String path) => _toQrImage(img.decodeJpg(File(path).readAsBytesSync()), path);

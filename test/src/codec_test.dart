@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:pure_qr/pure_qr.dart';
 import 'package:test/test.dart';
 
@@ -21,18 +23,11 @@ class _FakeCodec implements QrCodec {
   Bitmap encodeQR({required String text, QrOpts? opts}) => Bitmap(width: 1, height: 1);
 
   @override
-  QrDecodeResult decodeQR(
+  QrResult<List<QrDecodeResult>> decode(
     QrImage image, {
     QrDecoderState? state,
     QrDecodeOptions options = const QrDecodeOptions(),
-  }) => _fakeResult;
-
-  @override
-  List<QrDecodeResult> decodeMultiQR(
-    QrImage image, {
-    QrDecoderState? state,
-    QrDecodeOptions options = const QrDecodeOptions(),
-  }) => [_fakeResult];
+  }) => const QrSuccess([_fakeResult]);
 }
 
 void main() {
@@ -46,21 +41,32 @@ void main() {
     expect(result.toString(), code.toString());
   });
 
-  test('decodeQR reads one code', () {
-    expect(codec.decodeQR(image).text, 'CODEC');
+  test('decode reads the code', () {
+    expect(decodeTexts(codec.decode(image)), ['CODEC']);
   });
 
-  test('decodeMultiQR gives the options to the decoder', () {
+  test('decode gives the options to the decoder', () {
     const options = QrDecodeOptions(resultImage: QrResultImageOptions(mode: .crop));
 
-    final results = codec.decodeMultiQR(image, options: options);
+    final results = successOf(codec.decode(image, options: options));
 
     expect(results.single.resultImage?.mode, QrResultImageMode.crop);
+  });
+
+  test('decode gives the failure of the decoder', () {
+    final small = QrImage(width: 10, height: 10, data: Uint8List(100), format: .grayscale);
+
+    expect(codec.decode(small), isA<QrFailure<List<QrDecodeResult>>>());
   });
 
   test('a test can replace the codec with its own class', () {
     final QrCodec fake = _FakeCodec();
 
-    expect(fake.decodeQR(image).text, 'fake');
+    expect(decodeTexts(fake.decode(image)), ['fake']);
   });
 }
+
+/// Returns the texts of a decode that succeeded.
+List<String> decodeTexts(QrResult<List<QrDecodeResult>> result) => [
+  for (final code in successOf(result)) code.text,
+];

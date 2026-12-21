@@ -27,7 +27,11 @@ void Function() _operationOf(Workload workload) {
   final image = QrImage(width: workload.side, height: workload.side, data: data, format: .grayscale);
   final state = workload.reuse ? QrDecoderState() : null;
   return () {
-    final text = QrDecoder.decode(image, state: state).text;
+    final text = QrDecoder.decode(
+      image,
+      state: state,
+      options: const QrDecodeOptions(stopAtFirst: true),
+    ).valueOrNull?.firstOrNull?.text;
     if (text != workload.text) throw StateError('${workload.name}: the text is wrong');
   };
 }

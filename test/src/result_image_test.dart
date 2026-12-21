@@ -17,10 +17,10 @@ void main() {
   );
 
   QrResultImage decodeWith(QrResultImageOptions options) =>
-      QrDecoder.decode(image, options: QrDecodeOptions(resultImage: options)).resultImage!;
+      decodeFirst(image, options: QrDecodeOptions(resultImage: options)).resultImage!;
 
   test('the default options give no image', () {
-    expect(QrDecoder.decode(image).resultImage, isNull);
+    expect(decodeFirst(image).resultImage, isNull);
   });
 
   test('the mode full gives the pixels of the input', () {
@@ -67,7 +67,7 @@ void main() {
       resultImage: QrResultImageOptions(mode: .full, format: .rgba),
     );
 
-    final result = QrDecoder.decode(rgb, options: options).resultImage!;
+    final result = decodeFirst(rgb, options: options).resultImage!;
 
     expect((result.format, result.pixelStride), (QrResultImageFormat.rgba, 4));
     expect(result.data, hasLength(rgb.width * rgb.height * 4));
@@ -76,17 +76,17 @@ void main() {
   test('decodeMulti gives each result an image', () {
     const options = QrDecodeOptions(resultImage: QrResultImageOptions(mode: .full));
 
-    expect(QrDecoder.decodeMulti(image, options: options).single.resultImage, isNotNull);
+    expect(decodeAll(image, options: options).single.resultImage, isNotNull);
   });
 
   test('the description of a result says that it has an image', () {
     const options = QrDecodeOptions(resultImage: QrResultImageOptions(mode: .full));
 
-    expect('${QrDecoder.decode(image, options: options)}', contains('resultImage: present'));
+    expect('${decodeFirst(image, options: options)}', contains('resultImage: present'));
   });
 
   test('the description of a result says that it has no image', () {
-    expect('${QrDecoder.decode(image)}', contains('resultImage: null'));
+    expect('${decodeFirst(image)}', contains('resultImage: null'));
   });
 
   test('the description of a rectangle has its position and its size', () {
@@ -102,15 +102,19 @@ void main() {
   ];
   for (final (mode, format) in unsupported) {
     test('the mode ${mode.name} does not support the format ${format.name}', () {
-      expect(QrResultImageOptions(mode: mode, format: format).validate, throwsArgumentError);
+      expect(QrResultImageOptions(mode: mode, format: format).problem, contains('does not support'));
     });
   }
 
-  test('a negative padding is an error', () {
-    expect(() => QrResultImageOptions(padding: -1), throwsA(isA<AssertionError>()));
+  test('a negative padding is a problem', () {
+    expect(const QrResultImageOptions(padding: -1).problem, contains('padding'));
   });
 
-  test('a maximum dimension of 0 is an error', () {
-    expect(() => QrResultImageOptions(maxDimension: 0), throwsA(isA<AssertionError>()));
+  test('a maximum dimension of 0 is a problem', () {
+    expect(const QrResultImageOptions(maxDimension: 0).problem, contains('maxDimension'));
+  });
+
+  test('valid options have no problem', () {
+    expect(const QrResultImageOptions(mode: .crop, padding: 2, maxDimension: 10).problem, isNull);
   });
 }

@@ -6,6 +6,7 @@ import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/encode_qr.dart' as functions;
 import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/opts.dart';
+import 'package:pure_qr/src/result.dart';
 
 /// Generates and reads QR codes with methods that a test can replace.
 ///
@@ -19,16 +20,9 @@ interface class QrCodec {
   Bitmap encodeQR({required String text, QrOpts? opts}) => functions.encodeQR(text: text, opts: opts);
 
   /// Does the same as [QrDecoder.decode].
-  QrDecodeResult decodeQR(
+  QrResult<List<QrDecodeResult>> decode(
     QrImage image, {
     QrDecoderState? state,
     QrDecodeOptions options = const QrDecodeOptions(),
   }) => QrDecoder.decode(image, state: state, options: options);
-
-  /// Does the same as [QrDecoder.decodeMulti].
-  List<QrDecodeResult> decodeMultiQR(
-    QrImage image, {
-    QrDecoderState? state,
-    QrDecodeOptions options = const QrDecodeOptions(),
-  }) => QrDecoder.decodeMulti(image, state: state, options: options);
 }

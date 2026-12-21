@@ -30,19 +30,19 @@ void main() {
     test('decodeBitmap reads a $encoding text', () {
       final code = encodeQR(text: text, opts: const QrOpts(border: 0));
 
-      expect(QrDecoder.decodeBitmap(code), text);
+      expect(successOf(QrDecoder.decodeBitmap(code)).text, text);
     });
   }
 
-  test('decodeBitmap throws an Exception for a code with a border', () {
-    expect(() => QrDecoder.decodeBitmap(encodeQR(text: 'HELLO BORDER')), throwsException);
+  test('decodeBitmap fails for a code with a border', () {
+    expect(QrDecoder.decodeBitmap(encodeQR(text: 'HELLO BORDER')), isA<QrFailure<QrCodeContent>>());
   });
 
-  test('decodeBitmap throws an Exception for a bitmap with no code', () {
-    expect(() => QrDecoder.decodeBitmap(Bitmap(width: 25, height: 25)), throwsException);
+  test('decodeBitmap fails for a bitmap with no code', () {
+    expect(QrDecoder.decodeBitmap(Bitmap(width: 25, height: 25)), isA<QrFailure<QrCodeContent>>());
   });
 
-  test('decodeBitmap throws an Exception for a code whose code words are all 0', () {
+  test('decodeBitmap fails for a code whose code words are all 0', () {
     final code = drawTemplate(version: 1, ecc: .low, maskIdx: 0);
     zigzag(
       tpl: drawTemplate(version: 1, ecc: .low, maskIdx: 0),
@@ -50,48 +50,42 @@ void main() {
       fn: (x, y, isInverted) => code.set(x: x, y: y, v: isInverted),
     );
 
-    expect(
-      () => QrDecoder.decodeBitmap(code),
-      throwsException,
-    );
+    expect(QrDecoder.decodeBitmap(code), isA<QrFailure<QrCodeContent>>());
   });
 
-  test('decodeBitmap throws an Exception for a code that starts with an unknown mode', () {
+  test('decodeBitmap fails for a code that starts with an unknown mode', () {
     final data = Uint8List(16)..[0] = 0xD0;
     final words = Uint8List.fromList([...data, ...const Rs(eccWords: 10).encode(data)]);
     final code = drawQR(version: 1, ecc: .medium, data: words, maskIdx: 0);
 
-    expect(
-      () => QrDecoder.decodeBitmap(code),
-      throwsException,
-    );
+    expect(QrDecoder.decodeBitmap(code), isA<QrFailure<QrCodeContent>>());
   });
 
   test('decodeBitmap reads a code with no text', () {
-    expect(QrDecoder.decodeBitmap(encodeQR(text: '', opts: const QrOpts(border: 0))), isEmpty);
+    expect(successOf(QrDecoder.decodeBitmap(encodeQR(text: '', opts: const QrOpts(border: 0)))).text, isEmpty);
   });
 
   test('decodeBitmap reads a code with 3 errors in one copy of the version information', () {
     final code = _version7('TEST');
     _flip(code, [for (var y = 0; y < 3; y++) (x: code.width - 9, y: y)]);
 
-    expect(QrDecoder.decodeBitmap(code), 'TEST');
+    expect(successOf(QrDecoder.decodeBitmap(code)).text, 'TEST');
   });
 
-  test('decodeBitmap throws an Exception if the two copies of the version information have 6 errors', () {
+  test('decodeBitmap fails if the two copies of the version information have 6 errors', () {
     final code = _version7('TEST');
     final far = code.width - 10;
     _flip(code, [
       for (var i = 0; i < 6; i++) ...[(x: far, y: i), (x: i, y: far)],
     ]);
 
-    expect(() => QrDecoder.decodeBitmap(code), throwsException);
+    expect(QrDecoder.decodeBitmap(code), isA<QrFailure<QrCodeContent>>());
   });
 
-  test('decode throws an Exception for an image with no code', () {
+  test('decode gives no code for an image with no code', () {
     final image = imageOf((_, _) => 0, width: 100, height: 100, format: .rgb);
 
-    expect(() => QrDecoder.decode(image), throwsException);
+    expect(decodeAll(image), isEmpty);
   });
 
   test('decode reads a code of version 7 from an RGB image', () {
@@ -101,7 +95,7 @@ void main() {
       opts: const QrOpts(version: 7, ecc: .high),
     );
 
-    expect(QrDecoder.decode(imageOfBitmap(code, format: .rgb)).text, text);
+    expect(decodeFirst(imageOfBitmap(code, format: .rgb)).text, text);
   });
 
   group('the result of decode', () {
@@ -110,7 +104,7 @@ void main() {
 
     setUp(() {
       const opts = QrOpts(version: 2, ecc: .quartile, mask: 5, scale: scale, border: 4);
-      result = QrDecoder.decode(imageOfBitmap(encodeQR(text: 'BOUNDS TEST', opts: opts)));
+      result = decodeFirst(imageOfBitmap(encodeQR(text: 'BOUNDS TEST', opts: opts)));
     });
 
     test('has the properties of the code', () {
@@ -131,7 +125,7 @@ void main() {
   });
 
   test('decodeMulti gives each code its own bounds', () {
-    final results = QrDecoder.decodeMulti(imageOfCodes(['Alpha', 'Beta']));
+    final results = decodeAll(imageOfCodes(['Alpha', 'Beta']));
     final bounds = {for (final result in results) result.text: result.bounds};
 
     expect(bounds.keys, unorderedEquals(['Alpha', 'Beta']));

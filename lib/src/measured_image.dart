@@ -8,8 +8,8 @@ import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/threshold.dart';
 
-/// The smallest side of an image, in blocks. The window of the threshold has this size.
-const _minBlocks = 5;
+/// The smallest side of an image, in pixels. The window of the threshold has a side of 5 blocks.
+const kMinImageSide = 5 * BlockGrid.side;
 
 /// The brightness of an image and the measurements of its blocks.
 ///
@@ -25,9 +25,8 @@ final class MeasuredImage {
 
   /// Measures [image]. The result uses the [buffers], so it is not valid after the next image.
   ///
-  /// Throws an [Exception] if the data of the image is too short, or if the image is too small.
+  /// Make sure that the image has the data for its size, and the side [kMinImageSide] or more.
   factory MeasuredImage.of(QrImage image, {required DecoderBuffers buffers}) {
-    _checkImage(image);
     final grid = BlockGrid(width: image.width, height: image.height);
     final brightness = buffers.brightness(image.width * image.height);
     writeBrightness(image, out: brightness);
@@ -82,15 +81,6 @@ final class MeasuredImage {
       }
     }
   }
-}
-
-void _checkImage(QrImage image) {
-  final QrImage(:width, :height, :data) = image;
-  if (data.length < (height - 1) * image.bytesPerRow + width * image.pixelStride) {
-    throw Exception('toBitmap: image data length (${data.length}) is less than expected');
-  }
-  const minSide = BlockGrid.side * _minBlocks;
-  if (width < minSide || height < minSide) throw Exception('image too small');
 }
 
 /// Writes a byte for each row of a block to [out]. A bit of it is set if the pixel is not brighter than [cut].

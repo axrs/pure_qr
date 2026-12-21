@@ -31,6 +31,7 @@
 - feature: read an image with thousands of codes in a tenth of the time
 - fix!: stop exporting the low-level parts of the encoder and decoder
 - feature: add QrResult, a success or a failure with its cause
+- feature!: decode with one method that returns a QrResult of the codes
 
 ## 1.0.0
 

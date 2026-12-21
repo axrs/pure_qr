@@ -31,7 +31,7 @@ void main() {
     var results = <QrDecodeResult>[];
     for (var round = 0; round < _rounds; round++) {
       final watch = Stopwatch()..start();
-      results = QrDecoder.decodeMulti(image);
+      results = QrDecoder.decode(image).valueOrNull ?? const [];
       times.add(watch.elapsedMilliseconds);
     }
     times.sort();

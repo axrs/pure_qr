@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:pure_qr/src/decode_options.dart';
 import 'package:pure_qr/src/decode_result.dart';
 import 'package:pure_qr/src/image.dart';
+import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/worker_isolate.dart';
 import 'package:pure_qr/src/worker_messages.dart';
 
@@ -12,7 +13,9 @@ import 'package:pure_qr/src/worker_messages.dart';
 /// Use [spawn] to create a worker, and [dispose] to stop it.
 ///
 /// The worker decodes one image at a time. If it is busy, the next image waits. A newer image then replaces the image
-/// that waits, and the request for the older image completes with an [Exception].
+/// that waits, and the request for the older image completes with a [QrFailure] with [QrFailureReason.superseded].
+///
+/// A request never completes with an error.
 class QrWorker {
   QrWorker._({required this._receivePort, required this._sendPort, required Stream<Object?> responses}) {
     _subscription = responses.listen(_handleResponse);
@@ -37,22 +40,15 @@ class QrWorker {
     return ._(receivePort: receivePort, sendPort: sendPort, responses: responses);
   }
 
-  /// Decodes the most prominent QR code in [image]. See `QrDecoder.decode`.
+  /// Decodes the QR codes in [image] in the isolate. The result is the result of `QrDecoder.decode`.
   ///
-  /// The future completes with an [Exception] if the decoder throws, if a newer request replaces this request, or if the
-  /// worker stops.
-  Future<QrDecodeResult> decode(QrImage image, {QrDecodeOptions options = const QrDecodeOptions()}) =>
-      _enqueue(image, options, multi: false).then((results) => results.single);
-
-  /// Decodes all the QR codes in [image]. See `QrDecoder.decodeMulti`, and [decode] for the errors.
-  Future<List<QrDecodeResult>> decodeMulti(QrImage image, {QrDecodeOptions options = const QrDecodeOptions()}) =>
-      _enqueue(image, options, multi: true);
-
-  Future<List<QrDecodeResult>> _enqueue(QrImage image, QrDecodeOptions options, {required bool multi}) {
-    if (_disposed.isCompleted) return .error(Exception('Worker disposed'));
-    final request = _Request(image: image, options: options, multi: multi);
+  /// The result is also a [QrFailure] if a newer request replaces this request, if the worker stops, or if the isolate
+  /// has an unexpected problem.
+  Future<QrResult<List<QrDecodeResult>>> decode(QrImage image, {QrDecodeOptions options = const QrDecodeOptions()}) {
+    if (_disposed.isCompleted) return Future.value(_disposedFailure);
+    final request = _Request(image: image, options: options);
     if (_requests.length > 1) {
-      _requests.removeLast().result.completeError(Exception('Superseded by a newer frame'));
+      _requests.removeLast().result.complete(const QrFailure(.superseded, 'a newer image replaced this image'));
     }
     _requests.add(request);
     if (_requests.length == 1) _send(request);
@@ -63,7 +59,6 @@ class QrWorker {
     _sendPort.send(<String, Object?>{
       'image': writeImage(request.image),
       'options': writeOptions(request.options),
-      'multi': request.multi,
     });
   }
 
@@ -74,19 +69,12 @@ class QrWorker {
     _complete(request, message);
   }
 
-  static void _complete(_Request request, Message response) {
-    if (response['error'] case final String error) {
-      request.result.completeError(Exception(error));
-    } else {
-      request.result.complete([
-        for (final result in response['results']! as List<Object?>) readResult(result! as Message),
-      ]);
-    }
-  }
+  static void _complete(_Request request, Message response) => request.result.complete(readResponse(response));
 
   /// Stops the isolate.
   ///
-  /// The requests that are not complete, and each later request, complete with an [Exception].
+  /// The requests that are not complete, and each later request, complete with a [QrFailure] with
+  /// [QrFailureReason.workerDisposed].
   Future<void> dispose() async {
     if (_disposed.isCompleted) return;
     _disposed.complete();
@@ -95,20 +83,19 @@ class QrWorker {
     // An open port keeps the isolate of the caller alive.
     _receivePort.close();
     for (final request in _requests) {
-      request.result.completeError(Exception('Worker disposed'));
+      request.result.complete(_disposedFailure);
     }
   }
 }
 
+const _disposedFailure = QrFailure<List<QrDecodeResult>>(.workerDisposed, 'the worker is disposed');
+
 /// A decode that an app asked for.
 final class _Request {
-  _Request({required this.image, required this.options, required this.multi});
+  _Request({required this.image, required this.options});
 
   final QrImage image;
   final QrDecodeOptions options;
 
-  /// Is `true` for all the codes, and `false` for one code.
-  final bool multi;
-
-  final Completer<List<QrDecodeResult>> result = Completer();
+  final Completer<QrResult<List<QrDecodeResult>>> result = Completer();
 }

@@ -9,9 +9,6 @@
   "lib/src/painter.dart": {
     "avoid-default-tostring": 2
   },
-  "lib/src/worker.dart": {
-    "avoid-missing-completer-stack-trace": 3
-  },
   "test/src/yomu_fixtures_test.dart": {
     "avoid-misused-test-matchers": 1,
     "move-variable-closer-to-its-usage": 1

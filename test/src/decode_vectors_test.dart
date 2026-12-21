@@ -9,13 +9,8 @@ import 'package:test/test.dart';
 import 'test_utils.dart';
 
 /// Returns the text of the code in [image], or `null` if the decoder cannot read it.
-String? _tryDecode(QrImage image) {
-  try {
-    return QrDecoder.decode(image).text;
-  } on Exception {
-    return null;
-  }
-}
+String? _tryDecode(QrImage image) =>
+    QrDecoder.decode(image, options: const QrDecodeOptions(stopAtFirst: true)).valueOrNull?.firstOrNull?.text;
 
 void main() {
   const decoded = {

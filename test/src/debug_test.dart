@@ -24,7 +24,7 @@ void main() {
     final image = imageOfCodes(['HELLO']);
 
     expect(
-      _printsOf(() => QrDecoder.decode(image)),
+      _printsOf(() => QrDecoder.decode(image, options: const QrDecodeOptions(stopAtFirst: true))),
       containsAll([contains('[QR] QrDecoder.decode'), contains('[QR] Binarizer.toBitmap')]),
     );
   });

@@ -73,7 +73,7 @@ void main() {
   final code = encodeQR(text: _text, opts: const QrOpts(version: 1, border: 4));
   final modules = code.width;
 
-  List<String> read(QrImage image) => [for (final result in QrDecoder.decodeMulti(image)) result.text];
+  List<String> read(QrImage image) => [for (final result in decodeAll(image)) result.text];
 
   test('reads a code with modules of 50 pixels', () {
     final image = _photoOf(code, locate: _flat(modules), side: 50 * modules);
@@ -84,7 +84,7 @@ void main() {
   test('gives the position of a large code in the pixels of the image', () {
     final image = _photoOf(code, locate: _flat(modules), side: 50 * modules);
 
-    final result = QrDecoder.decodeMulti(image).single;
+    final result = decodeAll(image).single;
 
     expect(result.moduleSize, closeTo(50, 1));
     expect(result.bounds.minX, closeTo(200, 20));
@@ -174,7 +174,7 @@ void main() {
   test('reads each code of a grid one time', () {
     final texts = [for (var i = 0; i < 12; i++) 'CODE $i'];
 
-    final results = QrDecoder.decodeMulti(imageOfCodes(texts), options: const QrDecodeOptions(uniqueOnly: false));
+    final results = decodeAll(imageOfCodes(texts), options: const QrDecodeOptions(uniqueOnly: false));
 
     expect(results.map((result) => result.text), unorderedEquals(texts));
   });

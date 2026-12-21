@@ -75,7 +75,7 @@ _Score _scorePhoto(String path) {
     for (final corners in _readCorners(path.replaceFirst(RegExp(r'\.\w+$'), '.txt'))) corners.map(rotate).toList(),
   ];
   final watch = Stopwatch()..start();
-  final results = QrDecoder.decodeMulti(image, options: const QrDecodeOptions(uniqueOnly: false));
+  final results = QrDecoder.decode(image, options: const QrDecodeOptions(uniqueOnly: false)).valueOrNull ?? const [];
   watch.stop();
 
   final found = <int>{};

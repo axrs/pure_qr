@@ -11,11 +11,12 @@ import 'test_utils.dart';
 /// Spawns a worker and disposes it. The isolate that runs this function stops only if it has no open port.
 void _spawnAndDispose(Object? _) => unawaited(QrWorker.spawn().then((worker) => worker.dispose()));
 
-/// Matches an [Exception] whose message contains [text].
-Matcher _exceptionWith(String text) => isA<Exception>().having((error) => '$error', 'message', contains(text));
+/// Matches a failure of a decode because of [reason].
+Matcher _failure(QrFailureReason reason) =>
+    isA<QrFailure<List<QrDecodeResult>>>().having((failure) => failure.reason, 'reason', reason);
 
-final _disposed = _exceptionWith('Worker disposed');
-final _superseded = _exceptionWith('Superseded by a newer frame');
+/// Returns the text of the first code of a decode in the worker.
+Future<String> _firstText(Future<QrResult<List<QrDecodeResult>>> result) async => successOf(await result).first.text;
 
 void main() {
   test('dispose closes each port, so the isolate that owns the worker can stop', () async {
@@ -27,14 +28,12 @@ void main() {
     await expectLater(exit.first.timeout(const Duration(seconds: 10)), completes);
   });
 
-  test('a request after dispose completes with an Exception', () async {
+  test('a request after dispose completes with a failure', () async {
     final image = QrImage(width: 40, height: 40, data: Uint8List(40 * 40), format: .grayscale);
     final worker = await QrWorker.spawn();
     await worker.dispose();
 
-    const limit = Duration(seconds: 10);
-    await expectLater(worker.decode(image).timeout(limit), throwsA(_disposed));
-    await expectLater(worker.decodeMulti(image).timeout(limit), throwsA(_disposed));
+    expect(await worker.decode(image).timeout(const Duration(seconds: 10)), _failure(.workerDisposed));
   });
 
   group('a worker', () {
@@ -51,13 +50,11 @@ void main() {
     tearDown(() => worker.dispose());
 
     test('decodes one code', () async {
-      final result = await worker.decode(sampleImage);
-
-      expect(result.text, 'Hello, World!');
+      expect(await _firstText(worker.decode(sampleImage)), 'Hello, World!');
     });
 
     test('decodes all the codes', () async {
-      final results = await worker.decodeMulti(imageOfCodes(['FIRST', 'SECOND']));
+      final results = successOf(await worker.decode(imageOfCodes(['FIRST', 'SECOND'])));
 
       expect(results.map((result) => result.text), unorderedEquals(['FIRST', 'SECOND']));
     });
@@ -65,55 +62,43 @@ void main() {
     test('gives an empty list for an image with no code', () async {
       final blank = imageOf((_, _) => 0, width: 100, height: 100);
 
-      expect(await worker.decodeMulti(blank), isEmpty);
+      expect(successOf(await worker.decode(blank)), isEmpty);
     });
 
     test('replaces the image that waits with a newer image', () async {
       final first = worker.decode(sampleImage);
-      final waiting = expectLater(worker.decode(sampleImage), throwsA(_superseded));
+      final waiting = worker.decode(sampleImage);
       final newest = worker.decode(sampleImage);
 
-      await waiting;
-      expect((await first).text, 'Hello, World!');
-      expect((await newest).text, 'Hello, World!');
+      expect(await waiting, _failure(.superseded));
+      expect(await _firstText(first), 'Hello, World!');
+      expect(await _firstText(newest), 'Hello, World!');
     });
 
-    test('decodes the next image after an error', () async {
+    test('gives the failure of the decoder, and then decodes the next image', () async {
       final invalid = QrImage(width: 10, height: 10, data: Uint8List(0), format: .rgba);
 
-      await expectLater(worker.decode(invalid), throwsException);
-      expect((await worker.decode(sampleImage)).text, 'Hello, World!');
+      expect(await worker.decode(invalid), _failure(.invalidImage));
+      expect(await _firstText(worker.decode(sampleImage)), 'Hello, World!');
     });
 
-    test('completes the open requests with an Exception when it stops', () async {
-      final running = expectLater(worker.decode(sampleImage), throwsA(_disposed));
-      final waiting = expectLater(worker.decode(sampleImage), throwsA(_disposed));
+    test('completes the open requests with a failure when it stops', () async {
+      final running = worker.decode(sampleImage);
+      final waiting = worker.decode(sampleImage);
 
       await worker.dispose();
 
-      await running;
-      await waiting;
+      expect(await running, _failure(.workerDisposed));
+      expect(await waiting, _failure(.workerDisposed));
     });
 
     test('decode gives the same result as the decoder, with the image of the result', () async {
       const options = QrDecodeOptions(
-        resultImage: QrResultImageOptions(mode: .normalized, format: .grayscale),
-      );
-      final expected = QrDecoder.decode(sampleImage, options: options);
-
-      final result = await worker.decode(sampleImage, options: options);
-
-      expect('$result', '$expected');
-      expect(result.resultImage?.data, expected.resultImage!.data);
-    });
-
-    test('decodeMulti gives the same result as the decoder, with the image of the result', () async {
-      const options = QrDecodeOptions(
         resultImage: QrResultImageOptions(mode: .crop, format: .rgba, padding: 10),
       );
-      final expected = QrDecoder.decodeMulti(sampleImage, options: options);
+      final expected = decodeAll(sampleImage, options: options);
 
-      final results = await worker.decodeMulti(sampleImage, options: options);
+      final results = successOf(await worker.decode(sampleImage, options: options));
 
       expect('$results', '$expected');
       expect(results.single.resultImage?.data, expected.single.resultImage!.data);

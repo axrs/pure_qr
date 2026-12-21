@@ -50,8 +50,13 @@ void main() {
     expect(Binarizer.toBitmap(image).popcnt(), 0);
   });
 
-  test('toBitmap throws an Exception if a side is less than 40 pixels', () {
-    expect(() => Binarizer.toBitmap(_halfDark(39)), throwsException);
+  test('the decoder does not binarize an image with a side of less than 40 pixels', () {
+    final result = QrDecoder.decode(_halfDark(39));
+
+    expect(
+      result,
+      isA<QrFailure<List<QrDecodeResult>>>().having((it) => it.reason, 'reason', QrFailureReason.imageTooSmall),
+    );
   });
 
   group('a state', () {

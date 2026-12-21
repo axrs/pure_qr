@@ -1,8 +1,5 @@
 /// The cause of a [QrFailure].
 enum QrFailureReason {
-  /// The image has no code that the decoder can find.
-  noCode,
-
   /// The decoder found a code, but the code has too many errors, or its format is not valid.
   unreadableCode,
 
@@ -23,6 +20,9 @@ enum QrFailureReason {
 
   /// The text has a character that the selected encoding cannot hold.
   unsupportedText,
+
+  /// A newer image for the `QrWorker` replaced the image of the request before the worker started it.
+  superseded,
 
   /// The `QrWorker` was disposed before it completed the request.
   workerDisposed,

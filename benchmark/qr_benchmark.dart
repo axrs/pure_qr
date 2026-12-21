@@ -39,9 +39,12 @@ class DecodeBenchmark extends QrBenchmark {
 
   @override
   void run() {
-    final result = QrDecoder.decode(image);
-    if (result.text != expected) {
-      throw StateError('Benchmark mismatch: expected $expected, got ${result.text}');
+    final text = QrDecoder.decode(
+      image,
+      options: const QrDecodeOptions(stopAtFirst: true),
+    ).valueOrNull?.firstOrNull?.text;
+    if (text != expected) {
+      throw StateError('Benchmark mismatch: expected $expected, got ${text ?? 'no code'}');
     }
   }
 }

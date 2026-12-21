@@ -11,13 +11,13 @@ import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/payload.dart';
 import 'package:pure_qr/src/result_image_extractor.dart';
 
-/// The text of a code and its parameters.
-typedef CodeContent = ({String text, int version, ErrorCorrection ecc, int mask});
+/// The text of a code and its parameters: the version, the error correction level and the mask.
+typedef QrCodeContent = ({String text, int version, ErrorCorrection ecc, int mask});
 
 /// Decodes [modules], which have one pixel for each module and no border.
 ///
 /// Returns `null` if the size is not possible or if there are too many errors.
-CodeContent? readModules(Bitmap modules) {
+QrCodeContent? readModules(Bitmap modules) {
   qrLog(() => 'QrDecoder.decodeBitmap(size: ${modules.width}x${modules.height})');
   if (!hasCodeSize(modules)) return null;
   final info = readCodeInfo(modules);

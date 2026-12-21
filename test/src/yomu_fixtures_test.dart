@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:pure_qr/pure_qr.dart';
 import 'package:test/test.dart';
 
 import 'test_utils.dart';
@@ -30,7 +29,7 @@ void main() {
             }
 
             final qrImage = readPNG(file.path);
-            final result = QrDecoder.decode(qrImage);
+            final result = decodeFirst(qrImage);
             expect(result.text, expected);
           });
         }
@@ -52,7 +51,7 @@ void main() {
             return;
           }
           final qrImage = readPNG(file.path);
-          final results = QrDecoder.decodeMulti(qrImage);
+          final results = decodeAll(qrImage);
           expect(results.map((r) => r.text), unorderedEquals(entry.value));
         });
       }
@@ -66,7 +65,7 @@ void main() {
           final filename = file.uri.pathSegments.last;
           test(filename, () {
             final qrImage = readPNG(file.path);
-            final result = QrDecoder.decode(qrImage);
+            final result = decodeFirst(qrImage);
             expect(result, isNotNull);
             expect(result.text, isNotEmpty);
           });
@@ -109,7 +108,7 @@ void main() {
 
           test(filename, () {
             final qrImage = readPNG(file.path);
-            final result = QrDecoder.decode(qrImage);
+            final result = decodeFirst(qrImage);
             expect(result.text, 'Hello World');
           });
         }
@@ -124,7 +123,7 @@ void main() {
           final filename = file.uri.pathSegments.last;
           test(filename, () {
             final qrImage = readPNG(file.path);
-            final result = QrDecoder.decode(qrImage);
+            final result = decodeFirst(qrImage);
             expect(result.text, contains('UNEVEN_LIGHTING'));
           });
         }
@@ -141,7 +140,7 @@ void main() {
 
           test(filename, () {
             final qrImage = readPNG(file.path);
-            final result = QrDecoder.decode(qrImage);
+            final result = decodeFirst(qrImage);
             expect(result.text, contains('PerfTest'));
           });
         }

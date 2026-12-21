@@ -23,7 +23,7 @@ void main() {
           return;
         }
         final qrImage = readPNG(file.path);
-        final results = QrDecoder.decodeMulti(qrImage);
+        final results = decodeAll(qrImage);
         expect(results.map((r) => r.text), unorderedEquals(entry.value));
       });
     }
@@ -35,22 +35,22 @@ void main() {
         return;
       }
       final qrImage = readPNG(file.path);
-      final results = QrDecoder.decodeMulti(qrImage);
+      final results = decodeAll(qrImage);
       expect(results, hasLength(1));
     });
 
     test('decodeMulti returns an empty list for a blank image', () {
-      expect(QrDecoder.decodeMulti(imageOf((_, _) => 255, width: 64, height: 64)), isEmpty);
+      expect(decodeAll(imageOf((_, _) => 255, width: 64, height: 64)), isEmpty);
     });
 
     test('decodeMulti gives two codes with the same text one time', () {
-      expect(QrDecoder.decodeMulti(imageOfCodes(['dup', 'dup'])).map((result) => result.text), ['dup']);
+      expect(decodeAll(imageOfCodes(['dup', 'dup'])).map((result) => result.text), ['dup']);
     });
 
     test('decodeMulti reads light codes on a dark background', () {
       final code = encodeQR(text: 'Inverted', opts: const QrOpts(scale: 4, border: 4));
 
-      expect(QrDecoder.decodeMulti(imageOfBitmap(code.negated())).map((result) => result.text), ['Inverted']);
+      expect(decodeAll(imageOfBitmap(code.negated())).map((result) => result.text), ['Inverted']);
     });
   });
 }

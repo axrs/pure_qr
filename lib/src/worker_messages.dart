@@ -7,6 +7,7 @@ import 'package:pure_qr/src/decode_result.dart';
 import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/info.dart';
 import 'package:pure_qr/src/pattern.dart';
+import 'package:pure_qr/src/result.dart';
 import 'package:pure_qr/src/result_image.dart';
 
 // The messages between the isolates of a `QrWorker` are maps. For each type, one function writes the map and the next
@@ -56,6 +57,20 @@ QrDecodeOptions readOptions(Message message) => .new(
   stopAtFirst: message['stopAtFirst']! as bool,
   uniqueOnly: message['uniqueOnly']! as bool,
 );
+
+/// Returns the result of a decode as a message: the codes of a success, or the cause of a failure.
+Message writeResponse(QrResult<List<QrDecodeResult>> response) => switch (response) {
+  QrSuccess(:final value) => {
+    'results': [for (final result in value) writeResult(result)],
+  },
+  QrFailure(:final reason, :final message) => {'reason': reason.name, 'message': message},
+};
+
+/// Returns the result of a decode in a message of [writeResponse].
+QrResult<List<QrDecodeResult>> readResponse(Message message) => switch (message['results']) {
+  final List<Object?> results => QrSuccess([for (final result in results) readResult(result! as Message)]),
+  _ => QrFailure(QrFailureReason.values.byName(message['reason']! as String), message['message']! as String),
+};
 
 /// Returns [result] as a message.
 Message writeResult(QrDecodeResult result) {

@@ -3,6 +3,7 @@ library;
 
 export 'src/bitmap.dart' show Bitmap;
 export 'src/bounds.dart';
+export 'src/code_reader.dart' show QrCodeContent;
 export 'src/codec.dart';
 export 'src/debug.dart' show qrDebugEnabled, qrLog, qrLogVerbose;
 export 'src/decode_options.dart';

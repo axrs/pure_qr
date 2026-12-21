@@ -24,7 +24,7 @@ void main() {
 
   group('QrFailure', () {
     test('valueOrNull is null', () {
-      expect(const QrFailure<int>(.noCode).valueOrNull, isNull);
+      expect(const QrFailure<int>(.unreadableCode).valueOrNull, isNull);
     });
 
     test('map keeps the cause', () {
@@ -34,13 +34,13 @@ void main() {
     });
 
     test('a failure is equal to a failure with the same cause and message', () {
-      expect(const QrFailure<int>(.noCode, 'x'), const QrFailure<String>(.noCode, 'x'));
-      expect(const QrFailure<int>(.noCode).hashCode, const QrFailure<int>(.noCode).hashCode);
-      expect(const QrFailure<int>(.noCode), isNot(const QrFailure<int>(.imageTooSmall)));
+      expect(const QrFailure<int>(.unreadableCode, 'x'), const QrFailure<String>(.unreadableCode, 'x'));
+      expect(const QrFailure<int>(.unreadableCode).hashCode, const QrFailure<int>(.unreadableCode).hashCode);
+      expect(const QrFailure<int>(.unreadableCode), isNot(const QrFailure<int>(.imageTooSmall)));
     });
 
     test('toString shows the cause and the message', () {
-      expect(const QrFailure<int>(.noCode).toString(), 'QrFailure(noCode)');
+      expect(const QrFailure<int>(.unreadableCode).toString(), 'QrFailure(unreadableCode)');
       expect(const QrFailure<int>(.invalidImage, 'short').toString(), 'QrFailure(invalidImage: short)');
     });
   });

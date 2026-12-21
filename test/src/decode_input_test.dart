@@ -6,6 +6,8 @@ import 'package:pure_qr/src/painter.dart';
 import 'package:pure_qr/src/rs.dart';
 import 'package:test/test.dart';
 
+import 'test_utils.dart';
+
 const _text = 'HELLO WORLD';
 
 /// Returns the pixels of the codes of [texts], which are next to each other. A part of the pixels, [noise], is wrong.
@@ -32,28 +34,28 @@ QrImage _imageOf(
 
 void main() {
   test('a decode ignores the bytes after a grayscale image', () {
-    expect(QrDecoder.decode(_imageOf(.grayscale, extraBytes: 100)).text, _text);
+    expect(decodeFirst(_imageOf(.grayscale, extraBytes: 100)).text, _text);
   });
 
   test('a decode ignores the bytes after an RGBA image that is not aligned', () {
-    expect(QrDecoder.decode(_imageOf(.rgba, extraBytes: 100, offset: 1)).text, _text);
+    expect(decodeFirst(_imageOf(.rgba, extraBytes: 100, offset: 1)).text, _text);
   });
 
-  test('decodeMulti with a state reads two codes with noise as it does without a state', () {
+  test('decode with a state reads two codes with noise as it does without a state', () {
     final image = _imageOf(.grayscale, texts: ['FIRST', 'SECOND'], noise: 0.06);
 
-    final results = QrDecoder.decodeMulti(image);
+    final results = decodeAll(image);
 
     expect(results.map((result) => result.text), unorderedEquals(['FIRST', 'SECOND']));
-    expect('${QrDecoder.decodeMulti(image, state: QrDecoderState())}', '$results');
+    expect('${decodeAll(image, state: QrDecoderState())}', '$results');
   });
 
-  test('a value that is not in the alphanumeric alphabet throws an Exception', () {
+  test('a value that is not in the alphanumeric alphabet makes the decode fail', () {
     // The mode 0010, the count 000000010, and the value 11111111111.
     final data = Uint8List.fromList([0x20, 0x17, 0xFF, for (var i = 0; i < 13; i++) 0]);
     final words = Uint8List.fromList([...data, ...const Rs(eccWords: 10).encode(data)]);
     final code = drawQR(version: 1, ecc: .medium, data: words, maskIdx: 0);
 
-    expect(() => QrDecoder.decodeBitmap(code), throwsException);
+    expect(QrDecoder.decodeBitmap(code), isA<QrFailure<QrCodeContent>>());
   });
 }
