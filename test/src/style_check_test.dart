@@ -69,7 +69,8 @@ void main() {
     const style = QrStyle(modules: QrModuleStyle(fill: .solid(0xFFFFFFFF)));
     final warnings = QrStyleCheck.of(_symbol, style).where((warning) => warning.issue == .notDecoded);
 
-    expect(warnings, hasLength(4));
+    expect(warnings, hasLength(6));
     expect(warnings.first.message, 'the decoder did not read the code with 6 pixels for each module');
+    expect(warnings.last.message, 'the decoder did not read the code with 8.6 pixels for each module');
   });
 }

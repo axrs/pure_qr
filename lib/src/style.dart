@@ -493,6 +493,10 @@ void _addFinderPart(
   required double cy,
   required bool ring,
 }) {
+  // The center of a pixel finder is one block. A gap between blocks of the center crosses each scan line of a decoder.
+  if (shape == .pixel && !ring) {
+    return builder.rect(x: cx - 1.44, y: cy - 1.44, width: 2.88, height: 2.88, corners: (0.08, 0.08, 0.08, 0.08));
+  }
   if (shape == .pixel || shape == .beads) return _addFinderPieces(builder, shape, cx: cx, cy: cy, ring: ring);
   if (!ring) return _addFinderShape(builder, shape, cx: cx, cy: cy, half: 1.5);
   _addFinderShape(builder, shape, cx: cx, cy: cy, half: 3.5);
@@ -502,7 +506,8 @@ void _addFinderPart(
 
 /// Adds a small shape for each module of the ring, or of the center, of a finder pattern around ([cx], [cy]).
 ///
-/// The shapes go a little out of their modules, so that a line through the center of the pattern crosses no gap.
+/// A bead goes a little out of its module, so that a line through the center of the pattern crosses no gap. A pixel
+/// block of the ring has gaps only between the modules along the ring. A line through the center crosses no gap.
 void _addFinderPieces(
   PathBuilder builder,
   QrFinderShape shape, {

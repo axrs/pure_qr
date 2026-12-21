@@ -48,8 +48,10 @@ abstract final class QrStyleCheck {
   /// Returns the problems of [symbol] in [style], or an empty list if there is none.
   ///
   /// The check examines the colors, the sizes and the quiet zone. If [decode] is `true`, it also draws the code with
-  /// 3 and 6 pixels for each module, with and without blur, and decodes it with the decoder of this package. Phone
-  /// scanners are less tolerant than this decoder. Thus test a printed code with real phones too.
+  /// 3 and 6 pixels for each module, with and without blur, and decodes it with the decoder of this package. It also
+  /// decodes the code with 4.3 and 8.6 pixels for each module. At these sizes, the edges of the shapes are not on
+  /// the edges of pixels. Phone scanners are less tolerant than this decoder. Thus test a printed code with real
+  /// phones too.
   static List<QrStyleWarning> of(QrSymbol symbol, QrStyle style, {bool decode = true}) {
     if (style.problem case final problem?) return [(issue: .invalidStyle, message: problem)];
     if (style.logo?.whyNotIn(symbol) case final reason?) return [(issue: .logoTooLarge, message: reason)];
@@ -94,11 +96,16 @@ List<QrColor> _colorsOf(QrFill fill) => switch (fill) {
 };
 
 /// The pixels for each module and the blur of the decode checks.
+///
+/// A size that is not a whole number puts the edges of the shapes between pixels. A thin gap then can make a
+/// light pixel. A thin gap can also go away.
 const _decodeChecks = [
-  (pixels: 6, blur: false),
-  (pixels: 6, blur: true),
-  (pixels: 3, blur: false),
-  (pixels: 3, blur: true),
+  (pixels: 6.0, blur: false),
+  (pixels: 6.0, blur: true),
+  (pixels: 3.0, blur: false),
+  (pixels: 3.0, blur: true),
+  (pixels: 4.3, blur: false),
+  (pixels: 8.6, blur: false),
 ];
 
 List<QrStyleWarning> _decodeWarnings(QrSymbol symbol, QrStyle style) {
@@ -111,11 +118,14 @@ List<QrStyleWarning> _decodeWarnings(QrSymbol symbol, QrStyle style) {
         (
           issue: .notDecoded,
           message:
-              'the decoder did not read the code with $pixels pixels for each module'
+              'the decoder did not read the code with ${_number(pixels)} pixels for each module'
               '${blur ? ' and a blur' : ''}',
         ),
   ];
 }
+
+/// Returns [value] with no decimal part if it is a whole number.
+String _number(double value) => value == value.roundToDouble() ? value.toInt().toString() : value.toString();
 
 /// Returns the text of [symbol]: the text of its plain bitmap, as the decoder reads it.
 String? _textOf(QrSymbol symbol) => QrDecoder.decodeBitmap(symbol.toBitmap(border: 0)).valueOrNull?.text;

@@ -166,7 +166,7 @@ The package also has shapes of its own:
 |---|---|
 | `sketch` | A square with edges that are not straight, as if drawn by hand |
 | `octagon` | A square with cut corners |
-| `pixel` | A small square for each module, with a narrow gap between them |
+| `pixel` | A small square for each module of the ring, with a narrow gap between them, and one square in the center |
 | `flower` | A flower with 8 round petals |
 | `notched` | A square with a square notch in each corner |
 | `beads` | A bead for each module |
@@ -249,7 +249,7 @@ final texts = image == null ? null : QrDecoder.decode(image).valueOrNull?.map((r
 | `smallQuietZone` | The quiet zone is less than 2 modules |
 | `invalidStyle` | A value of the style is not permitted |
 | `logoTooLarge` | The error correction of the code cannot repair the modules under the logo |
-| `notDecoded` | This decoder did not read the code with 6 or 3 pixels for each module, with or without a blur |
+| `notDecoded` | This decoder did not read the code with 6 or 3 pixels for each module, with or without a blur, or with 4.3 or 8.6 pixels for each module |
 
 Give `decode: false` to skip the decodes, which take some milliseconds. Phone scanners are less tolerant than this
 decoder, so test a printed code with real phones too.

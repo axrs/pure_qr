@@ -186,7 +186,7 @@ void main() {
     }
   });
 
-  test('a pixel or a bead finder has a shape for each module of the ring and of the center', () {
+  test('a pixel or a bead finder has a shape for each module of the ring, and a pixel finder has one center', () {
     for (final finder in <QrFinderShape>[.pixel, .beads]) {
       final drawing = _drawingOf(
         QrStyle(
@@ -195,7 +195,8 @@ void main() {
       );
 
       expect(_subpathsOf(drawing.layers[1].path), 3 * 24, reason: finder.name);
-      expect(_subpathsOf(drawing.layers[2].path), 3 * 9, reason: finder.name);
+      // A gap between blocks of the center crosses each scan line. Thus a pixel center is one block.
+      expect(_subpathsOf(drawing.layers[2].path), finder == .pixel ? 3 : 3 * 9, reason: finder.name);
     }
   });
 

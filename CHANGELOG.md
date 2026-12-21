@@ -50,6 +50,7 @@
 - feature: give the five newest presets their own module and finder shapes
 - feature: add QrLogo, a picture in the middle of a styled code
 - feature: add QrPicture, a picture that shows through a styled code
+- fix: read the dev preset and pixel finders at every size
 
 ## 1.0.0
 

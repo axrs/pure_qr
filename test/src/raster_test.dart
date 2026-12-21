@@ -123,4 +123,17 @@ void main() {
       });
     }
   });
+
+  test('the decoder reads the dev preset with each size from 2 to 12 pixels for each module', () {
+    // A size that is not a whole number put a gap of the old pixel finder on its own column of light pixels.
+    for (final text in ['hello', 'https://pub.dev/packages/pure_qr']) {
+      final symbol = successOf(encodeQR(text: text));
+      final side = symbol.size + 2 * QrStylePresets.dev.quietZone;
+      for (var tenths = 20; tenths <= 120; tenths++) {
+        final image = successOf(QrRaster.render(symbol, style: QrStylePresets.dev, size: (tenths * side / 10).round()));
+
+        expect(successOf(QrDecoder.decode(image)).map((r) => r.text), [text], reason: '${tenths / 10} pixels');
+      }
+    }
+  });
 }
