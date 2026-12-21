@@ -103,8 +103,7 @@ h3 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 18px 0 8px;
 .status.warn::before { background: var(--warn); box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 20%, transparent); }
 .status.busy::before { background: var(--accent); }
 
-.downloads { display: flex; flex-wrap: wrap; gap: 8px; }
-.downloads > * { flex: 1 1 200px; }
+.downloads { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .png { display: flex; gap: 8px; }
 .png button { flex: 1; }
 .png select { flex: none; width: auto; }
