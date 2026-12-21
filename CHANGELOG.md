@@ -37,6 +37,7 @@
 - fix: read finder patterns drawn as a planet or as bars with open corners
 - feature: add QrPayload for Wi-Fi, messages, calls, contacts and events
 - feature!: return a QrSymbol with the role of each module from encodeQR
+- feature: add QrDrawing, a code as layers of paths, and QrSvg to write it
 
 ## 1.0.0
 

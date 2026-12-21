@@ -1,0 +1,83 @@
+import 'package:pure_qr/src/drawing.dart';
+
+/// Writes a styled code as SVG text.
+abstract final class QrSvg {
+  /// Returns the SVG text of [drawing], with a width and a height of [size] pixels.
+  ///
+  /// If [size] is not positive, the SVG has no width and no height, and fills the area that it gets.
+  static String of(QrDrawing drawing, {double size = 512}) {
+    final side = _number(drawing.size);
+    final dimensions = size > 0 ? ' width="${_number(size)}" height="${_number(size)}"' : '';
+    final defs = <String>[];
+    final body = StringBuffer();
+    String paint(QrFill fill) => _paintOf(fill, drawing.size, defs);
+    if (drawing.background case final background?) {
+      body.write('<rect width="$side" height="$side" ${paint(background)}/>');
+    }
+    for (final layer in drawing.layers) {
+      body.write('<path ${paint(layer.fill)} d="${_pathData(layer.path)}"/>');
+    }
+    final definitions = defs.isEmpty ? '' : '<defs>${defs.join()}</defs>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $side $side"$dimensions>$definitions$body</svg>';
+  }
+}
+
+/// Returns the attributes of [fill]. A gradient also goes into [defs], with the next free identifier.
+String _paintOf(QrFill fill, double side, List<String> defs) {
+  if (fill case QrSolidFill(:final color)) return 'fill="${_hex(color)}"${_opacity('fill-opacity', color)}';
+  final id = 'g${defs.length}';
+  defs.add(_gradientOf(fill, side, id: id));
+  return 'fill="url(#$id)"';
+}
+
+/// Returns the SVG element of the gradient [fill], with the identifier [id].
+String _gradientOf(QrFill fill, double side, {required String id}) {
+  String at(double value) => _number(value * side);
+  final (tag, geometry, stops) = switch (fill) {
+    QrLinearGradient(:final from, :final to, :final stops) => (
+      'linearGradient',
+      'x1="${at(from.x)}" y1="${at(from.y)}" x2="${at(to.x)}" y2="${at(to.y)}"',
+      stops,
+    ),
+    QrRadialGradient(:final center, :final radius, :final stops) => (
+      'radialGradient',
+      'cx="${at(center.x)}" cy="${at(center.y)}" r="${at(radius)}"',
+      stops,
+    ),
+    QrSolidFill() => ('', '', const <QrColorStop>[]),
+  };
+  final colors = [
+    for (final (:offset, :color) in stops)
+      '<stop offset="${_number(offset)}" stop-color="${_hex(color)}"${_opacity('stop-opacity', color)}/>',
+  ];
+  return '<$tag id="$id" gradientUnits="userSpaceOnUse" $geometry>${colors.join()}</$tag>';
+}
+
+String _pathData(QrPath path) {
+  final data = StringBuffer();
+  path.visit(
+    moveTo: (x, y) => data.write('M${_number(x)} ${_number(y)}'),
+    lineTo: (x, y) => data.write('L${_number(x)} ${_number(y)}'),
+    cubicTo: (x1, y1, x2, y2, x, y) => data.write(
+      'C${_number(x1)} ${_number(y1)} ${_number(x2)} ${_number(y2)} ${_number(x)} ${_number(y)}',
+    ),
+    close: () => data.write('Z'),
+  );
+  return data.toString();
+}
+
+/// Returns the red, the green and the blue of [color], as `#rrggbb`.
+String _hex(QrColor color) => '#${(color & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
+
+/// Returns the attribute [name] with the alpha of [color], or nothing if the color is opaque.
+String _opacity(String name, QrColor color) {
+  final alpha = (color >> 24) & 0xFF;
+  return alpha == 0xFF ? '' : ' $name="${_number(alpha / 255)}"';
+}
+
+/// Writes [value] with no more than 3 decimals, and with no zeros at the end.
+String _number(double value) {
+  final fixed = value.toStringAsFixed(3);
+  final trimmed = fixed.contains('.') ? fixed.replaceFirst(RegExp(r'\.?0+$'), '') : fixed;
+  return trimmed == '-0' ? '0' : trimmed;
+}
