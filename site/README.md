@@ -26,7 +26,9 @@ Then serve `site/build` with any static web server, for example:
 python -m http.server 8765 --directory site/build
 ```
 
-The build has three files: `index.html`, `styles.css` and `main.dart.js` (about 310 KB).
+Upload these files of `site/build` to the same folder: `index.html`, `styles.css`, `main.dart.js` (about 310 KB),
+`favicon.svg` and `apple-touch-icon.png`. Do not upload `main.dart.js.deps` and `main.dart.js.map`: they show the
+paths and the source of the build.
 
 ## Code
 
@@ -36,3 +38,4 @@ The build has three files: `index.html`, `styles.css` and `main.dart.js` (about 
 | `lib/src/design.dart` | The choices of the user, the style that they make, and the SVG, PNG and check of the code |
 | `web/main.dart` | The controls of the page |
 | `web/index.html`, `web/styles.css` | The page |
+| `web/favicon.svg`, `web/apple-touch-icon.png` | The icon of the page, and the same icon as a PNG file for iOS |
