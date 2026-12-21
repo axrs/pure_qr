@@ -57,7 +57,7 @@ void main() {
   });
 
   test('each dark module that is not in a finder pattern has one shape', () {
-    for (final shape in <QrModuleShape>[.square, .dot, .rounded, .diamond, .connected, .ripple]) {
+    for (final shape in <QrModuleShape>[.square, .dot, .rounded, .diamond, .connected, .ripple, .octagon, .confetti]) {
       final drawing = _drawingOf(QrStyle(modules: QrModuleStyle(shape: shape)));
 
       expect(_subpathsOf(drawing.layers.first.path), _darkModules(_symbol), reason: shape.name);
@@ -176,6 +176,37 @@ void main() {
 
     expect(QrSvg.of(_drawingOf(style)), QrSvg.of(_drawingOf(style)));
     expect(bounds.where((b) => b.right - b.left > 1), isNotEmpty);
+  });
+
+  test('a pixel is 9 squares, a plus is 2 rectangles, and a heart is 3 shapes', () {
+    for (final (shape, parts) in <(QrModuleShape, int)>[(.pixel, 9), (.plus, 2), (.heart, 3)]) {
+      final drawing = _drawingOf(QrStyle(modules: QrModuleStyle(shape: shape)));
+
+      expect(_subpathsOf(drawing.layers.first.path), parts * _darkModules(_symbol), reason: shape.name);
+    }
+  });
+
+  test('a pixel or a bead finder has a shape for each module of the ring and of the center', () {
+    for (final finder in <QrFinderShape>[.pixel, .beads]) {
+      final drawing = _drawingOf(
+        QrStyle(
+          finders: QrFinderStyle(ring: finder, center: finder),
+        ),
+      );
+
+      expect(_subpathsOf(drawing.layers[1].path), 3 * 24, reason: finder.name);
+      expect(_subpathsOf(drawing.layers[2].path), 3 * 9, reason: finder.name);
+    }
+  });
+
+  test('a finder shape with a hole keeps the ring 1 module wide at the middle of each side', () {
+    for (final finder in <QrFinderShape>[.octagon, .flower, .notched]) {
+      final rings = _boundsOf(_drawingOf(QrStyle(finders: QrFinderStyle(ring: finder))).layers[1].path);
+      final (outer, hole) = (rings[0], rings[1]);
+
+      expect(hole.left - outer.left, closeTo(1, 0.07), reason: finder.name);
+      expect(outer.bottom - hole.bottom, closeTo(1, 0.07), reason: finder.name);
+    }
   });
 
   test('a circuit has a pad only at a module with one dark module next to it, or none', () {

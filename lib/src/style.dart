@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/result.dart';
+import 'package:pure_qr/src/shape_paths.dart';
 import 'package:pure_qr/src/symbol.dart';
 
 /// The shape of a dark module.
@@ -38,6 +39,21 @@ enum QrModuleShape {
 
   /// An X of two threads, as in cross-stitch.
   crossStitch,
+
+  /// A square with cut corners.
+  octagon,
+
+  /// 3 x 3 small squares, as the pixels of a screen.
+  pixel,
+
+  /// A heart.
+  heart,
+
+  /// A plus sign, as a mark on the drawing of an engineer.
+  plus,
+
+  /// A rectangle that turns by a different angle in each module, as paper confetti.
+  confetti,
 }
 
 /// The shape of the ring or of the center of a finder pattern.
@@ -56,6 +72,21 @@ enum QrFinderShape {
 
   /// A square with edges that are not straight, as if drawn by hand.
   sketch,
+
+  /// A square with cut corners.
+  octagon,
+
+  /// A small square for each module, with a narrow gap between them.
+  pixel,
+
+  /// A flower with 8 round petals.
+  flower,
+
+  /// A square with a square notch in each corner.
+  notched,
+
+  /// A bead for each module, as a string of beads.
+  beads,
 }
 
 /// The look of the dark modules that are not in a finder pattern.
@@ -162,12 +193,7 @@ final class QrStyle {
     final last = symbol.size - 7.0;
     for (final (x, y) in [(0.0, 0.0), (last, 0.0), (0.0, last)]) {
       final (cx, cy) = (x + offset + 3.5, y + offset + 3.5);
-      if (ring) {
-        _addFinderShape(builder, finders.ring, cx: cx, cy: cy, half: 3.5);
-        _addFinderShape(builder, finders.ring, cx: cx, cy: cy, half: 2.5, hole: true);
-      } else {
-        _addFinderShape(builder, finders.center, cx: cx, cy: cy, half: 1.5);
-      }
+      _addFinderPart(builder, ring ? finders.ring : finders.center, cx: cx, cy: cy, ring: ring);
     }
     return builder.build();
   }
@@ -211,7 +237,28 @@ final _moduleDrawers = <QrModuleShape, _ModuleDrawer>{
   .circuit: _addCircuit,
   .ripple: _addRipple,
   .crossStitch: _addCrossStitch,
+  .octagon: (builder, _, cell) => addShape(
+    builder,
+    octagonPoints(cx: _centerX(cell), cy: _centerY(cell), half: cell.size / 2, cut: 0.29 * cell.size),
+  ),
+  .pixel: (builder, _, cell) => addPixelGrid(builder, cx: _centerX(cell), cy: _centerY(cell), size: cell.size),
+  .heart: (builder, _, cell) => addHeart(builder, cx: _centerX(cell), cy: _centerY(cell), size: cell.size),
+  .plus: (builder, _, cell) => addPlus(builder, cx: _centerX(cell), cy: _centerY(cell), size: cell.size),
+  .confetti: _addConfetti,
 };
+
+/// Adds a rectangle of 0.95 by 0.55 of the size, turned by an angle that comes from the position of the module.
+void _addConfetti(PathBuilder builder, _ModuleCells _, _Cell cell) {
+  final angle = _noise(cell.x, cell.y, 0) * math.pi;
+  final points = turnedRectPoints(
+    cx: _centerX(cell),
+    cy: _centerY(cell),
+    width: 0.95 * cell.size,
+    height: 0.55 * cell.size,
+    angle: angle,
+  );
+  addShape(builder, points);
+}
 
 double _centerX(_Cell cell) => cell.x + cell.offset + 0.5;
 
@@ -381,6 +428,45 @@ void _addSketch(
   builder.polygon(hole ? points.reversed.toList() : points);
 }
 
+/// Adds the ring of 7 modules, or the center of 3 modules, of a finder pattern around ([cx], [cy]).
+void _addFinderPart(
+  PathBuilder builder,
+  QrFinderShape shape, {
+  required double cx,
+  required double cy,
+  required bool ring,
+}) {
+  if (shape == .pixel || shape == .beads) return _addFinderPieces(builder, shape, cx: cx, cy: cy, ring: ring);
+  if (!ring) return _addFinderShape(builder, shape, cx: cx, cy: cy, half: 1.5);
+  _addFinderShape(builder, shape, cx: cx, cy: cy, half: 3.5);
+  // A notched ring has a square hole. Notches in the hole make the corners of the ring too thin.
+  _addFinderShape(builder, shape == .notched ? .square : shape, cx: cx, cy: cy, half: 2.5, hole: true);
+}
+
+/// Adds a small shape for each module of the ring, or of the center, of a finder pattern around ([cx], [cy]).
+///
+/// The shapes go a little out of their modules, so that a line through the center of the pattern crosses no gap.
+void _addFinderPieces(
+  PathBuilder builder,
+  QrFinderShape shape, {
+  required double cx,
+  required double cy,
+  required bool ring,
+}) {
+  final last = ring ? 3 : 1;
+  for (var row = -last; row <= last; row++) {
+    for (var column = -last; column <= last; column++) {
+      if (ring && row.abs() != last && column.abs() != last) continue;
+      final (x, y) = (cx + column, cy + row);
+      if (shape == .beads) {
+        builder.circle(cx: x, cy: y, r: ring ? 0.56 : 0.6);
+      } else {
+        builder.rect(x: x - 0.44, y: y - 0.44, width: 0.88, height: 0.88, corners: (0.08, 0.08, 0.08, 0.08));
+      }
+    }
+  }
+}
+
 /// Adds a finder shape of side `2 * half` around ([cx], [cy]). If [hole] is `true`, the shape goes counterclockwise.
 void _addFinderShape(
   PathBuilder builder,
@@ -390,12 +476,19 @@ void _addFinderShape(
   required double half,
   bool hole = false,
 }) {
+  final points = switch (shape) {
+    .octagon => octagonPoints(cx: cx, cy: cy, half: half, cut: 0.3 * half),
+    .notched => notchedPoints(cx: cx, cy: cy, half: half, notch: 0.17 * half),
+    .flower => flowerPoints(cx: cx, cy: cy, radius: half),
+    .square || .rounded || .circle || .leaf || .sketch || .pixel || .beads => null,
+  };
+  if (points != null) return addShape(builder, points, hole: hole);
   if (shape == .sketch) return _addSketch(builder, cx: cx, cy: cy, half: half, hole: hole);
   final corners = switch (shape) {
-    .square => (0.0, 0.0, 0.0, 0.0),
     .rounded => (0.4 * half, 0.4 * half, 0.4 * half, 0.4 * half),
     .circle => (half, half, half, half),
-    .leaf || .sketch => (0.7 * half, 0.0, 0.7 * half, 0.0),
+    .leaf => (0.7 * half, 0.0, 0.7 * half, 0.0),
+    .square || .sketch || .octagon || .pixel || .flower || .notched || .beads => (0.0, 0.0, 0.0, 0.0),
   };
   builder.rect(x: cx - half, y: cy - half, width: 2 * half, height: 2 * half, corners: corners, hole: hole);
 }

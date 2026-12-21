@@ -46,6 +46,7 @@
 - fix: give each SVG gradient an identifier from its content
 - feature: add QrStylePresets with ten ready-made styles
 - feature: add the professional, dev, fun, blueprint and confetti presets
+- feature: add five module shapes and five finder shapes
 
 ## 1.0.0
 

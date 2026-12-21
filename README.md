@@ -142,7 +142,7 @@ void main() {
 | `modules.shape` | `square`, `dot`, `rounded`, `diamond`, `connected`, `horizontalBars`, `verticalBars`, and the original shapes below | `square` |
 | `modules.size` | The size of each shape, as a part of the module: 0.3–1 | 1 |
 | `modules.fill` | `QrFill.solid`, `QrFill.linear` or `QrFill.radial`. A color is `0xAARRGGBB` | Black |
-| `finders.ring`, `finders.center` | `square`, `rounded`, `circle`, `leaf`, `sketch` | `square` |
+| `finders.ring`, `finders.center` | `square`, `rounded`, `circle`, `leaf`, and the original shapes below | `square` |
 | `finders.ringFill`, `finders.centerFill` | A `QrFill`, or `null` for the fill of the modules (the ring) or of the ring (the center) | `null` |
 | `background` | A `QrFill`, or `null` for no background | White |
 | `quietZone` | The light area around the code, in modules | 4 |
@@ -155,9 +155,22 @@ The package also has shapes of its own:
 | `circuit` | The traces of a circuit board between dark modules next to each other, with a pad at each end |
 | `ripple` | Dots that become larger and smaller in waves from the center of the code |
 | `crossStitch` | An X of two threads in each module |
-| `sketch` (finder) | A square with edges that are not straight, as if drawn by hand |
+| `octagon` | A square with cut corners |
+| `pixel` | 3 × 3 small squares, as the pixels of a screen |
+| `heart` | A heart |
+| `plus` | A plus sign, as a mark on the drawing of an engineer |
+| `confetti` | A rectangle that turns by a different angle in each module |
 
-The look of `crayon` and `sketch` changes from module to module, but the same code always gives the same drawing. Each
+| Finder shape | Look |
+|---|---|
+| `sketch` | A square with edges that are not straight, as if drawn by hand |
+| `octagon` | A square with cut corners |
+| `pixel` | A small square for each module, with a narrow gap between them |
+| `flower` | A flower with 8 round petals |
+| `notched` | A square with a square notch in each corner |
+| `beads` | A bead for each module |
+
+The look of `crayon`, `confetti` and `sketch` changes from module to module, but the same code always gives the same drawing. Each
 of these shapes keeps a dark center in each dark module, and the tests decode each one with 3 pixels for each module,
 with and without a blur.
 
