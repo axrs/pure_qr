@@ -20,10 +20,6 @@ void main() {
       expect(Gf.log(x: 29), equals(8));
     });
 
-    test('log(0) should throw ArgumentError', () {
-      expect(() => Gf.log(x: 0), throwsArgumentError);
-    });
-
     test('mul(x, y) should multiply elements in GF(2^8)', () {
       expect(Gf.mul(x: 0, y: 5), equals(0));
       expect(Gf.mul(x: 5, y: 0), equals(0));
@@ -50,7 +46,6 @@ void main() {
     });
 
     test('inv(x) should return multiplicative inverse', () {
-      expect(() => Gf.inv(x: 0), throwsArgumentError);
       for (var i = 1; i < 256; i++) {
         final inv = Gf.inv(x: i);
         expect(

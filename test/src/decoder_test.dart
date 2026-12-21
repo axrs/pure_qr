@@ -52,7 +52,7 @@ void main() {
 
     expect(
       () => QrDecoder.decodeBitmap(code),
-      throwsA(isA<Exception>().having((error) => '$error', 'message', contains('no data'))),
+      throwsException,
     );
   });
 
@@ -63,7 +63,7 @@ void main() {
 
     expect(
       () => QrDecoder.decodeBitmap(code),
-      throwsA(isA<Exception>().having((error) => '$error', 'message', contains('Unknown mode'))),
+      throwsException,
     );
   });
 

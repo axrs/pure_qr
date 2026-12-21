@@ -82,16 +82,15 @@ final class FrameScanner {
     return null;
   }
 
+  /// Returns the result of [code], or `null` if the patterns are not one code or if the code has too many errors.
   QrDecodeResult? _tryReadCode(DetectedCode code) {
-    try {
-      final result = readCode(_image, _options, code);
-      _frames.add(CodeFrame.of(code));
-      return result;
-    } on Exception catch (error) {
-      // The three patterns are not one code, or the code has too many errors.
-      qrLog(() => 'FrameScanner: skipping undecodable trio ($error)');
+    final result = readCode(_image, _options, code);
+    if (result == null) {
+      qrLog(() => 'FrameScanner: skipping undecodable trio');
       return null;
     }
+    _frames.add(CodeFrame.of(code));
+    return result;
   }
 }
 

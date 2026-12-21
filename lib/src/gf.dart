@@ -15,13 +15,8 @@ class Gf {
 
   /// Returns the logarithm of x in GF(2^8).
   ///
-  /// Throws [ArgumentError] if x is 0.
-  static int log({required int x}) {
-    if (x == 0) {
-      throw ArgumentError('Gf.log: invalid arg=0');
-    }
-    return kGfLog[x & 0xFF] % 255;
-  }
+  /// Do not give 0. The logarithm of 0 does not exist, so the result then has no meaning.
+  static int log({required int x}) => kGfLog[x & 0xFF] % 255;
 
   /// Multiplies two elements in GF(2^8).
   static int mul({required int x, required int y}) {
@@ -45,13 +40,8 @@ class Gf {
 
   /// Returns the multiplicative inverse of x in GF(2^8).
   ///
-  /// Throws [ArgumentError] if x is 0.
-  static int inv({required int x}) {
-    if (x == 0) {
-      throw ArgumentError('Gf.inv: invalid arg=0');
-    }
-    return kGfExp[255 - kGfLog[x & 0xFF]];
-  }
+  /// Do not give 0. The inverse of 0 does not exist, so the result then has no meaning.
+  static int inv({required int x}) => kGfExp[255 - kGfLog[x & 0xFF]];
 
   // Polynomials below are lists of GF(2^8) coefficients ordered from the
   // highest degree to the constant term (index 0 = leading coefficient).
@@ -178,26 +168,28 @@ class Gf {
   /// until the remainder degree drops below `R / 2`.
   ///
   /// Returns the normalized `[errorLocator, errorEvaluator]` polynomials
-  /// used for Reed-Solomon error correction. Throws an [Exception] if the
-  /// algorithm fails to converge.
-  static List<List<int>> euclidian(List<int> a, List<int> b, int R) {
+  /// used for Reed-Solomon error correction. Returns `null` if the
+  /// algorithm does not converge.
+  static List<List<int>>? euclidian(List<int> a, List<int> b, int R) {
     var (rLast, r) = degree(a) < degree(b) ? (b, a) : (a, b);
     var (tLast, t) = (const [0], const [1]);
     while (2 * degree(r) >= R) {
-      final (:quotient, :remainder) = _divide(rLast, r);
-      if (degree(remainder) >= degree(r)) throw Exception('Division failed');
+      final division = _divide(rLast, r);
+      if (division == null) return null;
+      final (:quotient, :remainder) = division;
+      if (degree(remainder) >= degree(r)) return null;
       (tLast, t) = (t, addPoly(mulPoly(quotient, t), tLast));
       (rLast, r) = (r, remainder);
     }
 
     final sigmaTildeAtZero = coefficient(t, 0);
-    if (sigmaTildeAtZero == 0) throw Exception('sigmaTilde(0) was zero');
+    if (sigmaTildeAtZero == 0) return null;
     final inverse = inv(x: sigmaTildeAtZero);
     return [mulPolyScalar(t, inverse), mulPolyScalar(r, inverse)];
   }
 
-  static ({List<int> quotient, List<int> remainder}) _divide(List<int> dividend, List<int> divisor) {
-    if (divisor[0] == 0) throw Exception('rLast[0] === 0');
+  static ({List<int> quotient, List<int> remainder})? _divide(List<int> dividend, List<int> divisor) {
+    if (divisor[0] == 0) return null;
     final inverse = inv(x: divisor[0]);
     var quotient = const [0];
     var remainder = dividend;

@@ -12,50 +12,61 @@ const _terminator = 0;
 
 /// Returns the text of the corrected [data] of a code.
 ///
-/// Throws an [Exception] if the data is too short, has a value that is not valid, or has a kanji segment.
-String decodePayload(Uint8List data, {required int version}) {
+/// Returns `null` if the data is too short, has a value that is not valid, or has a kanji segment.
+String? decodePayload(Uint8List data, {required int version}) {
   qrLog(() => 'decodePayload: version=$version, dataLen=${data.length}');
   final text = StringBuffer();
-  final end = data.length * 8;
-  var position = 0;
-  while (position + _modeBits <= end) {
-    final mode = _readMode(data, at: position, isFirst: text.isEmpty);
-    position += _modeBits;
-    if (mode == null) break;
-    if (mode == .eci) {
-      position += _eciLength(data, at: position);
-      continue;
-    }
-    final countBits = QrInfo.lengthBits(version: version, type: mode);
-    if (position + countBits > end) break;
-    final count = _readBits(data, at: position, length: countBits);
-    final segment = _Segment(mode: mode, start: position + countBits, count: count);
-    text.write(segment.readText(data));
-    position = segment.end;
+  int? position = 0;
+  while (position != null && position + _modeBits <= data.length * 8) {
+    final part = _readPart(data, at: position, version: version, isFirst: text.isEmpty);
+    if (part == null) return null;
+    text.write(part.text);
+    position = part.next;
   }
   return text.toString();
 }
 
-/// Returns the mode of the indicator at the bit [at], or `null` for the terminator and for an indicator that is not known.
-///
-/// Throws an [Exception] if the first indicator is not known. The data is then not the data of a code.
-EncodingType? _readMode(Uint8List data, {required int at, required bool isFirst}) {
+/// The text of one part of the data, and the position of the next mode indicator. The position is `null` after the
+/// last part.
+typedef _Part = ({String text, int? next});
+
+/// Reads the part with the mode indicator at the bit [at]. Returns `null` if the part is not valid.
+_Part? _readPart(Uint8List data, {required int at, required int version, required bool isFirst}) {
   final indicator = _readBits(data, at: at, length: _modeBits);
   final mode = QrInfo.modeFromBits(QrInfo.bin(indicator, _modeBits));
-  if (mode == null && isFirst && indicator != _terminator) throw Exception('Unknown mode: $indicator');
-  return mode;
+  final start = at + _modeBits;
+  return switch (mode) {
+    // If the first indicator is not known, the data is not the data of a code.
+    null => isFirst && indicator != _terminator ? null : (text: '', next: null),
+    .kanji => null,
+    .eci => switch (_eciLength(data, at: start)) {
+      final length? => (text: '', next: start + length),
+      null => null,
+    },
+    .numeric || .alphanumeric || .byte => _readSegment(data, mode: mode, at: start, version: version),
+  };
 }
 
-/// Returns the number of bits of the ECI designator. The decoder does not use its value.
-int _eciLength(Uint8List data, {required int at}) {
-  final first = _readBits(data, at: at, length: 8);
-  final length = switch (first) {
+/// Reads the segment of [mode] with the number of characters at the bit [at].
+_Part? _readSegment(Uint8List data, {required EncodingType mode, required int at, required int version}) {
+  final countBits = QrInfo.lengthBits(version: version, type: mode);
+  if (!_hasBits(data, at + countBits)) return (text: '', next: null);
+  final count = _readBits(data, at: at, length: countBits);
+  final segment = _Segment(mode: mode, start: at + countBits, count: count);
+  final text = segment.readText(data);
+  return text == null ? null : (text: text, next: segment.end);
+}
+
+/// Returns the number of bits of the ECI designator, or `null` if the data is too short. The decoder does not use its
+/// value.
+int? _eciLength(Uint8List data, {required int at}) {
+  if (!_hasBits(data, at + 8)) return null;
+  final length = switch (_readBits(data, at: at, length: 8)) {
     < 0x80 => 8,
     < 0xC0 => 16,
     _ => 24,
   };
-  _checkEnd(data, at + length);
-  return length;
+  return _hasBits(data, at + length) ? length : null;
 }
 
 /// A part of the data with one encoding mode.
@@ -75,7 +86,7 @@ final class _Segment {
     .numeric => const [0, 4, 7, 10],
     .alphanumeric => const [0, 6, 11],
     .byte => const [0, 8],
-    .kanji => throw Exception('Kanji mode not supported'),
+    .kanji => const [0, 13],
     .eci => const [0],
   };
 
@@ -86,12 +97,13 @@ final class _Segment {
     return start + count ~/ size * lengths.last + lengths[count % size];
   }
 
-  String readText(Uint8List data) {
-    _checkEnd(data, end);
+  /// Returns the text of the segment, or `null` if the data is too short or has a value that is not valid.
+  String? readText(Uint8List data) {
+    if (!_hasBits(data, end)) return null;
     final groups = _readGroups(data);
     return switch (mode) {
       .numeric => groups.map((group) => '${group.value}'.padLeft(group.size, '0')).join(),
-      .alphanumeric => groups.map(_toLetters).join(),
+      .alphanumeric => _lettersOf(groups),
       .byte || .kanji || .eci => _toText([for (final group in groups) group.value]),
     };
   }
@@ -107,12 +119,16 @@ final class _Segment {
   }
 }
 
-String _toLetters(({int value, int size}) group) {
+/// Returns the letters of [groups], or `null` if a value is not a letter of the alphabet.
+String? _lettersOf(Iterable<({int value, int size})> groups) {
   const alphabet = QrInfo.alphanumericAlphabet;
-  final (:value, :size) = group;
-  final indexes = [if (size == 2) value ~/ alphabet.length, if (size == 2) value % alphabet.length else value];
-  if (indexes.first >= alphabet.length) throw Exception('Invalid alphanumeric value: $value');
-  return indexes.map((index) => alphabet[index]).join();
+  final letters = StringBuffer();
+  for (final (:value, :size) in groups) {
+    final indexes = [if (size == 2) value ~/ alphabet.length, if (size == 2) value % alphabet.length else value];
+    if (indexes.first >= alphabet.length) return null;
+    letters.writeAll(indexes.map((index) => alphabet[index]));
+  }
+  return letters.toString();
 }
 
 /// Returns the text of [bytes] as UTF-8, or as Latin-1 if it is not valid UTF-8.
@@ -124,8 +140,8 @@ String _toText(List<int> bytes) {
   }
 }
 
+/// Returns the value of [length] bits at the bit [at]. Make sure that [data] has the bits, with [_hasBits].
 int _readBits(Uint8List data, {required int at, required int length}) {
-  _checkEnd(data, at + length);
   var value = 0;
   for (var bit = at; bit < at + length; bit++) {
     value = (value << 1) | ((data[bit >> 3] >> (7 - (bit & 7))) & 1);
@@ -133,6 +149,5 @@ int _readBits(Uint8List data, {required int at, required int length}) {
   return value;
 }
 
-void _checkEnd(Uint8List data, int end) {
-  if (end > data.length * 8) throw Exception('Not enough bits');
-}
+/// Returns `true` if [data] has the bits before the bit [end].
+bool _hasBits(Uint8List data, int end) => end <= data.length * 8;

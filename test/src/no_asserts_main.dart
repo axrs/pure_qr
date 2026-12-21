@@ -38,5 +38,5 @@ bool _correctsErrors() {
   final damaged = Uint8List.fromList(block)
     ..[0] ^= 0xFF
     ..[9] ^= 0x5A;
-  return const Rs(eccWords: 10).decode(damaged).join(',') == block.join(',');
+  return const Rs(eccWords: 10).decode(damaged)?.join(',') == block.join(',');
 }

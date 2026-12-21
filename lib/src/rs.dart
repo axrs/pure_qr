@@ -67,21 +67,23 @@ class Rs {
   /// Corrects errors in the codeword block [to] (data followed by error
   /// correction bytes) and returns the corrected copy.
   ///
-  /// Throws an [Exception] if there are more errors than the code can
-  /// correct.
-  Uint8List decode(Uint8List to) {
+  /// Returns `null` if there are more errors than the code can correct.
+  Uint8List? decode(Uint8List to) {
     qrLog(() => 'Rs.decode(eccWords: $eccWords, length: ${to.length})');
     final corrected = Uint8List.fromList(to);
     final difference = _differenceOf(to);
     if (difference.every((value) => value == 0)) return corrected;
     final syndrome = _syndromeOf(difference);
 
-    final [locator, evaluator] = Gf.euclidian(Gf.monomial(eccWords, 1), Gf.polynomial(syndrome), eccWords);
+    final polynomials = Gf.euclidian(Gf.monomial(eccWords, 1), Gf.polynomial(syndrome), eccWords);
+    if (polynomials == null) return null;
+    final [locator, evaluator] = polynomials;
     final locations = _locate(locator);
+    if (locations == null) return null;
     qrLog(() => 'Rs.decode: correcting ${locations.length} errors');
     for (final location in locations) {
       final position = corrected.length - 1 - Gf.log(x: location);
-      if (position < 0) throw Exception('RS.decode: invalid error location');
+      if (position < 0) return null;
       corrected[position] ^= _errorAt(location, locations, evaluator);
     }
     return corrected;
@@ -121,13 +123,13 @@ class Rs {
     return value;
   }
 
-  /// Returns the location of each error: the inverses of the roots of [locator].
-  static List<int> _locate(List<int> locator) {
+  /// Returns the location of each error: the inverses of the roots of [locator]. Returns `null` if the number of roots
+  /// is not the degree of [locator].
+  static List<int>? _locate(List<int> locator) {
     final count = Gf.degree(locator);
     final roots = Iterable.generate(255, (i) => i + 1).where((value) => Gf.evalPoly(locator, value) == 0);
     final locations = [for (final root in roots.take(count)) Gf.inv(x: root)];
-    if (locations.length != count) throw Exception('RS.decode: invalid errors number');
-    return locations;
+    return locations.length == count ? locations : null;
   }
 
   /// Returns the difference between the wrong value and the correct value at [location], with the algorithm of Forney.

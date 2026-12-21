@@ -30,34 +30,28 @@ final List<int> _versions = [
 
 /// Reads the version, the mask and the error correction level of [code].
 ///
-/// Throws an [Exception] if the two copies of the information have too many wrong bits.
-CodeInfo readCodeInfo(Bitmap code) {
+/// Returns `null` if the two copies of the information have too many wrong bits, or if the version does not agree
+/// with the size.
+CodeInfo? readCodeInfo(Bitmap code) {
   final size = code.height;
   final format = _findNearest(_formatWords, _readBits(code, _formatCopy1), _readBits(code, _formatCopy2(size)));
-  if (format == null) throw Exception('invalid format pattern');
+  if (format == null) return null;
   final (:ecc, :mask) = _formats[format];
   final version = (size - 17) ~/ 4;
-  if (version >= _firstWrittenVersion) _checkVersion(code, expected: version);
+  if (version >= _firstWrittenVersion && !_hasVersion(code, expected: version)) return null;
   return (version: version, mask: mask, ecc: ecc);
 }
 
 /// Returns `true` if [code] has correct format information and the version of its size.
-bool hasCodeInfo(Bitmap code) {
-  try {
-    readCodeInfo(code);
-    return true;
-  } on Exception {
-    return false;
-  }
-}
+bool hasCodeInfo(Bitmap code) => readCodeInfo(code) != null;
 
-void _checkVersion(Bitmap code, {required int expected}) {
+/// Returns `true` if a copy of the version information of [code] is near the version [expected].
+bool _hasVersion(Bitmap code, {required int expected}) {
   final positions = _versionCopy1(code.height);
   final copy1 = _readBits(code, positions);
   final copy2 = _readBits(code, [for (final position in positions) (x: position.y, y: position.x)]);
   final index = _findNearest(_versions, copy1, copy2);
-  if (index == null) throw Exception('invalid version pattern');
-  if (index + _firstWrittenVersion != expected) throw Exception('invalid version size');
+  return index != null && index + _firstWrittenVersion == expected;
 }
 
 /// Returns the index of the word that is nearest to one of the copies, or `null` if no word is near.

@@ -16,22 +16,31 @@ typedef CodeContent = ({String text, int version, ErrorCorrection ecc, int mask}
 
 /// Decodes [modules], which have one pixel for each module and no border.
 ///
-/// Throws an [Exception] if the size is not possible or if there are too many errors.
-CodeContent readModules(Bitmap modules) {
+/// Returns `null` if the size is not possible or if there are too many errors.
+CodeContent? readModules(Bitmap modules) {
   qrLog(() => 'QrDecoder.decodeBitmap(size: ${modules.width}x${modules.height})');
-  final size = modules.height;
-  if (size < 21 || size % 4 != 1 || size != modules.width) throw Exception('decode: invalid size=$size');
-
+  if (!hasCodeSize(modules)) return null;
   final info = readCodeInfo(modules);
-  final text = decodePayload(readData(modules, info), version: info.version);
-  return (text: text, version: info.version, ecc: info.ecc, mask: info.mask);
+  if (info == null) return null;
+  final data = readData(modules, info);
+  if (data == null) return null;
+  final text = decodePayload(data, version: info.version);
+  return text == null ? null : (text: text, version: info.version, ecc: info.ecc, mask: info.mask);
+}
+
+/// Returns `true` if [modules] is a square with the size of a version.
+bool hasCodeSize(Bitmap modules) {
+  final size = modules.height;
+  return size >= 21 && size <= 177 && size % 4 == 1 && size == modules.width;
 }
 
 /// Decodes a [code] that the detector found in [image].
 ///
-/// Throws an [Exception] if the code has too many errors.
-QrDecodeResult readCode(QrImage image, QrDecodeOptions options, DetectedCode code) {
-  final (:text, :version, :ecc, :mask) = readModules(code.bits);
+/// Returns `null` if the code has too many errors.
+QrDecodeResult? readCode(QrImage image, QrDecodeOptions options, DetectedCode code) {
+  final content = readModules(code.bits);
+  if (content == null) return null;
+  final (:text, :version, :ecc, :mask) = content;
   final frame = CodeFrame.of(code);
   return QrDecodeResult(
     text: text,

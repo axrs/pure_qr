@@ -26,16 +26,15 @@ class QrDecoder {
     options.resultImage.validate();
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final bitmap = Binarizer.toBitmap(image, state: state);
-    try {
-      final code = Detector.detect(bitmap, state: state);
-      if (code != null) return readCode(image, options, code);
-    } on Exception catch (_) {
-      // The code has too many errors. Try again with less strict checks.
-    }
-    // The strict check of the finder patterns can reject a code with much distortion.
-    final code = Detector.detect(bitmap, strict: false, state: state);
-    if (code == null) throw Exception('decode: the image has no code');
-    return readCode(image, options, code);
+    // The strict check of the finder patterns can reject a code with much distortion. Then try again with less strict
+    // checks.
+    final code = Detector.detect(bitmap, state: state);
+    final result = code == null ? null : readCode(image, options, code);
+    if (result != null) return result;
+    final relaxed = Detector.detect(bitmap, strict: false, state: state);
+    final relaxedResult = relaxed == null ? null : readCode(image, options, relaxed);
+    if (relaxedResult == null) throw Exception('decode: the image has no code that the decoder can read');
+    return relaxedResult;
   }
 
   /// Decodes all the QR codes in [image].
@@ -69,5 +68,6 @@ class QrDecoder {
   /// The bitmap [bm] has one pixel for each module, and no border.
   ///
   /// Throws an [Exception] if the size is not possible or if there are too many errors.
-  static ({String text, int version, ErrorCorrection ecc, int mask}) decodeBitmapDetailed(Bitmap bm) => readModules(bm);
+  static ({String text, int version, ErrorCorrection ecc, int mask}) decodeBitmapDetailed(Bitmap bm) =>
+      readModules(bm) ?? (throw Exception('decode: the modules are not a code'));
 }
