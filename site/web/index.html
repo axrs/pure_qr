@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>QR code generator</title>
   <meta name="description" content="Make a styled QR code for a link, a Wi-Fi network, a contact or an event, and download it as SVG or PNG. It runs in your browser with pure_qr, a QR code library in pure Dart.">
-  <meta name="theme-color" content="#0a2540">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
   <link rel="stylesheet" href="styles.css">
   <script defer src="main.dart.js"></script>
 </head>
@@ -50,19 +51,19 @@
 
       <div class="controls">
         <section class="panel" aria-labelledby="content-title">
-          <h2 id="content-title">1. What the code holds</h2>
+          <h2 id="content-title"><span class="step">1</span>What the code holds</h2>
           <div class="chips" id="kinds" role="radiogroup" aria-label="Kind of content"></div>
           <div class="fields" id="fields"></div>
         </section>
 
         <section class="panel" aria-labelledby="style-title">
-          <h2 id="style-title">2. Style</h2>
+          <h2 id="style-title"><span class="step">2</span>Style</h2>
           <div class="presets" id="presets" role="radiogroup" aria-label="Ready-made styles"></div>
         </section>
 
         <section class="panel" aria-labelledby="custom-title">
           <div class="panel-head">
-            <h2 id="custom-title">3. Make it yours</h2>
+            <h2 id="custom-title"><span class="step">3</span>Make it yours</h2>
             <button type="button" class="link" id="reset-style">Use the style as it is</button>
           </div>
           <h3>Module shape</h3>
@@ -87,7 +88,7 @@
         </section>
 
         <section class="panel" aria-labelledby="extras-title">
-          <h2 id="extras-title">4. Logo, picture and error correction</h2>
+          <h2 id="extras-title"><span class="step">4</span>Logo, picture and error correction</h2>
           <div class="grid2">
             <div class="field">Logo in the middle
               <div class="upload">
