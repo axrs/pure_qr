@@ -1,4 +1,5 @@
 import 'package:pure_qr/src/christmas_styles.dart';
+import 'package:pure_qr/src/easter_styles.dart';
 import 'package:pure_qr/src/style.dart';
 
 /// Ready-made styles. Each style has a high contrast, and the decoder of this package reads it.
@@ -177,11 +178,14 @@ abstract final class QrStylePresets {
   /// The five styles for Christmas, with their names. See [QrChristmasStyles].
   static const christmas = QrChristmasStyles.all;
 
+  /// The five styles for Easter, with their names. See [QrEasterStyles].
+  static const easter = QrEasterStyles.all;
+
   /// Each style that has its own picture in the middle, with its name.
   ///
   /// These styles are not in [all], because a code must have sufficient error correction for the picture. Use
   /// [QrStyle.encode] to make the code.
-  static const themed = {...christmas};
+  static const themed = {...christmas, ...easter};
 
   /// Each style with no picture in the middle, with its name. A code with any error correction level can use it.
   static const all = {

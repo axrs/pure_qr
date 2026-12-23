@@ -143,7 +143,7 @@ final ModulesDrawer addLights = eachModule((pens, cells, {required x, required y
 /// A square wire with bulbs, and a round bauble with a star.
 final FinderDrawers garlandFinder = finderOf(
   ring: (pens) {
-    _addSquareRing(pens.main, r: 0.9);
+    pens.main.squareRing(r: 0.9);
     for (final along in const [-3.0, -1.5, 0.0, 1.5]) {
       for (final (x, y) in [(along, -3.0), (3.0, along), (-along, 3.0), (-3.0, -along)]) {
         pens.accent.circle(x, y, r: 0.36);
@@ -175,7 +175,7 @@ void _addHeart(ShapePen pen) => pen
 /// A cookie with round corners and dots, and a cookie with a heart.
 final FinderDrawers cookieFinder = finderOf(
   ring: (pens) {
-    _addSquareRing(pens.main, r: 1.5);
+    pens.main.squareRing(r: 1.5);
     for (final side in const [-3.0, 3.0]) {
       for (final along in const [-1.8, -0.6, 0.6, 1.8]) {
         pens.accent
@@ -189,8 +189,3 @@ final FinderDrawers cookieFinder = finderOf(
     _addHeart(pens.accent.moved(0, 0, scale: 2));
   },
 );
-
-/// Adds a square ring with round corners. The radius of the outer corners is [r].
-void _addSquareRing(ShapePen pen, {required double r}) => pen
-  ..rect(-3.5, -3.5, width: 7, height: 7, r: r)
-  ..rect(-2.5, -2.5, width: 5, height: 5, r: r / 2, hole: true);

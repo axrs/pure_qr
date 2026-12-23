@@ -56,7 +56,11 @@ final class ShapePen {
     _builder.ellipse(cx: point.x, cy: point.y, rx: rx * _scale, ry: ry * _scale, angle: angle * math.pi / 180);
   }
 
-  /// Adds the part of an ellipse with no turn from [top] to [bottom], as the stripe of an egg.
+  /// Adds an egg with the radii [rx] and [ry]. Its lower part is wider than its upper part.
+  void egg(double cx, double cy, {required double rx, required double ry}) =>
+      band(cx, cy, rx: rx, ry: ry, top: -ry, bottom: ry);
+
+  /// Adds the part of an [egg] from [top] to [bottom], which are distances from [cy].
   void band(
     double cx,
     double cy, {
@@ -65,12 +69,14 @@ final class ShapePen {
     required double top,
     required double bottom,
   }) {
-    double half(double y) => rx * math.sqrt(math.max(0, 1 - y * y / (ry * ry)));
-    const steps = 6;
-    final heights = [for (var i = 0; i <= steps; i++) top + (bottom - top) * i / steps];
+    const steps = 16;
+    // Equal steps of the angle give more points at the top and at the bottom of the egg, where the edge turns.
+    final (from, to) = (math.asin(top / ry), math.asin(bottom / ry));
+    final angles = [for (var i = 0; i <= steps; i++) from + (to - from) * i / steps];
+    double half(double angle) => rx * math.cos(angle) * (1 + 0.13 * math.sin(angle));
     polygon([
-      for (final y in heights) (cx + half(y), cy + y),
-      for (final y in heights.reversed) (cx - half(y), cy + y),
+      for (final angle in angles) (cx + half(angle), cy + ry * math.sin(angle)),
+      for (final angle in angles.reversed) (cx - half(angle), cy + ry * math.sin(angle)),
     ]);
   }
 
@@ -135,6 +141,12 @@ final class ShapePen {
   void ring({double inner = 2.5, double outer = 3.5}) {
     circle(0, 0, r: outer);
     circle(0, 0, r: inner, hole: true);
+  }
+
+  /// Adds a square ring of a finder pattern around (0, 0). The radius of its outer corners is [r].
+  void squareRing({required double r}) {
+    rect(-3.5, -3.5, width: 7, height: 7, r: r);
+    rect(-2.5, -2.5, width: 5, height: 5, r: r / 2, hole: true);
   }
 
   /// Calls [draw] with a point at each of [count] angles on a circle of [radius] around (0, 0).

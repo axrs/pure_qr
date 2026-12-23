@@ -26,6 +26,13 @@ void main() {
     }
   });
 
+  test('each emblem is the logo of one themed style', () {
+    final logos = [for (final style in QrStylePresets.themed.values) style.logo?.emblem];
+
+    expect(logos.toSet(), QrEmblem.values.toSet());
+    expect(logos, hasLength(QrEmblem.values.length));
+  });
+
   test('encode of a style raises the error correction for its logo, and keeps the options with no logo', () {
     const opts = QrOpts(ecc: .low);
     const style = QrStyle(logo: QrLogo.emblem(.christmasTree));

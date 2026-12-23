@@ -72,6 +72,23 @@ enum QrModuleShape {
   /// Cookies of 2 x 2 or 2 x 1 modules with dots of icing in the detail fill, and hearts in the accent fill for the
   /// single modules.
   gingerbread,
+
+  /// Eggs of different sizes in the two fills, with bands in the detail fill.
+  easterEggs,
+
+  /// The heads of bunnies in the two fills. The large ones have a face in the detail fill.
+  bunnies,
+
+  /// Chicks with a beak in the accent fill and an eye in the detail fill.
+  chicks,
+
+  /// Flowers in the accent fill, and tulips with a stem and leaves in the first fill.
+  ///
+  /// The hearts of the large flowers have the detail fill.
+  flowers,
+
+  /// Carrots with leaves in the accent fill, and leaves of clover for the single modules.
+  carrots,
 }
 
 /// The shape of the ring or of the center of a finder pattern.
@@ -127,4 +144,19 @@ enum QrFinderShape {
 
   /// A cookie with dots, and a cookie with a heart as the center. The dots and the heart have the accent fill.
   cookie,
+
+  /// A circle with dots, and an egg with bands as the center. The dots and the bands have the accent fill.
+  easterEgg,
+
+  /// A ring of wool, and the print of a paw in the accent fill as the center.
+  paw,
+
+  /// A nest of twigs, and an egg with a crack in the accent fill as the center.
+  nest,
+
+  /// A ring with small flowers in the accent fill, and a daisy as the center.
+  daisy,
+
+  /// A square ring of a basket, and a square of the same basket as the center.
+  basket,
 }

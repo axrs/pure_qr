@@ -12,6 +12,7 @@ export 'src/decode_result.dart';
 export 'src/decoder.dart';
 export 'src/decoder_state.dart' show QrDecoderState;
 export 'src/drawing.dart' hide Corners, PathBuilder;
+export 'src/easter_styles.dart';
 export 'src/emblem.dart' show QrEmblem;
 export 'src/encode_qr.dart';
 export 'src/image.dart';
