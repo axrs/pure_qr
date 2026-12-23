@@ -145,6 +145,12 @@ void main() {
       expect(rendered.problem, 'The password is empty.');
     });
 
+    test('each style is in one group, and its label has no name of the group', () {
+      expect([for (final styles in styleGroups.values) ...styles.keys], stylePresets.keys);
+      expect(styleLabel('Christmas', 'christmasCandyCanes'), 'candy canes');
+      expect(styleLabel('Everyday', 'ocean'), 'ocean');
+    });
+
     test('a PNG file and a preview for each preset, and no warning for a preset', () {
       final previews = presetPreviews(const Design());
 

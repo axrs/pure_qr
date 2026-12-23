@@ -54,8 +54,23 @@ QrColor? backgroundOf(QrStyle style) => switch (style.background) {
   final QrFill fill => colorsOf(fill).first,
 };
 
-/// Each ready-made style, by its name: the styles with their own picture in the middle, and then the others.
-const stylePresets = {...QrStylePresets.themed, ...QrStylePresets.all};
+/// Each ready-made style, by its name.
+const stylePresets = {...QrStylePresets.all, ...QrStylePresets.themed};
+
+/// The ready-made styles in groups, by the title of the group. In a group, each style has its name in [stylePresets].
+const styleGroups = {
+  'Everyday': QrStylePresets.all,
+  'Christmas': QrStylePresets.christmas,
+  'Easter': QrStylePresets.easter,
+  'Halloween': QrStylePresets.halloween,
+};
+
+/// Returns the name of a style for the user, such as "candy canes" for `christmasCandyCanes` in the group "Christmas".
+String styleLabel(String group, String name) {
+  final prefix = group.toLowerCase();
+  final short = name.startsWith(prefix) ? name.substring(prefix.length) : name;
+  return short.replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}').trim();
+}
 
 /// Everything that the user selected on the page.
 ///

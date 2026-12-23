@@ -168,7 +168,9 @@ textarea { min-height: 88px; resize: vertical; }
 .check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .hint { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 
-.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.style-groups h3 { margin: 20px 0 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.style-groups h3:first-child { margin-top: 0; }
+.presets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
 .shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
 .tile {
   display: grid; gap: 6px; padding: 6px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line);

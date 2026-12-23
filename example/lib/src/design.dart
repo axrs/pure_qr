@@ -159,8 +159,23 @@ const moduleColors = [0xFF000000, 0xFF0B2545, 0xFF1A237E, 0xFF4A148C, 0xFF880E4F
 /// The colors that the page offers for the background.
 const backgroundColors = [0xFFFFFFFF, 0xFFFFF8E7, 0xFFE3F2FD, 0xFFE8F5E9, 0xFFFCE4EC, 0xFFF3E5F5];
 
-/// Each ready-made style, by its name: the styles with their own picture in the middle, and then the others.
-const stylePresets = {...QrStylePresets.themed, ...QrStylePresets.all};
+/// Each ready-made style, by its name.
+const stylePresets = {...QrStylePresets.all, ...QrStylePresets.themed};
+
+/// The ready-made styles in groups, by the title of the group. In a group, each style has its name in [stylePresets].
+const styleGroups = {
+  'Everyday': QrStylePresets.all,
+  'Christmas': QrStylePresets.christmas,
+  'Easter': QrStylePresets.easter,
+  'Halloween': QrStylePresets.halloween,
+};
+
+/// Returns the name of a style for the user, such as "candy canes" for `christmasCandyCanes` in the group "Christmas".
+String styleLabel(String group, String name) {
+  final prefix = group.toLowerCase();
+  final short = name.startsWith(prefix) ? name.substring(prefix.length) : name;
+  return short.replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}').trim();
+}
 
 /// The changes that the user made to a preset. A `null` value keeps the value of the preset.
 class StyleChanges {

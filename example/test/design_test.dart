@@ -76,6 +76,12 @@ void main() {
     expect(preview.notes.single, 'Cannot make the code: the password is empty.');
   });
 
+  test('each style is in one group, and its label has no name of the group', () {
+    expect([for (final styles in styleGroups.values) ...styles.keys], stylePresets.keys);
+    expect(styleLabel('Christmas', 'christmasCandyCanes'), 'candy canes');
+    expect(styleLabel('Everyday', 'ocean'), 'ocean');
+  });
+
   test('there is a thumbnail for each preset and a sample for each shape', () {
     final shapes = renderShapeSamples(size: 64);
 

@@ -17,11 +17,20 @@ const _pixelsPerModule = 6;
 /// Returns the style of each image, by the name of its file without the extension.
 Map<String, QrStyle> readmeImageStyles() => {
   for (final MapEntry(:key, :value) in {...QrStylePresets.all, ...QrStylePresets.themed}.entries) 'preset_$key': value,
-  for (final shape in QrModuleShape.values) 'module_${shape.name}': QrStyle(modules: QrModuleStyle(shape: shape)),
+  for (final shape in QrModuleShape.values)
+    'module_${shape.name}': QrStyle(
+      modules: QrModuleStyle(shape: shape, accentFill: const .solid(0xFF6B7280), detailFill: const .solid(0xFFFFFFFF)),
+    ),
   for (final shape in QrFinderShape.values)
     'finder_${shape.name}': QrStyle(
       modules: const QrModuleStyle(fill: .solid(0xFF9AA0A6)),
-      finders: QrFinderStyle(ring: shape, center: shape, ringFill: const .solid(0xFF000000)),
+      finders: QrFinderStyle(
+        ring: shape,
+        center: shape,
+        ringFill: const .solid(0xFF000000),
+        ringAccentFill: const .solid(0xFF6B7280),
+        centerAccentFill: const .solid(0xFF6B7280),
+      ),
     ),
 };
 

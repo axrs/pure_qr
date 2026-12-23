@@ -167,12 +167,23 @@ String _inputType(FieldType type) => switch (type) {
 
 void _buildPresets() {
   final box = _byId<web.HTMLElement>('presets');
-  for (final name in stylePresets.keys) {
-    final tile = _tile(name, null, () => _update(_design.withPreset(name)));
-    _presetTiles[name] = tile;
-    box.append(tile);
+  for (final MapEntry(key: group, value: styles) in styleGroups.entries) {
+    final grid = _element('div', className: 'presets');
+    for (final name in styles.keys) {
+      final tile = _tile(styleLabel(group, name), null, () => _update(_design.withPreset(name)))
+        ..setAttribute('aria-label', '$group, ${styleLabel(group, name)}');
+      _presetTiles[name] = tile;
+      grid.append(tile);
+    }
+    box
+      ..append(_element('h3', text: group))
+      ..append(grid);
   }
 }
+
+/// The second color and the details of the samples of the shapes.
+const _sampleAccent = QrFill.solid(0xFF6B7280);
+const _sampleDetail = QrFill.solid(0xFFFFFFFF);
 
 void _buildShapes() {
   final symbol = encodeQR(text: 'pure_qr', opts: const QrOpts(version: 1)).valueOrNull;
@@ -184,7 +195,13 @@ void _buildShapes() {
   };
   final modules = _byId<web.HTMLElement>('module-shapes');
   for (final shape in QrModuleShape.values) {
-    final image = sample(QrStyle(modules: QrModuleStyle(shape: shape), quietZone: 1), '10 10 8 8');
+    final image = sample(
+      QrStyle(
+        modules: QrModuleStyle(shape: shape, accentFill: _sampleAccent, detailFill: _sampleDetail),
+        quietZone: 1,
+      ),
+      '10 10 8 8',
+    );
     final tile = _tile(_nameOf(shape.name), image, () => _update(_design.copyWith(shape: shape)));
     _moduleTiles[shape] = tile;
     modules.append(tile);
@@ -194,7 +211,13 @@ void _buildShapes() {
     final image = sample(
       QrStyle(
         modules: const QrModuleStyle(fill: QrFill.solid(0xFFB8C0CA)),
-        finders: QrFinderStyle(ring: shape, center: shape, ringFill: const QrFill.solid(0xFF000000)),
+        finders: QrFinderStyle(
+          ring: shape,
+          center: shape,
+          ringFill: const QrFill.solid(0xFF000000),
+          ringAccentFill: _sampleAccent,
+          centerAccentFill: _sampleAccent,
+        ),
         quietZone: 1,
       ),
       '0 0 9.5 9.5',

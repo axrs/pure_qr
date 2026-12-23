@@ -131,23 +131,26 @@ class _CreatePageState extends State<CreatePage> {
           _Section(
             title: 'Theme',
             children: [
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 0.82,
-                children: [
-                  for (final name in stylePresets.keys)
-                    _ImageTile(
-                      image: _thumbnails[name],
-                      label: name,
-                      selected: _design.preset == name,
-                      onTap: () => _update(_design.copyWith(preset: name, changes: const StyleChanges())),
-                    ),
-                ],
-              ),
+              for (final MapEntry(key: group, value: styles) in styleGroups.entries) ...[
+                Text(group),
+                GridView.count(
+                  crossAxisCount: 3,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: 0.82,
+                  children: [
+                    for (final name in styles.keys)
+                      _ImageTile(
+                        image: _thumbnails[name],
+                        label: styleLabel(group, name),
+                        selected: _design.preset == name,
+                        onTap: () => _update(_design.copyWith(preset: name, changes: const StyleChanges())),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
           _Section(
