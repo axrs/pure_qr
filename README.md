@@ -214,7 +214,8 @@ Each image below is a code of `https://github.com/axrs/pure_qr`. Run `task image
 | <img src="doc/images/module_pixel.png" width="111" alt="pixel"><br>`pixel` | <img src="doc/images/module_heart.png" width="111" alt="heart"><br>`heart` | <img src="doc/images/module_plus.png" width="111" alt="plus"><br>`plus` | <img src="doc/images/module_confetti.png" width="111" alt="confetti"><br>`confetti` |
 | <img src="doc/images/module_morse.png" width="111" alt="morse"><br>`morse` | <img src="doc/images/module_gifts.png" width="111" alt="gifts"><br>`gifts` | <img src="doc/images/module_snowflakes.png" width="111" alt="snowflakes"><br>`snowflakes` | <img src="doc/images/module_candyCanes.png" width="111" alt="candyCanes"><br>`candyCanes` |
 | <img src="doc/images/module_lights.png" width="111" alt="lights"><br>`lights` | <img src="doc/images/module_gingerbread.png" width="111" alt="gingerbread"><br>`gingerbread` | <img src="doc/images/module_easterEggs.png" width="111" alt="easterEggs"><br>`easterEggs` | <img src="doc/images/module_bunnies.png" width="111" alt="bunnies"><br>`bunnies` |
-| <img src="doc/images/module_chicks.png" width="111" alt="chicks"><br>`chicks` | <img src="doc/images/module_flowers.png" width="111" alt="flowers"><br>`flowers` | <img src="doc/images/module_carrots.png" width="111" alt="carrots"><br>`carrots` |  |
+| <img src="doc/images/module_chicks.png" width="111" alt="chicks"><br>`chicks` | <img src="doc/images/module_flowers.png" width="111" alt="flowers"><br>`flowers` | <img src="doc/images/module_carrots.png" width="111" alt="carrots"><br>`carrots` | <img src="doc/images/module_pumpkins.png" width="111" alt="pumpkins"><br>`pumpkins` |
+| <img src="doc/images/module_ghosts.png" width="111" alt="ghosts"><br>`ghosts` | <img src="doc/images/module_bats.png" width="111" alt="bats"><br>`bats` | <img src="doc/images/module_spiders.png" width="111" alt="spiders"><br>`spiders` | <img src="doc/images/module_candies.png" width="111" alt="candies"><br>`candies` |
 
 Some of these shapes are new:
 
@@ -240,6 +241,11 @@ Some of these shapes are new:
 | `chicks` | Chicks with a beak that look to the side |
 | `flowers` | Large and small flowers, and tulips with a stem and leaves |
 | `carrots` | Carrots with leaves for 1 × 2 modules, and clover for the single modules |
+| `pumpkins` | Pumpkins with stems. The large ones have a face |
+| `ghosts` | Ghosts with eyes |
+| `bats` | Bats and full moons |
+| `spiders` | Spiders on threads |
+| `candies` | Candies in paper, candy corn and round candies |
 
 #### Finder shapes
 
@@ -252,7 +258,8 @@ The modules of these images are gray, so that the finder patterns are easy to se
 | <img src="doc/images/finder_notched.png" width="111" alt="notched"><br>`notched` | <img src="doc/images/finder_beads.png" width="111" alt="beads"><br>`beads` | <img src="doc/images/finder_telegraph.png" width="111" alt="telegraph"><br>`telegraph` | <img src="doc/images/finder_wreath.png" width="111" alt="wreath"><br>`wreath` |
 | <img src="doc/images/finder_snow.png" width="111" alt="snow"><br>`snow` | <img src="doc/images/finder_peppermint.png" width="111" alt="peppermint"><br>`peppermint` | <img src="doc/images/finder_garland.png" width="111" alt="garland"><br>`garland` | <img src="doc/images/finder_cookie.png" width="111" alt="cookie"><br>`cookie` |
 | <img src="doc/images/finder_easterEgg.png" width="111" alt="easterEgg"><br>`easterEgg` | <img src="doc/images/finder_paw.png" width="111" alt="paw"><br>`paw` | <img src="doc/images/finder_nest.png" width="111" alt="nest"><br>`nest` | <img src="doc/images/finder_daisy.png" width="111" alt="daisy"><br>`daisy` |
-| <img src="doc/images/finder_basket.png" width="111" alt="basket"><br>`basket` |  |  |  |
+| <img src="doc/images/finder_basket.png" width="111" alt="basket"><br>`basket` | <img src="doc/images/finder_pumpkin.png" width="111" alt="pumpkin"><br>`pumpkin` | <img src="doc/images/finder_mist.png" width="111" alt="mist"><br>`mist` | <img src="doc/images/finder_moon.png" width="111" alt="moon"><br>`moon` |
+| <img src="doc/images/finder_web.png" width="111" alt="web"><br>`web` | <img src="doc/images/finder_lollipop.png" width="111" alt="lollipop"><br>`lollipop` |  |  |
 
 | Finder shape | Look |
 |---|---|
@@ -273,6 +280,11 @@ The modules of these images are gray, so that the finder patterns are easy to se
 | `nest` | A nest of twigs, and an egg with a crack as the center |
 | `daisy` | A ring with small flowers, and a daisy as the center |
 | `basket` | The square rim of a basket, and a square of the same basket as the center |
+| `pumpkin` | A ring of vines, and a pumpkin as the center |
+| `mist` | A ring of mist, and a ghost as the center |
+| `moon` | A ring with craters, and a bat on a full moon as the center |
+| `web` | A web, and a circle with a spider as the center |
+| `lollipop` | A ring of candy with slanted stripes, and a lollipop as the center |
 
 The look of `crayon`, `confetti` and `sketch` changes from module to module, but the same code always gives the same
 drawing. Each of these shapes keeps a dark center in each dark module, and the tests decode each one with 3 pixels for
@@ -315,7 +327,8 @@ final svg = QrSvg.render(symbol, style: QrStylePresets.crayon);
 #### Styles with their own picture
 
 `QrStylePresets.themed` has the styles where everything has the same theme: the modules, the finder patterns and a
-picture in the middle.
+picture in the middle. `QrStylePresets.christmas`, `QrStylePresets.easter` and `QrStylePresets.halloween` have the five
+styles of each holiday.
 
 ##### Christmas
 
@@ -330,6 +343,13 @@ picture in the middle.
 |:---:|:---:|:---:|
 | <img src="doc/images/preset_easterEggs.png" width="250" alt="easterEggs"><br>`QrEasterStyles.eggs`<br>Painted eggs with bands | <img src="doc/images/preset_easterBunnies.png" width="250" alt="easterBunnies"><br>`QrEasterStyles.bunnies`<br>Bunnies and the prints of paws | <img src="doc/images/preset_easterChicks.png" width="250" alt="easterChicks"><br>`QrEasterStyles.chicks`<br>Chicks and nests, with a chick that comes out of an egg |
 | <img src="doc/images/preset_easterFlowers.png" width="250" alt="easterFlowers"><br>`QrEasterStyles.flowers`<br>Flowers and tulips with chains of daisies | <img src="doc/images/preset_easterCarrots.png" width="250" alt="easterCarrots"><br>`QrEasterStyles.carrots`<br>Carrots and clover, with a basket of eggs |  |
+
+##### Halloween
+
+|  |  |  |
+|:---:|:---:|:---:|
+| <img src="doc/images/preset_halloweenPumpkins.png" width="250" alt="halloweenPumpkins"><br>`QrHalloweenStyles.pumpkins`<br>Pumpkins and vines, with a face that shines | <img src="doc/images/preset_halloweenGhosts.png" width="250" alt="halloweenGhosts"><br>`QrHalloweenStyles.ghosts`<br>Ghosts and mist | <img src="doc/images/preset_halloweenBats.png" width="250" alt="halloweenBats"><br>`QrHalloweenStyles.bats`<br>Bats and full moons |
+| <img src="doc/images/preset_halloweenSpiders.png" width="250" alt="halloweenSpiders"><br>`QrHalloweenStyles.spiders`<br>Spiders on threads, with webs | <img src="doc/images/preset_halloweenCandies.png" width="250" alt="halloweenCandies"><br>`QrHalloweenStyles.candies`<br>Candies, candy corn and lollipops |  |
 
 The picture hides some modules, so make the code with `QrStyle.encode`. It selects an error correction level, and if
 necessary a larger code, that holds the picture. A code from `encodeQR` can give a `logoTooLarge` failure.
@@ -727,7 +747,7 @@ implemented in the same way.
 | `QrSvg` | A styled code as SVG text: `render`, `of` |
 | `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
 | `QrStylePresets` | Ready-made styles: `all`, and `themed` with a picture in the middle |
-| `QrChristmasStyles`, `QrEasterStyles` | The styles for Christmas and Easter |
+| `QrChristmasStyles`, `QrEasterStyles`, `QrHalloweenStyles` | The styles for Christmas, Easter and Halloween |
 | `QrLogo`, `QrLogoLayer`, `QrEmblem` | A picture in the middle of a styled code, and the ready-made pictures |
 | `QrPicture`, `QrCellColors` | A picture that shows through a styled code, and a fill with one color for each module |
 | `QrStyleCheck`, `QrStyleIssue`, `QrStyleWarning` | The problems that make a styled code hard to scan |

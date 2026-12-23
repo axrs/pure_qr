@@ -3,6 +3,7 @@
 - feature: add the morse style, and a Christmas style with a center picture
 - feature: add four more Christmas styles
 - feature: add five Easter styles
+- feature: add five Halloween styles
 
 ## 2.0.0
 

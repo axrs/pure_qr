@@ -89,6 +89,21 @@ enum QrModuleShape {
 
   /// Carrots with leaves in the accent fill, and leaves of clover for the single modules.
   carrots,
+
+  /// Pumpkins with stems in the accent fill. The large ones have a face in the detail fill.
+  pumpkins,
+
+  /// Ghosts in the two fills, with eyes in the detail fill.
+  ghosts,
+
+  /// Bats, and full moons in the accent fill.
+  bats,
+
+  /// Spiders on threads in the accent fill.
+  spiders,
+
+  /// Candies in paper, candy corn and round candies in the two fills, with stripes in the detail fill.
+  candies,
 }
 
 /// The shape of the ring or of the center of a finder pattern.
@@ -159,4 +174,19 @@ enum QrFinderShape {
 
   /// A square ring of a basket, and a square of the same basket as the center.
   basket,
+
+  /// A ring of vines, and a pumpkin as the center. The leaves and the ribs have the accent fill.
+  pumpkin,
+
+  /// A ring of mist, and a ghost with a face in the accent fill as the center.
+  mist,
+
+  /// A ring with craters, and a full moon with a bat in the accent fill as the center.
+  moon,
+
+  /// A web with threads, and a circle with a spider in the accent fill as the center.
+  web,
+
+  /// A ring of candy with slanted stripes, and a lollipop as the center. The stripes have the accent fill.
+  lollipop,
 }

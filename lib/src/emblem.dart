@@ -2,6 +2,7 @@ import 'package:pure_qr/src/christmas_emblems.dart' as christmas;
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/easter_emblems.dart' as easter;
 import 'package:pure_qr/src/emblem_layer.dart';
+import 'package:pure_qr/src/halloween_emblems.dart' as halloween;
 
 /// A ready-made picture for the middle of a styled code.
 ///
@@ -36,6 +37,21 @@ enum QrEmblem {
 
   /// A basket with eggs.
   easterBasket,
+
+  /// A pumpkin with a face that shines.
+  jackOLantern,
+
+  /// A ghost in the night.
+  ghost,
+
+  /// A bat in front of a full moon.
+  bat,
+
+  /// A spider that hangs from a web.
+  spider,
+
+  /// A piece of candy corn with a face.
+  candyCorn,
 }
 
 /// The drawing of each emblem.
@@ -50,6 +66,11 @@ const _emblems = <QrEmblem, List<QrLayer> Function(EmblemArea area)>{
   .chick: easter.chick,
   .tulips: easter.tulips,
   .easterBasket: easter.easterBasket,
+  .jackOLantern: halloween.jackOLantern,
+  .ghost: halloween.ghost,
+  .bat: halloween.bat,
+  .spider: halloween.spider,
+  .candyCorn: halloween.candyCorn,
 };
 
 /// Returns the layers of [emblem] in [area], from the bottom to the top.

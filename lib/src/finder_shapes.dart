@@ -1,6 +1,7 @@
 import 'package:pure_qr/src/christmas_shapes.dart';
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/easter_shapes.dart';
+import 'package:pure_qr/src/halloween_shapes.dart';
 import 'package:pure_qr/src/module_cells.dart';
 import 'package:pure_qr/src/shape_parts.dart';
 import 'package:pure_qr/src/shape_paths.dart';
@@ -34,6 +35,11 @@ final finderDrawers = <QrFinderShape, FinderDrawers>{
   .nest: nestFinder,
   .daisy: daisyFinder,
   .basket: basketFinder,
+  .pumpkin: pumpkinFinder,
+  .mist: mistFinder,
+  .moon: moonFinder,
+  .web: webFinder,
+  .lollipop: lollipopFinder,
 };
 
 /// Adds a shape of side `2 * half` around ([cx], [cy]). If [hole] is `true`, the shape goes counterclockwise.

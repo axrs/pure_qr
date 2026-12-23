@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:pure_qr/src/christmas_shapes.dart';
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/easter_shapes.dart';
+import 'package:pure_qr/src/halloween_shapes.dart';
 import 'package:pure_qr/src/module_cells.dart';
 import 'package:pure_qr/src/shape_parts.dart';
 import 'package:pure_qr/src/shape_paths.dart';
@@ -48,6 +49,11 @@ final moduleDrawers = <QrModuleShape, ModulesDrawer>{
   .chicks: addChicks,
   .flowers: addFlowers,
   .carrots: addCarrots,
+  .pumpkins: addPumpkins,
+  .ghosts: addGhosts,
+  .bats: addBats,
+  .spiders: addSpiders,
+  .candies: addCandies,
 };
 
 /// Returns a drawing that calls [draw] for each dark module.
