@@ -8,9 +8,9 @@ import 'package:pure_qr/src/module_shapes.dart';
 import 'package:pure_qr/src/opts.dart';
 import 'package:pure_qr/src/picture.dart';
 import 'package:pure_qr/src/result.dart';
+import 'package:pure_qr/src/shape_parts.dart';
 import 'package:pure_qr/src/shapes.dart';
 import 'package:pure_qr/src/symbol.dart';
-import 'package:pure_qr/src/themed_shapes.dart';
 
 /// The look of the dark modules that are not in a finder pattern.
 final class QrModuleStyle {

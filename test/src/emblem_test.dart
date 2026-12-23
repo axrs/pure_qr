@@ -43,7 +43,7 @@ void main() {
     );
 
     expect(
-      QrStylePresets.christmasPresents.draw(symbol),
+      QrChristmasStyles.presents.draw(symbol),
       isA<QrFailure<QrDrawing>>().having((f) => f.reason, 'reason', QrFailureReason.logoTooLarge),
     );
   });

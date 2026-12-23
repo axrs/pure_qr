@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
+import 'package:pure_qr/src/christmas_shapes.dart';
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/module_cells.dart';
+import 'package:pure_qr/src/shape_parts.dart';
 import 'package:pure_qr/src/shape_paths.dart';
 import 'package:pure_qr/src/shapes.dart';
 import 'package:pure_qr/src/themed_shapes.dart';
@@ -10,14 +12,6 @@ import 'package:pure_qr/src/themed_shapes.dart';
 typedef _Cell = ({int x, int y, double offset, double size});
 
 typedef _ModuleDrawer = void Function(PathBuilder builder, ModuleCells cells, _Cell cell);
-
-/// Adds all the dark modules of [cells] to [parts]. A shape with one color uses only the main part.
-typedef ModulesDrawer = void Function(
-  ShapeParts parts,
-  ModuleCells cells, {
-  required double offset,
-  required double size,
-});
 
 /// The drawing of the modules for each shape.
 final moduleDrawers = <QrModuleShape, ModulesDrawer>{
@@ -44,6 +38,10 @@ final moduleDrawers = <QrModuleShape, ModulesDrawer>{
   .confetti: _each(_addConfetti),
   .morse: addMorse,
   .gifts: addGifts,
+  .snowflakes: addSnowflakes,
+  .candyCanes: addCandyCanes,
+  .lights: addLights,
+  .gingerbread: addGingerbread,
 };
 
 /// Returns a drawing that calls [draw] for each dark module.

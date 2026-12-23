@@ -2,13 +2,8 @@ import 'dart:math' as math;
 
 import 'package:pure_qr/src/drawing.dart';
 import 'package:pure_qr/src/module_cells.dart';
+import 'package:pure_qr/src/shape_parts.dart';
 import 'package:pure_qr/src/shape_paths.dart';
-
-/// The areas of a shape that has more than one color: the main color, the second color, and the small details.
-typedef ShapeParts = ({PathBuilder main, PathBuilder accent, PathBuilder detail});
-
-/// Returns three empty parts.
-ShapeParts newShapeParts() => (main: PathBuilder(), accent: PathBuilder(), detail: PathBuilder());
 
 /// Adds each horizontal line of dark modules as marks of Morse code.
 ///
@@ -42,15 +37,12 @@ void _addMark(PathBuilder builder, {required double x, required double y, requir
   );
 }
 
-/// A rectangle of dark modules that one present fills.
-typedef _Gift = ({int x, int y, int columns, int rows});
-
 /// Adds the dark modules as presents. A module with no dark module next to it becomes a bauble or a star.
 ///
 /// A ribbon is on the line between two modules, and never on the center of a module. Thus a light ribbon does not
 /// change the color that a scanner reads.
 void addGifts(ShapeParts parts, ModuleCells cells, {required double offset, required double size}) {
-  for (final gift in _giftsOf(cells)) {
+  for (final gift in tilesOf(cells)) {
     final box = moduleNoise(gift.x, gift.y, 5) < 0.5 ? parts.main : parts.accent;
     final (x, y) = (gift.x + offset, gift.y + offset);
     if (gift.columns * gift.rows == 1) {
@@ -64,31 +56,8 @@ void addGifts(ShapeParts parts, ModuleCells cells, {required double offset, requ
   }
 }
 
-/// Divides the dark modules into presents of 2 x 2, 2 x 1 and 1 x 2 modules, and single modules.
-List<_Gift> _giftsOf(ModuleCells cells) {
-  final used = <(int, int)>{};
-  bool isFree(int x, int y) => cells.isDark(x, y) && !used.contains((x, y));
-  final gifts = <_Gift>[];
-  for (final (x, y) in cells.dark) {
-    if (used.contains((x, y))) continue;
-    final (right, down) = (isFree(x + 1, y), isFree(x, y + 1));
-    final (columns, rows) = switch ((right, down)) {
-      (true, true) when isFree(x + 1, y + 1) => (2, 2),
-      (true, _) => (2, 1),
-      (false, true) => (1, 2),
-      (false, false) => (1, 1),
-    };
-    used.addAll([
-      for (var dy = 0; dy < rows; dy++)
-        for (var dx = 0; dx < columns; dx++) (x + dx, y + dy),
-    ]);
-    gifts.add((x: x, y: y, columns: columns, rows: rows));
-  }
-  return gifts;
-}
-
 /// Adds the ribbon of a present between its modules, and a bow in its middle.
-void _addRibbon(PathBuilder builder, _Gift gift, {required double x, required double y, required double inset}) {
+void _addRibbon(PathBuilder builder, ModuleTile gift, {required double x, required double y, required double inset}) {
   const width = 0.18;
   final (columns, rows) = (gift.columns, gift.rows);
   if (columns == 2) builder.rect(x: x + 1 - width / 2, y: y + inset, width: width, height: rows - 2 * inset);

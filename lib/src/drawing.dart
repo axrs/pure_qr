@@ -260,6 +260,18 @@ final class PathBuilder {
     _addCorners(hole ? _reversed(arcs) : arcs);
   }
 
+  /// Adds an ellipse with the radii [rx] and [ry], turned clockwise by [angle] radians.
+  void ellipse({required double cx, required double cy, required double rx, required double ry, double angle = 0}) {
+    final (cos, sin) = (math.cos(angle), math.sin(angle));
+    List<double> at(double x, double y) => [cx + x * rx * cos - y * ry * sin, cy + x * rx * sin + y * ry * cos];
+    _add(.moveTo, at(1, 0));
+    // A quarter goes from the direction (x, y) to the direction (-y, x), which is clockwise when the y axis goes down.
+    for (final (x, y) in const [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)]) {
+      _add(.cubicTo, [...at(x - y * _kappa, y + x * _kappa), ...at(-y + x * _kappa, x + y * _kappa), ...at(-y, x)]);
+    }
+    _add(.close, const []);
+  }
+
   void _addCorners(List<((double, double), (double, double), (double, double))> arcs) {
     for (final (index, (start, corner, end)) in arcs.indexed) {
       _add(index == 0 ? .moveTo : .lineTo, [start.$1, start.$2]);

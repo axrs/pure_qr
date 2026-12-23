@@ -57,6 +57,21 @@ enum QrModuleShape {
   ///
   /// Some have the fill and the others have the accent fill. The ribbons and the caps have the detail fill.
   gifts,
+
+  /// Snowflakes, and some snowballs in the accent fill.
+  snowflakes,
+
+  /// Candy canes for the vertical lines of dark modules, and peppermints in the accent fill for the single modules.
+  ///
+  /// The stripes have the detail fill.
+  candyCanes,
+
+  /// Light bulbs, with caps and a wire in the accent fill.
+  lights,
+
+  /// Cookies of 2 x 2 or 2 x 1 modules with dots of icing in the detail fill, and hearts in the accent fill for the
+  /// single modules.
+  gingerbread,
 }
 
 /// The shape of the ring or of the center of a finder pattern.
@@ -100,4 +115,16 @@ enum QrFinderShape {
   ///
   /// The berries, the bow and the ribbon have the accent fill.
   wreath,
+
+  /// A circle with snowflakes in the accent fill, and a large snowflake as the center.
+  snow,
+
+  /// A ring of candy with light gaps, and a peppermint as the center. Some stripes have the accent fill.
+  peppermint,
+
+  /// A square wire with light bulbs in the accent fill, and a bauble with a star as the center.
+  garland,
+
+  /// A cookie with dots, and a cookie with a heart as the center. The dots and the heart have the accent fill.
+  cookie,
 }

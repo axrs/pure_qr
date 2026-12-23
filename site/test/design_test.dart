@@ -101,7 +101,7 @@ void main() {
     test('has the picture, and a logo of the user or a cleared box replaces it', () {
       const design = Design(preset: 'christmasPresents');
 
-      expect(design.qrLogo, same(QrStylePresets.christmasPresents.logo));
+      expect(design.qrLogo, same(QrChristmasStyles.presents.logo));
       expect(design.copyWith(emblem: false).qrLogo, isNull);
       expect(design.copyWith(logo: _logo).qrLogo?.image, same(_logo));
       expect(design.copyWith(emblem: false).withPreset('ocean').emblem, isTrue);
@@ -124,7 +124,7 @@ void main() {
       final design = const Design(preset: 'christmasPresents').copyWith(finderColor: 0xFF123456);
 
       expect(design.style.finders.ringAccentFill, isNull);
-      expect(design.style.modules.accentFill, same(QrStylePresets.christmasPresents.modules.accentFill));
+      expect(design.style.modules.accentFill, same(QrChristmasStyles.presents.modules.accentFill));
     });
   });
 

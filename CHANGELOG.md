@@ -1,6 +1,7 @@
 ## 2.1.0
 
 - feature: add the morse style, and a Christmas style with a center picture
+- feature: add four more Christmas styles
 
 ## 2.0.0
 

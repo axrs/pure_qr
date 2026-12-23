@@ -1,4 +1,4 @@
-import 'package:pure_qr/src/logo.dart';
+import 'package:pure_qr/src/christmas_styles.dart';
 import 'package:pure_qr/src/style.dart';
 
 /// Ready-made styles. Each style has a high contrast, and the decoder of this package reads it.
@@ -174,34 +174,14 @@ abstract final class QrStylePresets {
     background: .solid(0xFFFFFAEC),
   );
 
-  /// Presents, baubles and stars in red and green, with wreaths, and a Christmas tree in the middle.
-  ///
-  /// Use [QrStyle.encode] to make the code, so that the code holds the emblem.
-  static const christmasPresents = QrStyle(
-    modules: QrModuleStyle(
-      shape: .gifts,
-      size: 0.92,
-      fill: .solid(0xFFB3121D),
-      accentFill: .solid(0xFF0F5132),
-      detailFill: .solid(0xFFF2B632),
-    ),
-    finders: QrFinderStyle(
-      ring: .wreath,
-      center: .wreath,
-      ringFill: .solid(0xFF0F5132),
-      ringAccentFill: .solid(0xFFB3121D),
-      centerFill: .solid(0xFFB3121D),
-      centerAccentFill: .solid(0xFF0F5132),
-    ),
-    background: .solid(0xFFFFFDF7),
-    logo: QrLogo.emblem(.christmasTree),
-  );
+  /// The five styles for Christmas, with their names. See [QrChristmasStyles].
+  static const christmas = QrChristmasStyles.all;
 
   /// Each style that has its own picture in the middle, with its name.
   ///
   /// These styles are not in [all], because a code must have sufficient error correction for the picture. Use
   /// [QrStyle.encode] to make the code.
-  static const themed = {'christmasPresents': christmasPresents};
+  static const themed = {...christmas};
 
   /// Each style with no picture in the middle, with its name. A code with any error correction level can use it.
   static const all = {
