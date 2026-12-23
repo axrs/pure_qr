@@ -159,6 +159,9 @@ const moduleColors = [0xFF000000, 0xFF0B2545, 0xFF1A237E, 0xFF4A148C, 0xFF880E4F
 /// The colors that the page offers for the background.
 const backgroundColors = [0xFFFFFFFF, 0xFFFFF8E7, 0xFFE3F2FD, 0xFFE8F5E9, 0xFFFCE4EC, 0xFFF3E5F5];
 
+/// Each ready-made style, by its name: the styles with their own picture in the middle, and then the others.
+const stylePresets = {...QrStylePresets.themed, ...QrStylePresets.all};
+
 /// The changes that the user made to a preset. A `null` value keeps the value of the preset.
 class StyleChanges {
   /// Creates the changes.
@@ -190,15 +193,20 @@ class StyleChanges {
         shape: shape ?? preset.modules.shape,
         size: size ?? preset.modules.size,
         fill: color == null ? preset.modules.fill : QrFill.solid(color),
+        accentFill: color == null ? preset.modules.accentFill : null,
+        detailFill: preset.modules.detailFill ?? const QrFill.solid(0xFFF2B632),
       ),
       finders: QrFinderStyle(
         ring: ring ?? preset.finders.ring,
         center: center ?? preset.finders.center,
         ringFill: color == null ? preset.finders.ringFill : null,
         centerFill: color == null ? preset.finders.centerFill : null,
+        ringAccentFill: color == null ? preset.finders.ringAccentFill : null,
+        centerAccentFill: color == null ? preset.finders.centerAccentFill : null,
       ),
       background: background == null ? preset.background : QrFill.solid(background!),
       quietZone: preset.quietZone,
+      logo: preset.logo,
     );
   }
 }
@@ -222,7 +230,7 @@ class CodeDesign {
   /// The value of each field, by the identifier of the field.
   final Map<String, String> fields;
 
-  /// The name of a style in [QrStylePresets.all].
+  /// The name of a style in [stylePresets].
   final String preset;
 
   /// The changes to the preset.
@@ -231,7 +239,7 @@ class CodeDesign {
   /// The lowest error correction level. A logo can make the level higher.
   final ErrorCorrection ecc;
 
-  /// Whether the code has the sample logo in the middle.
+  /// Whether the code has the sample logo in the middle, in place of the picture of the preset.
   final bool withLogo;
 
   /// Whether the sample picture shows through the code.
@@ -242,29 +250,23 @@ class CodeDesign {
 
   /// The preset with the changes, the logo and the picture.
   QrStyle get style {
-    final base = changes.applyTo(QrStylePresets.all[preset] ?? QrStylePresets.classic);
+    final base = changes.applyTo(stylePresets[preset] ?? QrStylePresets.classic);
     return QrStyle(
       modules: base.modules,
       finders: base.finders,
       background: base.background,
       quietZone: base.quietZone,
-      logo: withLogo ? sampleLogo : null,
+      logo: withLogo ? sampleLogo : base.logo,
       picture: withPicture ? samplePicture : null,
     );
   }
 
   /// The code of [content], with an error correction level that holds the logo.
   QrResult<QrSymbol> symbol() => switch (content()) {
-    QrSuccess(:final value) =>
-      withLogo
-          ? sampleLogo.encode(
-              text: value,
-              opts: QrOpts(ecc: ecc),
-            )
-          : encodeQR(
-              text: value,
-              opts: QrOpts(ecc: ecc),
-            ),
+    QrSuccess(:final value) => style.encode(
+      text: value,
+      opts: QrOpts(ecc: ecc),
+    ),
     QrFailure(:final reason, :final message) => QrFailure(reason, message),
   };
 
@@ -328,16 +330,12 @@ Future<Map<String, Uint8List>> renderThumbnailsInBackground(CodeDesign design) =
 ///
 /// The thumbnails have no check, so they are fast. Call this function in a background isolate.
 Map<String, Uint8List> renderPresetThumbnails(CodeDesign design, {int size = 160}) {
-  final code = design.symbol().valueOrNull;
-  if (code == null) return const {};
+  final designs = {
+    for (final name in stylePresets.keys) name: design.copyWith(preset: name, changes: const StyleChanges()),
+  };
   return {
-    for (final name in QrStylePresets.all.keys)
-      if (QrPng.render(
-            code,
-            style: design.copyWith(preset: name, changes: const StyleChanges()).style,
-            size: size,
-          )
-          case QrSuccess(:final value))
-        name: value,
+    for (final MapEntry(key: name, value: design) in designs.entries)
+      if (design.symbol().valueOrNull case final code?)
+        name: ?QrPng.render(code, style: design.style, size: size).valueOrNull,
   };
 }

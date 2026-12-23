@@ -9,7 +9,8 @@ void main() {
   test('there is an image for each preset, each module shape and each finder shape', () {
     final names = readmeImageStyles().keys;
 
-    expect(names, hasLength(QrStylePresets.all.length + QrModuleShape.values.length + QrFinderShape.values.length));
+    final presets = QrStylePresets.all.length + QrStylePresets.themed.length;
+    expect(names, hasLength(presets + QrModuleShape.values.length + QrFinderShape.values.length));
     expect(names, containsAll(['preset_dev', 'module_crayon', 'finder_beads']));
   });
 
@@ -26,8 +27,8 @@ void main() {
   });
 
   test('the decoder reads each style of the images', () {
-    final symbol = encodeQR(text: readmeImageText).valueOrNull!;
     for (final MapEntry(key: name, value: style) in readmeImageStyles().entries) {
+      final symbol = style.encode(text: readmeImageText).valueOrNull!;
       final image = QrRaster.render(symbol, style: style, size: (symbol.size + 2 * style.quietZone) * 6).valueOrNull!;
 
       expect(QrDecoder.decode(image).valueOrNull?.map((r) => r.text), [readmeImageText], reason: name);

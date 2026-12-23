@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:pure_qr/src/emblem.dart';
 import 'package:pure_qr/src/encode_qr.dart';
 import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/image_colors.dart';
@@ -24,7 +25,13 @@ const kMaxLogoMargin = 2.0;
 /// correction level that is sufficient for the logo.
 final class QrLogo {
   /// Creates a logo from [image] pixels, or from an [href] for SVG.
-  const QrLogo({this.image, this.href, this.size = 0.2, this.margin = 0.5});
+  const QrLogo({this.image, this.href, this.size = 0.2, this.margin = 0.5}) : emblem = null;
+
+  /// Creates a logo from a ready-made [emblem].
+  const QrLogo.emblem(QrEmblem this.emblem, {this.size = 0.24, this.margin = 0.4}) : image = null, href = null;
+
+  /// The ready-made picture, or `null` for a logo of [image] or [href].
+  final QrEmblem? emblem;
 
   /// The pixels of the logo. `QrRaster`, `QrPng` and `QrSvg` draw them in a square, with their proportions.
   final QrImage? image;

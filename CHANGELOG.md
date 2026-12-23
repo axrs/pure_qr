@@ -1,3 +1,7 @@
+## 2.1.0
+
+- feature: add the morse style, and a Christmas style with a center picture
+
 ## 2.0.0
 
 - feature: stride-aware image access

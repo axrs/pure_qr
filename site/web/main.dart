@@ -167,7 +167,7 @@ String _inputType(FieldType type) => switch (type) {
 
 void _buildPresets() {
   final box = _byId<web.HTMLElement>('presets');
-  for (final name in QrStylePresets.all.keys) {
+  for (final name in stylePresets.keys) {
     final tile = _tile(name, null, () => _update(_design.withPreset(name)));
     _presetTiles[name] = tile;
     box.append(tile);
@@ -253,6 +253,8 @@ void _wireControls() {
   }
   final transparent = _byId<web.HTMLInputElement>('transparent');
   _on(transparent, 'change', (_) => _update(_design.copyWith(transparent: transparent.checked)));
+  final emblem = _byId<web.HTMLInputElement>('emblem');
+  _on(emblem, 'change', (_) => _update(_design.copyWith(emblem: emblem.checked)));
   _on(_byId('reset-style'), 'click', (_) => _update(_design.withPreset(_design.preset)));
   _wireImages();
   _wireOutputs();
@@ -361,6 +363,8 @@ void _sync() {
   _byId<web.HTMLInputElement>('color-finder').value = cssOf(design.finderColorOrBase);
   _byId<web.HTMLInputElement>('color-background').value = cssOf(design.backgroundColor);
   _byId<web.HTMLInputElement>('transparent').checked = design.transparent;
+  _byId<web.HTMLElement>('emblem-field').toggleAttribute('hidden', design.logo != null || design.base.logo == null);
+  _byId<web.HTMLInputElement>('emblem').checked = design.emblem;
   _byId<web.HTMLElement>('logo-remove').toggleAttribute('hidden', design.logo == null);
   _byId<web.HTMLElement>('logo-size-field').toggleAttribute('hidden', design.logo == null);
   _byId<web.HTMLInputElement>('logo-size').value = '${design.logoSize}';

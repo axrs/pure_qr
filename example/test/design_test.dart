@@ -50,9 +50,9 @@ void main() {
     expect(design.style.logo, same(sampleLogo));
   });
 
-  test('the preview has a PNG file, an SVG text and no warning for each theme with a logo', () {
-    for (final preset in QrStylePresets.all.keys) {
-      final design = CodeDesign(preset: preset, withLogo: true);
+  test('the preview has a PNG file, an SVG text and no warning for each theme with a picture in the middle', () {
+    for (final preset in stylePresets.keys) {
+      final design = CodeDesign(preset: preset, withLogo: !QrStylePresets.themed.containsKey(preset));
       final preview = renderDesign(design, size: 300);
 
       expect(preview.png, isNotNull, reason: preset);
@@ -79,7 +79,7 @@ void main() {
   test('there is a thumbnail for each preset and a sample for each shape', () {
     final shapes = renderShapeSamples(size: 64);
 
-    expect(renderPresetThumbnails(const CodeDesign(), size: 64).keys, QrStylePresets.all.keys);
+    expect(renderPresetThumbnails(const CodeDesign(), size: 64).keys, stylePresets.keys);
     expect(shapes.modules.keys, QrModuleShape.values);
     expect(shapes.finders.keys, QrFinderShape.values);
   });

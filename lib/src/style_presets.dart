@@ -1,3 +1,4 @@
+import 'package:pure_qr/src/logo.dart';
 import 'package:pure_qr/src/style.dart';
 
 /// Ready-made styles. Each style has a high contrast, and the decoder of this package reads it.
@@ -156,7 +157,53 @@ abstract final class QrStylePresets {
     finders: QrFinderStyle(ring: .beads, center: .beads, ringFill: .solid(0xFF37474F), centerFill: .solid(0xFFAD1457)),
   );
 
-  /// Each style, with its name.
+  /// The office of a telegraph: dahs in ink and dits in brass on paper tape.
+  static const morse = QrStyle(
+    modules: QrModuleStyle(
+      shape: .morse,
+      size: 0.86,
+      fill: .solid(0xFF2A2018),
+      accentFill: .solid(0xFF7A5A20),
+    ),
+    finders: QrFinderStyle(
+      ring: .telegraph,
+      center: .telegraph,
+      centerAccentFill: .solid(0xFF7A5A20),
+      ringAccentFill: .solid(0xFF7A5A20),
+    ),
+    background: .solid(0xFFFFFAEC),
+  );
+
+  /// Presents, baubles and stars in red and green, with wreaths, and a Christmas tree in the middle.
+  ///
+  /// Use [QrStyle.encode] to make the code, so that the code holds the emblem.
+  static const christmasPresents = QrStyle(
+    modules: QrModuleStyle(
+      shape: .gifts,
+      size: 0.92,
+      fill: .solid(0xFFB3121D),
+      accentFill: .solid(0xFF0F5132),
+      detailFill: .solid(0xFFF2B632),
+    ),
+    finders: QrFinderStyle(
+      ring: .wreath,
+      center: .wreath,
+      ringFill: .solid(0xFF0F5132),
+      ringAccentFill: .solid(0xFFB3121D),
+      centerFill: .solid(0xFFB3121D),
+      centerAccentFill: .solid(0xFF0F5132),
+    ),
+    background: .solid(0xFFFFFDF7),
+    logo: QrLogo.emblem(.christmasTree),
+  );
+
+  /// Each style that has its own picture in the middle, with its name.
+  ///
+  /// These styles are not in [all], because a code must have sufficient error correction for the picture. Use
+  /// [QrStyle.encode] to make the code.
+  static const themed = {'christmasPresents': christmasPresents};
+
+  /// Each style with no picture in the middle, with its name. A code with any error correction level can use it.
   static const all = {
     'classic': classic,
     'soft': soft,
@@ -173,5 +220,6 @@ abstract final class QrStylePresets {
     'fun': fun,
     'blueprint': blueprint,
     'confetti': confetti,
+    'morse': morse,
   };
 }

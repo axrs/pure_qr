@@ -67,15 +67,13 @@ abstract final class QrStyleCheck {
 }
 
 List<QrStyleWarning> _colorWarnings(QrStyle style) {
-  final QrStyle(:background, :finders, :picture) = style;
-  // With a picture, the fill of the modules paints only the finder patterns that have no fill of their own.
-  final modulesFill = picture == null || finders.ringFill == null ? style.modules.fill : null;
+  final QrStyle(:background, :picture) = style;
   final light = [
     ...(background == null ? const [0xFFFFFFFF] : _colorsOf(background)).map(luminanceOf),
     ?picture?.lightLevel,
   ];
   final dark = [
-    for (final fill in [?modulesFill, ?finders.ringFill, ?finders.centerFill]) ..._colorsOf(fill).map(luminanceOf),
+    for (final fill in _darkFillsOf(style)) ..._colorsOf(fill).map(luminanceOf),
     ?picture?.darkLevel,
   ];
   final darkest = light.reduce(math.min);
@@ -86,6 +84,21 @@ List<QrStyleWarning> _colorWarnings(QrStyle style) {
     if (lightest > darkest) (issue: .inverted, message: 'a module color is lighter than a background color'),
     if (ratio < kMinStyleContrast)
       (issue: .lowContrast, message: 'the contrast ratio is ${ratio.toStringAsFixed(2)}, less than $kMinStyleContrast'),
+  ];
+}
+
+/// Returns each fill of [style] that must be dark.
+///
+/// With a picture, the fill of the modules paints only the finder patterns that have no fill of their own.
+List<QrFill> _darkFillsOf(QrStyle style) {
+  final QrStyle(:finders, :modules, :picture) = style;
+  return [
+    if (picture == null || finders.ringFill == null) modules.fill,
+    if (picture == null) ?modules.accentFill,
+    ?finders.ringFill,
+    ?finders.centerFill,
+    ?finders.ringAccentFill,
+    ?finders.centerAccentFill,
   ];
 }
 

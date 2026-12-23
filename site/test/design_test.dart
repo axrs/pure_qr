@@ -97,6 +97,37 @@ void main() {
     });
   });
 
+  group('a style with its own picture', () {
+    test('has the picture, and a logo of the user or a cleared box replaces it', () {
+      const design = Design(preset: 'christmasPresents');
+
+      expect(design.qrLogo, same(QrStylePresets.christmasPresents.logo));
+      expect(design.copyWith(emblem: false).qrLogo, isNull);
+      expect(design.copyWith(logo: _logo).qrLogo?.image, same(_logo));
+      expect(design.copyWith(emblem: false).withPreset('ocean').emblem, isTrue);
+    });
+
+    test('renders with no warning, with each content', () {
+      for (final name in QrStylePresets.themed.keys) {
+        for (final kind in ContentKind.values) {
+          expect(
+            render(Design(preset: name, kind: kind)).problem,
+            isNull,
+            reason: '$name ${kind.name}',
+          );
+        }
+        expect(checkDesign(Design(preset: name)), isEmpty, reason: name);
+      }
+    });
+
+    test('a color of the user replaces the second color too', () {
+      final design = const Design(preset: 'christmasPresents').copyWith(finderColor: 0xFF123456);
+
+      expect(design.style.finders.ringAccentFill, isNull);
+      expect(design.style.modules.accentFill, same(QrStylePresets.christmasPresents.modules.accentFill));
+    });
+  });
+
   group('render', () {
     test('gives the SVG text, the text and the facts of the code', () {
       final rendered = render(const Design());
@@ -117,7 +148,7 @@ void main() {
     test('a PNG file and a preview for each preset, and no warning for a preset', () {
       final previews = presetPreviews(const Design());
 
-      expect(previews.keys, QrStylePresets.all.keys);
+      expect(previews.keys, stylePresets.keys);
       expect(renderPng(const Design(), 200)!.take(4), [0x89, 0x50, 0x4E, 0x47]);
       expect(checkDesign(const Design(preset: 'confetti')), isEmpty);
     });

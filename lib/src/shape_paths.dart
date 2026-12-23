@@ -56,6 +56,21 @@ List<ShapePoint> flowerPoints({required double cx, required double cy, required 
     ),
 ];
 
+/// Returns the corners of a star around ([cx], [cy]) with a number of [points]. The first point is at the top.
+List<ShapePoint> starPoints({
+  required double cx,
+  required double cy,
+  required double outer,
+  required double inner,
+  int points = 5,
+}) => [
+  for (var i = 0; i < 2 * points; i++)
+    (
+      x: cx + (i.isEven ? outer : inner) * math.sin(i * math.pi / points),
+      y: cy - (i.isEven ? outer : inner) * math.cos(i * math.pi / points),
+    ),
+];
+
 /// Returns the corners of a rectangle of [width] and [height] around ([cx], [cy]), turned by [angle] radians.
 List<ShapePoint> turnedRectPoints({
   required double cx,

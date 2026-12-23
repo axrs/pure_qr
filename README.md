@@ -196,6 +196,9 @@ void main() {
 | `modules.fill` | `QrFill.solid`, `QrFill.linear`, `QrFill.radial` or `QrFill.cells`. A color is `0xAARRGGBB` | Black |
 | `finders.ring`, `finders.center` | A `QrFinderShape`. [The finder shapes](#finder-shapes) shows each one | `square` |
 | `finders.ringFill`, `finders.centerFill` | A `QrFill`, or `null` for the fill of the modules (the ring) or of the ring (the center) | `null` |
+| `modules.accentFill` | The second color of `morse` (the dits) and `gifts`, or `null` for the fill of the modules | `null` |
+| `modules.detailFill` | The ribbons of `gifts`, which can be light, or `null` for no ribbons | `null` |
+| `finders.ringAccentFill`, `finders.centerAccentFill` | The second color of `telegraph` and `wreath`, or `null` for the first color | `null` |
 | `background` | A `QrFill`, or `null` for no background | White |
 | `quietZone` | The light area around the code, in modules | 4 |
 
@@ -209,6 +212,7 @@ Each image below is a code of `https://github.com/axrs/pure_qr`. Run `task image
 | <img src="doc/images/module_connected.png" width="111" alt="connected"><br>`connected` | <img src="doc/images/module_horizontalBars.png" width="111" alt="horizontalBars"><br>`horizontalBars` | <img src="doc/images/module_verticalBars.png" width="111" alt="verticalBars"><br>`verticalBars` | <img src="doc/images/module_crayon.png" width="111" alt="crayon"><br>`crayon` |
 | <img src="doc/images/module_circuit.png" width="111" alt="circuit"><br>`circuit` | <img src="doc/images/module_ripple.png" width="111" alt="ripple"><br>`ripple` | <img src="doc/images/module_crossStitch.png" width="111" alt="crossStitch"><br>`crossStitch` | <img src="doc/images/module_octagon.png" width="111" alt="octagon"><br>`octagon` |
 | <img src="doc/images/module_pixel.png" width="111" alt="pixel"><br>`pixel` | <img src="doc/images/module_heart.png" width="111" alt="heart"><br>`heart` | <img src="doc/images/module_plus.png" width="111" alt="plus"><br>`plus` | <img src="doc/images/module_confetti.png" width="111" alt="confetti"><br>`confetti` |
+| <img src="doc/images/module_morse.png" width="111" alt="morse"><br>`morse` | <img src="doc/images/module_gifts.png" width="111" alt="gifts"><br>`gifts` |  |  |
 
 Some of these shapes are new:
 
@@ -223,6 +227,8 @@ Some of these shapes are new:
 | `heart` | A heart |
 | `plus` | A plus sign, as a mark on the drawing of an engineer |
 | `confetti` | A rectangle that turns by a different angle in each module |
+| `morse` | Morse code: a dah for each 3 dark modules in a line, and a dit for each other one |
+| `gifts` | Presents of 2 × 2 or 2 × 1 modules with ribbons, and baubles and stars for the single modules |
 
 #### Finder shapes
 
@@ -232,7 +238,7 @@ The modules of these images are gray, so that the finder patterns are easy to se
 |:---:|:---:|:---:|:---:|
 | <img src="doc/images/finder_square.png" width="111" alt="square"><br>`square` | <img src="doc/images/finder_rounded.png" width="111" alt="rounded"><br>`rounded` | <img src="doc/images/finder_circle.png" width="111" alt="circle"><br>`circle` | <img src="doc/images/finder_leaf.png" width="111" alt="leaf"><br>`leaf` |
 | <img src="doc/images/finder_sketch.png" width="111" alt="sketch"><br>`sketch` | <img src="doc/images/finder_octagon.png" width="111" alt="octagon"><br>`octagon` | <img src="doc/images/finder_pixel.png" width="111" alt="pixel"><br>`pixel` | <img src="doc/images/finder_flower.png" width="111" alt="flower"><br>`flower` |
-| <img src="doc/images/finder_notched.png" width="111" alt="notched"><br>`notched` | <img src="doc/images/finder_beads.png" width="111" alt="beads"><br>`beads` |  |  |
+| <img src="doc/images/finder_notched.png" width="111" alt="notched"><br>`notched` | <img src="doc/images/finder_beads.png" width="111" alt="beads"><br>`beads` | <img src="doc/images/finder_telegraph.png" width="111" alt="telegraph"><br>`telegraph` | <img src="doc/images/finder_wreath.png" width="111" alt="wreath"><br>`wreath` |
 
 | Finder shape | Look |
 |---|---|
@@ -242,6 +248,8 @@ The modules of these images are gray, so that the finder patterns are easy to se
 | `flower` | A flower with 8 round petals |
 | `notched` | A square with a square notch in each corner |
 | `beads` | A bead for each module |
+| `telegraph` | A ring of dits and dahs, with the knob of a telegraph key as the center |
+| `wreath` | A wreath of leaves with berries and a bow, with a present as the center |
 
 The look of `crayon`, `confetti` and `sketch` changes from module to module, but the same code always gives the same
 drawing. Each of these shapes keeps a dark center in each dark module, and the tests decode each one with 3 pixels for
@@ -249,7 +257,7 @@ each module, with and without a blur.
 
 #### Ready-made styles
 
-`QrStylePresets` has 15 ready-made styles, and `QrStylePresets.all` gives each one with its name:
+`QrStylePresets` has 16 ready-made styles, and `QrStylePresets.all` gives each one with its name:
 
 ```dart
 final svg = QrSvg.render(symbol, style: QrStylePresets.crayon);
@@ -260,7 +268,7 @@ final svg = QrSvg.render(symbol, style: QrStylePresets.crayon);
 | <img src="doc/images/preset_classic.png" width="111" alt="classic"><br>`classic` | <img src="doc/images/preset_soft.png" width="111" alt="soft"><br>`soft` | <img src="doc/images/preset_dots.png" width="111" alt="dots"><br>`dots` | <img src="doc/images/preset_ocean.png" width="111" alt="ocean"><br>`ocean` |
 | <img src="doc/images/preset_sunset.png" width="111" alt="sunset"><br>`sunset` | <img src="doc/images/preset_forest.png" width="111" alt="forest"><br>`forest` | <img src="doc/images/preset_crayon.png" width="111" alt="crayon"><br>`crayon` | <img src="doc/images/preset_circuit.png" width="111" alt="circuit"><br>`circuit` |
 | <img src="doc/images/preset_ripple.png" width="111" alt="ripple"><br>`ripple` | <img src="doc/images/preset_stitch.png" width="111" alt="stitch"><br>`stitch` | <img src="doc/images/preset_professional.png" width="111" alt="professional"><br>`professional` | <img src="doc/images/preset_dev.png" width="111" alt="dev"><br>`dev` |
-| <img src="doc/images/preset_fun.png" width="111" alt="fun"><br>`fun` | <img src="doc/images/preset_blueprint.png" width="111" alt="blueprint"><br>`blueprint` | <img src="doc/images/preset_confetti.png" width="111" alt="confetti"><br>`confetti` |  |
+| <img src="doc/images/preset_fun.png" width="111" alt="fun"><br>`fun` | <img src="doc/images/preset_blueprint.png" width="111" alt="blueprint"><br>`blueprint` | <img src="doc/images/preset_confetti.png" width="111" alt="confetti"><br>`confetti` | <img src="doc/images/preset_morse.png" width="111" alt="morse"><br>`morse` |
 
 | Style | Look |
 |---|---|
@@ -279,6 +287,31 @@ final svg = QrSvg.render(symbol, style: QrStylePresets.crayon);
 | `fun` | Hearts in a gradient of magenta, violet and blue, with flower finder patterns |
 | `blueprint` | The drawing of an engineer: dark blue plus signs on pale blue paper, with notched finder patterns |
 | `confetti` | Paper confetti in many colors, with finder patterns of beads |
+| `morse` | The office of a telegraph: dahs in ink and dits in brass on paper tape, with telegraph keys as finder patterns |
+
+#### Styles with their own picture
+
+`QrStylePresets.themed` has the styles where everything has the same theme: the modules, the finder patterns and a
+picture in the middle.
+
+|  |
+|:---:|
+| <img src="doc/images/preset_christmasPresents.png" width="270" alt="christmasPresents"><br>`christmasPresents` |
+| Presents, baubles and stars, with wreaths and a Christmas tree |
+
+The picture hides some modules, so make the code with `QrStyle.encode`. It selects an error correction level, and if
+necessary a larger code, that holds the picture. A code from `encodeQR` can give a `logoTooLarge` failure.
+
+```dart
+const style = QrStylePresets.christmasPresents;
+final symbol = style.encode(text: 'https://example.com').valueOrNull;
+if (symbol != null) {
+  final svg = QrSvg.render(symbol, style: style).valueOrNull;
+}
+```
+
+Each picture is a `QrEmblem`: a drawing that is sharp at each size. Use `QrLogo.emblem(.christmasTree)` to put one in
+another style.
 
 The tests check that each preset has no `QrStyleIssue`, and that the decoder reads it with each size from 2 to 12
 pixels for each module, in steps of 0.5.
@@ -661,8 +694,8 @@ implemented in the same way.
 | `QrDrawing`, `QrLayer`, `QrPath`, `QrFill` | A styled code as layers of paths |
 | `QrSvg` | A styled code as SVG text: `render`, `of` |
 | `QrRaster` | A styled code as RGBA pixels: `render`, `of` |
-| `QrStylePresets` | Ready-made styles |
-| `QrLogo`, `QrLogoLayer` | A picture in the middle of a styled code |
+| `QrStylePresets` | Ready-made styles: `all`, and `themed` with a picture in the middle |
+| `QrLogo`, `QrLogoLayer`, `QrEmblem` | A picture in the middle of a styled code, and the ready-made pictures |
 | `QrPicture`, `QrCellColors` | A picture that shows through a styled code, and a fill with one color for each module |
 | `QrStyleCheck`, `QrStyleIssue`, `QrStyleWarning` | The problems that make a styled code hard to scan |
 | `QrPng` | A styled code, or a `QrImage`, as a PNG file: `render`, `encode` |

@@ -16,7 +16,7 @@ const _pixelsPerModule = 6;
 
 /// Returns the style of each image, by the name of its file without the extension.
 Map<String, QrStyle> readmeImageStyles() => {
-  for (final MapEntry(:key, :value) in QrStylePresets.all.entries) 'preset_$key': value,
+  for (final MapEntry(:key, :value) in {...QrStylePresets.all, ...QrStylePresets.themed}.entries) 'preset_$key': value,
   for (final shape in QrModuleShape.values) 'module_${shape.name}': QrStyle(modules: QrModuleStyle(shape: shape)),
   for (final shape in QrFinderShape.values)
     'finder_${shape.name}': QrStyle(
@@ -27,11 +27,14 @@ Map<String, QrStyle> readmeImageStyles() => {
 
 /// Writes the PNG file of each style in [folder]. Returns the problems, or an empty list if there is none.
 List<String> writeReadmeImages(Directory folder) {
-  final symbol = encodeQR(text: readmeImageText).valueOrNull;
-  if (symbol == null) return ['cannot encode $readmeImageText'];
   folder.createSync(recursive: true);
   final problems = <String>[];
   for (final MapEntry(key: name, value: style) in readmeImageStyles().entries) {
+    final symbol = style.encode(text: readmeImageText).valueOrNull;
+    if (symbol == null) {
+      problems.add('$name: cannot encode $readmeImageText');
+      continue;
+    }
     final size = (symbol.size + 2 * style.quietZone) * _pixelsPerModule;
     switch (QrPng.render(symbol, style: style, size: size)) {
       case QrSuccess(:final value):

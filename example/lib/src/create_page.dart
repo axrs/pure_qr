@@ -139,7 +139,7 @@ class _CreatePageState extends State<CreatePage> {
                 crossAxisSpacing: 8,
                 childAspectRatio: 0.82,
                 children: [
-                  for (final name in QrStylePresets.all.keys)
+                  for (final name in stylePresets.keys)
                     _ImageTile(
                       image: _thumbnails[name],
                       label: name,

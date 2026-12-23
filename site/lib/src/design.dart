@@ -54,6 +54,9 @@ QrColor? backgroundOf(QrStyle style) => switch (style.background) {
   final QrFill fill => colorsOf(fill).first,
 };
 
+/// Each ready-made style, by its name: the styles with their own picture in the middle, and then the others.
+const stylePresets = {...QrStylePresets.themed, ...QrStylePresets.all};
+
 /// Everything that the user selected on the page.
 ///
 /// The style starts from a preset. Each value that is not `null` replaces the value of the preset.
@@ -72,6 +75,7 @@ class Design {
     this.background,
     this.transparent = false,
     this.ecc = ErrorCorrection.medium,
+    this.emblem = true,
     this.logo,
     this.logoSize = 0.22,
     this.picture,
@@ -83,7 +87,7 @@ class Design {
   /// The value of each field, by the identifier of the field.
   final Map<String, String> fields;
 
-  /// The name of a style in [QrStylePresets.all].
+  /// The name of a style in [stylePresets].
   final String preset;
 
   /// The shape of the modules.
@@ -113,6 +117,9 @@ class Design {
   /// The lowest error correction level. A logo can make the level higher.
   final ErrorCorrection ecc;
 
+  /// If `true`, and if there is no [logo], the code has the picture of the preset in the middle.
+  final bool emblem;
+
   /// The pixels of the logo, or `null` for no logo.
   final QrImage? logo;
 
@@ -123,7 +130,7 @@ class Design {
   final QrImage? picture;
 
   /// The preset of [preset], or the classic style if the name is not known.
-  QrStyle get base => QrStylePresets.all[preset] ?? QrStylePresets.classic;
+  QrStyle get base => stylePresets[preset] ?? QrStylePresets.classic;
 
   /// The shape of the modules, with the preset.
   QrModuleShape get moduleShape => shape ?? base.modules.shape;
@@ -147,10 +154,10 @@ class Design {
   /// The color of the background, with the preset. White if the preset has no background.
   QrColor get backgroundColor => background ?? backgroundOf(base) ?? 0xFFFFFFFF;
 
-  /// The logo, or `null` if the design has no logo.
+  /// The logo of the user, or the picture of the preset, or `null` if the design has none.
   QrLogo? get qrLogo => switch (logo) {
     final image? => QrLogo(image: image, size: logoSize),
-    null => null,
+    null => emblem ? base.logo : null,
   };
 
   /// The style of the design: the preset with the changes of the user.
@@ -162,12 +169,16 @@ class Design {
         shape: moduleShape,
         size: moduleSize,
         fill: fill == null ? base.modules.fill : fillOf(fill!),
+        accentFill: fill == null ? base.modules.accentFill : null,
+        detailFill: base.modules.detailFill ?? _ribbonFill,
       ),
       finders: QrFinderStyle(
         ring: finderRing,
         center: finderCenter,
         ringFill: finderColor == null ? base.finders.ringFill : QrFill.solid(finderColor),
         centerFill: finderColor == null ? base.finders.centerFill : QrFill.solid(finderColor),
+        ringAccentFill: finderColor == null ? base.finders.ringAccentFill : null,
+        centerAccentFill: finderColor == null ? base.finders.centerAccentFill : null,
       ),
       background: transparent ? null : (background == null ? base.background : QrFill.solid(background!)),
       quietZone: base.quietZone,
@@ -181,16 +192,10 @@ class Design {
 
   /// The code of the content. If the design has a logo, the error correction level can be higher than [ecc].
   QrResult<QrSymbol> symbol() => switch (content()) {
-    QrSuccess(:final value) => switch (qrLogo) {
-      final logo? => logo.encode(
-        text: value,
-        opts: QrOpts(ecc: ecc),
-      ),
-      null => encodeQR(
-        text: value,
-        opts: QrOpts(ecc: ecc),
-      ),
-    },
+    QrSuccess(:final value) => style.encode(
+      text: value,
+      opts: QrOpts(ecc: ecc),
+    ),
     QrFailure(:final reason, :final message) => QrFailure(reason, message),
   };
 
@@ -211,6 +216,7 @@ class Design {
     QrColor? background,
     bool? transparent,
     ErrorCorrection? ecc,
+    bool? emblem,
     QrImage? logo,
     double? logoSize,
     QrImage? picture,
@@ -227,6 +233,7 @@ class Design {
     background: background ?? this.background,
     transparent: transparent ?? this.transparent,
     ecc: ecc ?? this.ecc,
+    emblem: emblem ?? this.emblem,
     logo: logo ?? this.logo,
     logoSize: logoSize ?? this.logoSize,
     picture: picture ?? this.picture,
@@ -251,6 +258,7 @@ class Design {
     background: background,
     transparent: transparent,
     ecc: ecc,
+    emblem: emblem,
     logo: logo,
     logoSize: logoSize,
     picture: picture,
@@ -294,13 +302,19 @@ List<String> checkDesign(Design design) => switch (design.symbol()) {
 
 /// Returns the SVG text of the content of [design] in each preset, by the name of the preset.
 Map<String, String> presetPreviews(Design design, {double size = 120}) {
-  final symbol = design.copyWith().withoutLogo().withoutPicture().symbol().valueOrNull;
-  if (symbol == null) return const {};
+  final text = design.content().valueOrNull;
+  if (text == null) return const {};
+  final opts = QrOpts(ecc: design.ecc);
+  final plain = encodeQR(text: text, opts: opts).valueOrNull;
   return {
-    for (final MapEntry(:key, :value) in QrStylePresets.all.entries)
-      key: ?QrSvg.render(symbol, style: value, size: size).valueOrNull,
+    for (final MapEntry(:key, value: style) in stylePresets.entries)
+      if (style.logo == null ? plain : style.encode(text: text, opts: opts).valueOrNull case final symbol?)
+        key: ?QrSvg.render(symbol, style: style, size: size).valueOrNull,
   };
 }
+
+/// The paint of the ribbons of the presents, if the preset has none.
+const _ribbonFill = QrFill.solid(0xFFF2B632);
 
 String _levelOf(ErrorCorrection ecc) => switch (ecc) {
   ErrorCorrection.low => 'L (7%)',
