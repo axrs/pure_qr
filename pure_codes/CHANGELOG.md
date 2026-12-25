@@ -1,3 +1,7 @@
+## 0.6.0
+
+- feature: write the text or the number of a barcode below its bars
+
 ## 0.5.0
 
 - feature: generate and read Data Matrix codes

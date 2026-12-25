@@ -61,7 +61,8 @@ void main() {
   // The function adds the check digit: 4006381333931.
   final code = encodeBarcode(text: '400638133393', format: .ean13).valueOrNull;
   if (code == null) return;
-  print(code.toSvg());
+  // The number is below the bars, as on a product. Without `showText`, there are only bars.
+  print(code.toSvg(showText: true));
 
   final results = BarcodeDecoder.decode(code.toImage(), formats: {.ean13, .code128}).valueOrNull ?? const [];
   for (final result in results) {
@@ -70,7 +71,9 @@ void main() {
 }
 ```
 
-See [the formats, the limits and the results](doc/barcodes.md).
+`toSvg`, `toImage` and `toBitmap` have `showText` for the text of the code, and `label` for a different text.
+
+See [the formats, the text below the bars, the limits and the results](doc/barcodes.md).
 
 ## Aztec
 

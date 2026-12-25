@@ -19,9 +19,29 @@
 - **UPC-A and EAN-13:** a UPC-A has the same bars as an EAN-13 that starts with 0. The decoder gives a UPC-A, or an EAN-13
   if `formats` does not have `upcA`.
 
+## Text below the bars
+
+`toSvg`, `toImage` and `toBitmap` draw only the bars, unless you ask for the text:
+
+```dart
+final product = encodeBarcode(text: '400638133393', format: .ean13).valueOrNull;
+product?.toSvg(showText: true); // 4 006381 333931, with each digit below its bars
+
+final parcel = encodeBarcode(text: '010950600013435210ABC', format: .gs1128).valueOrNull;
+parcel?.toSvg(label: '(01)09506000134352(10)ABC'); // a different text
+```
+
+- **EAN and UPC:** the digits include the check digit. The bars at the start, in the middle and at the end are longer, as the
+  standard shows. A digit at the side needs a quiet zone of 8 modules, so a smaller `quietZone` becomes 8.
+- **Other formats:** the text is in the middle. A long text has more than one line. A control character is a space.
+- **`label`:** any other text, for example the brackets of a GS1-128 or the name of an item. The bars do not change.
+- The text makes the image higher, by 9 modules for EAN and UPC, and by 12 for one line of the other formats. `height` is the
+  height of the bars.
+- The package has its own font of lines, so the drawing looks the same on each device. The font has the characters of ASCII. A
+  different character is a question mark.
+
 ## Limits
 
-- `toSvg`, `toImage` and `toBitmap` draw only the bars, and not the text below them.
 - The decoder does not read light bars on a dark background, the small codes with 2 or 5 digits next to an EAN, or a Code 128
   with the functions FNC2, FNC3 or FNC4.
 - UPC-E and EAN-8 are short, so a wrong read is more probable than with the other formats. If you know the format, give it in
