@@ -157,6 +157,12 @@ tasks:
       - dart compile exe -o build/video_benchmark.exe benchmark/video_benchmark.dart
       - build/video_benchmark.exe
 
+  benchmark:ring:
+    desc: Compare the Ring Code with the QR code in simulated photos, for example "task benchmark:ring -- blur --photos=18 --text=random --ecc=high".
+    cmds:
+      - dart compile exe -o build/ring_benchmark.exe benchmark/ring_benchmark.dart
+      - build/ring_benchmark.exe {{.CLI_ARGS}}
+
   benchmark:compare:
     desc: Compare with the latest qr of Paul Miller. Run no other task at the same time, because it changes the results.
     cmds:

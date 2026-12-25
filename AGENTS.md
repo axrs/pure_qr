@@ -24,8 +24,9 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/detector.dart`, `finder.dart`, `finder_scanner.dart`, `run_scanner.dart`, `alignment.dart`, `alignment_grid.dart`, `module_size.dart`, `perspective.dart` | A `Bitmap` to the modules of a code |
 | `lib/src/format_info.dart`, `code_words.dart`, `payload.dart` | Modules to text |
 | `lib/src/code_frame.dart`, `result_image_extractor.dart` | The position of the code and the optional image of the result |
-| `lib/src/image.dart`, `pattern.dart`, `bounds.dart`, `decode_options.dart`, `decode_result.dart`, `result_image.dart`, `decoder_state.dart` | The types of the input, the options, the result and the buffers |
+| `lib/src/image.dart`, `image_check.dart`, `pattern.dart`, `bounds.dart`, `decode_options.dart`, `decode_result.dart`, `result_image.dart`, `decoder_state.dart` | The types of the input, the options, the result and the buffers |
 | `lib/src/bitmap.dart`, `transpose.dart`, `gf.dart`, `gf_tables.dart`, `rs.dart`, `info.dart` | The packed bitmap, Galois field and Reed-Solomon arithmetic, and the tables of the QR standard |
+| `lib/ring_code.dart`, `lib/src/ring/` | The Ring Code: a different, experimental code with its own encoder and decoder. [doc/ring_code.md](doc/ring_code.md) has the format, and [doc/ring_code_notes.md](doc/ring_code_notes.md) the ideas and failures |
 | `lib/src/worker.dart`, `worker_isolate.dart`, `worker_messages.dart` | `QrWorker`, which decodes in a background isolate |
 | `benchmark/` | The benchmarks of the encoder and the decoder |
 | `tool/` | The scripts of the checks, and the script that draws the images of the README in `doc/images`, with their tests in `test/tool/` |
@@ -57,6 +58,7 @@ task coverage                        # the tests, with coverage/lcov.info
 task benchmark:detection             # the codes that the decoder reads in photos; add "-- lots" for one category
 task benchmark:many                  # the time of QrDecoder.decode on images with many codes
 task benchmark:video                 # the time of QrDecoder.decode on camera frames, for the frame rates of the README
+task benchmark:ring                  # the codes that the QR and Ring decoders read in simulated photos with damage
 task benchmark                       # the benchmarks; run nothing else at the same time
 task benchmark:compare               # the comparison with the JavaScript qr, for the README
 task images                          # draw the images of the styles in the README again, after a change to a style
