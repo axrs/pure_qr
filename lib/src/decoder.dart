@@ -8,7 +8,7 @@ import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/detector.dart';
 import 'package:pure_qr/src/frame_scanner.dart';
 import 'package:pure_qr/src/image.dart';
-import 'package:pure_qr/src/measured_image.dart';
+import 'package:pure_qr/src/image_check.dart';
 import 'package:pure_qr/src/result.dart';
 
 /// Decodes QR codes from the pixels of an image.
@@ -42,14 +42,7 @@ class QrDecoder {
   /// Returns the cause if the decoder cannot use [image] or [options], or `null` if it can.
   static QrFailure<List<QrDecodeResult>>? _failureOf(QrImage image, QrDecodeOptions options) {
     if (options.resultImage.problem case final problem?) return QrFailure(.invalidOptions, problem);
-    final QrImage(:width, :height, :data) = image;
-    if (width < 1 || height < 1 || data.length < (height - 1) * image.bytesPerRow + width * image.pixelStride) {
-      return QrFailure(.invalidImage, 'the image of ${width}x$height has only ${data.length} bytes of data');
-    }
-    if (width < kMinImageSide || height < kMinImageSide) {
-      return QrFailure(.imageTooSmall, 'the image of ${width}x$height is smaller than ${kMinImageSide}x$kMinImageSide');
-    }
-    return null;
+    return failureOfImage(image);
   }
 
   /// Returns the most prominent code of [image], or `null` if the fast search does not read one.
