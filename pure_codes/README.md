@@ -1,12 +1,47 @@
 # pure_codes
 
-Generates barcodes and 2D codes, and reads them from raw pixels, in pure Dart with **zero dependencies**. The package has the codes that
-are not QR codes. For QR codes, use [pure_qr](../README.md): the two packages are isolated, and neither needs the other.
+Generates barcodes and 2D codes, and reads them from raw pixels, in pure Dart with **zero dependencies**. The package has
+the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the two packages are isolated, and neither needs the other.
 
 | Code | Generate | Read | Status |
 |---|---|---|---|
 | [Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E](doc/barcodes.md) | `encodeBarcode` | `BarcodeDecoder` | Standard barcodes |
 | [Ring Code](doc/ring_code.md) | `encodeRing` | `RingDecoder` | Experimental: the format can still change |
+
+## Scan for the codes that you need
+
+`CodeDecoder` reads all the kinds of code of this package. Use `formats` to select the kinds, or to disable some of them:
+
+```dart
+import 'package:pure_codes/pure_codes.dart';
+
+void scan(CodeImage image) {
+  // Each kind.
+  final all = CodeDecoder.decode(image);
+  // Only products.
+  final products = CodeDecoder.decode(image, formats: {.ean13, .ean8, .upcA, .upcE});
+  // Each kind, but not the Ring Code.
+  final noRing = CodeDecoder.decode(image, formats: CodeFormat.allExcept({.ring}));
+
+  for (final code in [all, products, noRing].expand((result) => result.valueOrNull ?? const <ScannedCode>[])) {
+    print('${code.format.name}: ${code.text} at ${code.corners}');
+  }
+}
+```
+
+The decoder does not give a code of a disabled kind. The time for a photo with 1 megapixel:
+
+| `formats` | Photo of an EAN-13 | Photo with no code |
+|---|---:|---:|
+| All | 280 ms | 484 ms |
+| `CodeFormat.barcodes` | 52 ms | 195 ms |
+| `{.ean13}` | 61 ms | 189 ms |
+| `{.ring}` | 212 ms | 278 ms |
+
+- The barcodes share one search. To disable only some of them does not save much time, but it prevents wrong reads.
+- `allExcept` includes the kinds that a later version adds. To prevent this, give the kinds that you need.
+- For one family of codes, `BarcodeDecoder` and `RingDecoder` give more details in their results.
+- This package does not read QR codes. Use pure_qr for them.
 
 ## Barcodes
 
@@ -57,11 +92,13 @@ void main() {
 | Path | What it has |
 |---|---|
 | `lib/pure_codes.dart` | The exports: the public API |
+| `lib/src/code_decoder.dart`, `code_format.dart`, `scanned_code.dart` | The decoder for all the kinds of code, and the kinds that it can look for |
 | `lib/src/core/` | The parts that each code can use: the image, the result, the bitmap, the threshold, the perspective and Reed-Solomon |
 | `lib/src/barcode/` | The barcodes: Code 128, EAN and UPC |
 | `lib/src/ring/` | The Ring Code |
 
-A new code gets its own folder in `lib/src`, next to `ring`. The rules are the same as for pure_qr: see
+A new code gets its own folder in `lib/src`, next to `ring`, a value in `CodeFormat`, and a search in
+`CodeDecoder`. The rules are the same as for pure_qr: see
 [AGENTS.md](../AGENTS.md) and [GUIDELINES.md](../GUIDELINES.md). A public operation that can fail returns a `CodeResult`: a
 `CodeSuccess` or a `CodeFailure`.
 

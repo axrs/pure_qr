@@ -1,10 +1,12 @@
+import 'package:pure_codes/src/code_format.dart';
 import 'package:pure_codes/src/ring/ring_symbol.dart';
+import 'package:pure_codes/src/scanned_code.dart';
 
 /// A position in an image, in pixels.
 typedef RingCorner = ({double x, double y});
 
 /// A Ring Code that the decoder read.
-final class RingResult {
+final class RingResult implements ScannedCode {
   /// Creates a result.
   const RingResult({
     required this.text,
@@ -16,10 +18,16 @@ final class RingResult {
     required this.isInverted,
   });
 
+  /// The kind of code, which is always [MatrixFormat.ring].
+  @override
+  MatrixFormat get format => .ring;
+
   /// The text of the code.
+  @override
   final String text;
 
   /// The corners of the code in the image: top left, top right, bottom right and bottom left of the upright code.
+  @override
   final List<RingCorner> corners;
 
   /// The number of modules on a side, with the two rings.

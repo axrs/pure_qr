@@ -1,3 +1,7 @@
+## 0.3.0
+
+- feature: add CodeDecoder, which reads only the kinds of code that the caller selects
+
 ## 0.2.0
 
 - feature: generate and read barcodes: Code 128, GS1-128, EAN and UPC

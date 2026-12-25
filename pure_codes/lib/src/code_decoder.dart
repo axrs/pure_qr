@@ -1,0 +1,40 @@
+import 'package:pure_codes/src/barcode/barcode_format.dart';
+import 'package:pure_codes/src/barcode/barcode_scanner.dart';
+import 'package:pure_codes/src/code_format.dart';
+import 'package:pure_codes/src/core/image.dart';
+import 'package:pure_codes/src/core/image_check.dart';
+import 'package:pure_codes/src/core/result.dart';
+import 'package:pure_codes/src/ring/ring_scanner.dart';
+import 'package:pure_codes/src/scanned_code.dart';
+
+/// Reads codes of different kinds from the pixels of an image.
+abstract final class CodeDecoder {
+  /// Reads all the codes in [image], or only the first one if [stopAtFirst] is `true`.
+  ///
+  /// The decoder looks only for the [formats]. Without them, it looks for all the kinds. See [CodeFormat] for the effect
+  /// on the time.
+  ///
+  /// ```dart
+  /// CodeDecoder.decode(image, formats: {.ean13, .upcA});
+  /// CodeDecoder.decode(image, formats: CodeFormat.allExcept({.ring}));
+  /// ```
+  ///
+  /// The list is empty if the image has no code that the decoder can read, or if there are no [formats]. The result is
+  /// a [CodeFailure] with [CodeFailureReason.invalidImage] if the data of the image is too short, and with
+  /// [CodeFailureReason.imageTooSmall] if the image is too small.
+  static CodeResult<List<ScannedCode>> decode(
+    CodeImage image, {
+    Set<CodeFormat> formats = CodeFormat.all,
+    bool stopAtFirst = false,
+  }) {
+    if (failureOfImage<List<ScannedCode>>(image) case final failure?) return failure;
+    final codes = _scan(image, formats, stopAtFirst: stopAtFirst);
+    return CodeSuccess([...stopAtFirst ? codes.take(1) : codes]);
+  }
+
+  /// Finds the codes, one kind after the other. The next search runs only when the caller needs more codes.
+  static Iterable<ScannedCode> _scan(CodeImage image, Set<CodeFormat> formats, {required bool stopAtFirst}) sync* {
+    yield* BarcodeScanner(formats.whereType<BarcodeFormat>().toSet()).scan(image, stopAtFirst: stopAtFirst);
+    if (formats.contains(CodeFormat.ring)) yield* RingScanner().scan(image);
+  }
+}

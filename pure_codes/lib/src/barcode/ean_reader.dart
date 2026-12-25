@@ -35,9 +35,10 @@ const _shapes = <_Shape>[
 
 /// Reads the EAN or UPC code whose first bar is the element [first]. Returns `null` if there is no code that is correct.
 ///
-/// A UPC-A gives an EAN-13 that starts with 0.
-LineReading? readEan(LineElements elements, int first) {
+/// The function looks only for the [formats]. A UPC-A gives an EAN-13 that starts with 0.
+LineReading? readEan(LineElements elements, int first, {required Set<BarcodeFormat> formats}) {
   for (final shape in _shapes) {
+    if (!formats.contains(shape.format)) continue;
     final count = 3 + shape.middle + shape.end + _digitElements * (shape.left + shape.right);
     if (first + count > elements.length) continue;
     final digits = _read(elements, first, shape: shape, count: count);

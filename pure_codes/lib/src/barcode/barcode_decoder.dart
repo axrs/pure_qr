@@ -10,7 +10,7 @@ abstract final class BarcodeDecoder {
   /// Reads all the barcodes in [image], or only the first one if [stopAtFirst] is `true`.
   ///
   /// The code can have each direction. The decoder looks only for the [formats], or for all of them if [formats] is
-  /// `null`. Fewer formats give less time and fewer possible errors.
+  /// `null`. Fewer formats give fewer possible errors.
   ///
   /// A UPC-A and an EAN-13 that starts with 0 have the same bars. The result is a UPC-A if [formats] has it.
   ///

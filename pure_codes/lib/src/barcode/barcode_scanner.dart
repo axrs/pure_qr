@@ -38,28 +38,36 @@ typedef _HitsOn = Iterable<_Hit> Function(ScanLine line, GrayView gray);
 /// Finds the barcodes of an image with lines in many directions.
 final class BarcodeScanner {
   /// Creates a scanner for the [formats].
-  const BarcodeScanner(this.formats);
+  BarcodeScanner(this.formats)
+    : _hasCode128 = formats.contains(BarcodeFormat.code128) || formats.contains(BarcodeFormat.gs1128),
+      _eanFormats = {
+        // A UPC-A is an EAN-13. For a UPC-E, the scanner must know that the bars are not a part of an EAN-13.
+        if (formats.any(const {BarcodeFormat.ean13, BarcodeFormat.upcA, BarcodeFormat.upcE}.contains)) .ean13,
+        ...formats.where(const {BarcodeFormat.ean8, BarcodeFormat.upcE}.contains),
+      };
 
   /// The kinds of barcode to look for.
   final Set<BarcodeFormat> formats;
 
+  final bool _hasCode128;
+
+  /// The kinds that [readEan] looks for.
+  final Set<BarcodeFormat> _eanFormats;
+
   /// Returns the codes in [image].
   List<BarcodeResult> scan(CodeImage image, {required bool stopAtFirst}) {
+    if (formats.isEmpty) return const [];
     final CodeImage(:width, :height) = image;
     final data = Uint8List(width * height);
     writeBrightness(image, out: data);
     final gray = GrayView(.new(width: width, height: height, data: data, format: .grayscale));
     final clear = _scanLines(gray, _hitsOn, stopAtFirst: stopAtFirst);
     // To remove the blur needs much time, so do it only for an image in which no code is clear.
-    final read = clear.isEmpty ? _scanLines(gray, _hitsOnBlurred, stopAtFirst: stopAtFirst) : clear;
-    return [
-      for (final group in read)
-        if (!read.any((other) => _isPartOf(group.first, other.first))) _resultOf(group),
-    ];
+    return clear.isEmpty ? _scanLines(gray, _hitsOnBlurred, stopAtFirst: stopAtFirst) : clear;
   }
 
-  /// Returns the lines through each code, if [hitsOn] finds the codes on a line.
-  List<List<_Hit>> _scanLines(GrayView gray, _HitsOn hitsOn, {required bool stopAtFirst}) {
+  /// Returns the codes, if [hitsOn] finds the codes on a line.
+  List<BarcodeResult> _scanLines(GrayView gray, _HitsOn hitsOn, {required bool stopAtFirst}) {
     final groups = <List<_Hit>>[];
     final spacing = spacingOf(gray.width, gray.height);
     for (final line in scanLinesOf(gray.width, gray.height)) {
@@ -68,12 +76,17 @@ final class BarcodeScanner {
       }
       if (stopAtFirst && groups.any(_isCertain)) break;
     }
-    return groups.where((group) => group.length >= _minLines).toList();
+    final read = groups.where((group) => group.length >= _minLines).toList();
+    return [
+      for (final group in read)
+        if (formats.contains(group.first.format) && !read.any((other) => _isPartOf(group.first, other.first)))
+          _resultOf(group),
+    ];
   }
 
   /// Returns `true` if the other lines cannot show that [group] is only a part of a different code.
   bool _isCertain(List<_Hit> group) =>
-      group.length >= _minLines && (group.first.format != .upcE || !formats.contains(BarcodeFormat.ean13));
+      group.length >= _minLines && group.first.format != .upcE && formats.contains(group.first.format);
 
   Iterable<_Hit> _hitsOn(ScanLine line, GrayView gray) {
     final values = line.read(gray);
@@ -121,24 +134,23 @@ final class BarcodeScanner {
   }
 
   Iterable<LineReading> _readingsOf(LineElements elements) sync* {
-    final hasCode128 = formats.contains(BarcodeFormat.code128) || formats.contains(BarcodeFormat.gs1128);
-    final hasEan = formats.any((format) => format != .code128 && format != .gs1128);
     for (var first = 1; first + _minElements <= elements.length; first += 2) {
       if (elements.widthOf(first - 1) < 3 * elements.widthOf(first + 1)) continue;
-      final reading = (hasCode128 ? readCode128(elements, first) : null) ?? (hasEan ? readEan(elements, first) : null);
+      final reading =
+          (_hasCode128 ? readCode128(elements, first) : null) ?? readEan(elements, first, formats: _eanFormats);
       if (reading == null) continue;
-      if (_permitted(reading) case final permitted?) yield permitted;
+      yield _withFormat(reading);
       first += reading.count - 1;
     }
   }
 
-  /// Returns [reading] with the format that the caller asked for, or `null` if the caller did not ask for it.
-  LineReading? _permitted(LineReading reading) {
+  /// Returns an EAN-13 that starts with 0 as a UPC-A, if the caller asked for that format.
+  LineReading _withFormat(LineReading reading) {
     final (:format, :text, :first, :count) = reading;
     if (format == .ean13 && text.startsWith('0') && formats.contains(BarcodeFormat.upcA)) {
       return (format: .upcA, text: text.substring(1), first: first, count: count);
     }
-    return formats.contains(format) ? reading : null;
+    return reading;
   }
 }
 

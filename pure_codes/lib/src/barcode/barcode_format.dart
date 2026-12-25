@@ -1,5 +1,7 @@
+import 'package:pure_codes/src/code_format.dart';
+
 /// The kinds of barcode that the package can generate and read.
-enum BarcodeFormat {
+enum BarcodeFormat implements CodeFormat {
   /// Code 128: a text with the characters of ASCII.
   code128(quietZone: 10),
 
