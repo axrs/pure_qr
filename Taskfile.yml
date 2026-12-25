@@ -178,14 +178,14 @@ tasks:
       - dart compile exe -o build/barcode_benchmark.exe benchmark/barcode_benchmark.dart
       - build/barcode_benchmark.exe {{.CLI_ARGS}}
 
-  benchmark:ring:
-    desc: Compare the Ring Code of pure_codes with the QR code in simulated photos, for example "task benchmark:ring -- blur --photos=18 --text=random --ecc=high".
+  benchmark:matrix:
+    desc: Compare the 2D codes of pure_codes with the QR code in simulated photos, for example "task benchmark:matrix -- blur --codes=QR,Aztec --photos=18".
     dir: pure_codes
     cmds:
       - dart pub get
       - mkdir -p build
-      - dart compile exe -o build/ring_benchmark.exe benchmark/ring_benchmark.dart
-      - build/ring_benchmark.exe {{.CLI_ARGS}}
+      - dart compile exe -o build/matrix_benchmark.exe benchmark/matrix_benchmark.dart
+      - build/matrix_benchmark.exe {{.CLI_ARGS}}
 
   benchmark:compare:
     desc: Compare with the latest qr of Paul Miller. Run no other task at the same time, because it changes the results.

@@ -40,15 +40,5 @@ final class RingSymbol {
       imageOfBitmap(toBitmap(border: border, scale: scale));
 
   /// Returns the code as SVG text, with [border] light modules around it. One unit of the drawing is one module.
-  String toSvg({int border = _defaultBorder}) {
-    final bitmap = toBitmap(border: border);
-    final side = bitmap.width;
-    final path = [
-      for (var y = 0; y < side; y++)
-        for (var x = 0; x < side; x++)
-          if (bitmap.get(x: x, y: y)) 'M$x ${y}h1v1h-1z',
-    ].join();
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $side $side" shape-rendering="crispEdges">'
-        '<path fill="#fff" d="M0 0h${side}v${side}H0z"/><path d="$path"/></svg>';
-  }
+  String toSvg({int border = _defaultBorder}) => svgOfBitmap(toBitmap(border: border));
 }

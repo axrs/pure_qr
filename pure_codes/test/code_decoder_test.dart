@@ -57,6 +57,8 @@ void main() {
       .upcA: _barcode('036000291452', .upcA),
       .upcE: _barcode('01234565', .upcE),
       .ring: encodeRing(text: 'ring text').valueOrNull!.toImage(),
+      .aztec: encodeAztec(text: 'aztec text').valueOrNull!.toImage(),
+      for (final format in ArucoFormat.values) format: encodeAruco(id: 7, format: format).valueOrNull!.toImage(),
     };
 
     expect(images.keys, unorderedEquals(CodeFormat.all));

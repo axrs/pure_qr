@@ -1,11 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:pure_codes/src/core/gray_view.dart';
+import 'package:pure_codes/src/core/sharpen.dart';
+import 'package:pure_codes/src/core/soft_modules.dart';
 import 'package:pure_codes/src/ring/module_grid.dart';
 import 'package:pure_codes/src/ring/module_positions.dart';
 import 'package:pure_codes/src/ring/net_fitter.dart';
 import 'package:pure_codes/src/ring/ring_equalizer.dart';
-import 'package:pure_codes/src/ring/soft_modules.dart';
 
 /// The smallest part of the two rings that must have the correct color. The other part can have damage.
 const _minRingShare = 0.7;

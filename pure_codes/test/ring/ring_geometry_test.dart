@@ -1,8 +1,8 @@
 import 'package:pure_codes/src/core/bitmap.dart';
-import 'package:pure_codes/src/ring/curve_fit.dart';
+import 'package:pure_codes/src/core/curve_fit.dart';
+import 'package:pure_codes/src/core/quad.dart';
+import 'package:pure_codes/src/core/region.dart';
 import 'package:pure_codes/src/ring/gap_closer.dart';
-import 'package:pure_codes/src/ring/quad.dart';
-import 'package:pure_codes/src/ring/region.dart';
 import 'package:test/test.dart';
 
 /// Returns a bitmap of 80x80 pixels in which `isDark` selects the dark pixels.

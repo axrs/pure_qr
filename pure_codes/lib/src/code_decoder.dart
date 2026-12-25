@@ -1,3 +1,6 @@
+import 'package:pure_codes/src/aruco/aruco_format.dart';
+import 'package:pure_codes/src/aruco/aruco_scanner.dart';
+import 'package:pure_codes/src/aztec/aztec_scanner.dart';
 import 'package:pure_codes/src/barcode/barcode_format.dart';
 import 'package:pure_codes/src/barcode/barcode_scanner.dart';
 import 'package:pure_codes/src/code_format.dart';
@@ -35,6 +38,9 @@ abstract final class CodeDecoder {
   /// Finds the codes, one kind after the other. The next search runs only when the caller needs more codes.
   static Iterable<ScannedCode> _scan(CodeImage image, Set<CodeFormat> formats, {required bool stopAtFirst}) sync* {
     yield* BarcodeScanner(formats.whereType<BarcodeFormat>().toSet()).scan(image, stopAtFirst: stopAtFirst);
+    if (formats.contains(CodeFormat.aztec)) yield* AztecScanner().scan(image);
+    final markers = formats.whereType<ArucoFormat>().toSet();
+    if (markers.isNotEmpty) yield* ArucoScanner(markers).scan(image);
     if (formats.contains(CodeFormat.ring)) yield* RingScanner().scan(image);
   }
 }

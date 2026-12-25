@@ -1,6 +1,15 @@
 /// Generates barcodes and 2D codes, and reads them from raw pixels, in pure Dart with no dependencies.
 library;
 
+export 'src/aruco/aruco_decoder.dart';
+export 'src/aruco/aruco_format.dart' show ArucoFormat;
+export 'src/aruco/aruco_result.dart';
+export 'src/aruco/aruco_symbol.dart';
+export 'src/aruco/encode_aruco.dart';
+export 'src/aztec/aztec_decoder.dart';
+export 'src/aztec/aztec_result.dart';
+export 'src/aztec/aztec_symbol.dart';
+export 'src/aztec/encode_aztec.dart';
 export 'src/barcode/barcode_decoder.dart';
 export 'src/barcode/barcode_format.dart';
 export 'src/barcode/barcode_result.dart';

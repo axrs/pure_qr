@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:pure_codes/src/ring/linear_equations.dart';
+import 'package:pure_codes/src/core/linear_equations.dart';
+import 'package:pure_codes/src/core/soft_modules.dart';
 import 'package:pure_codes/src/ring/ring_layout.dart';
-import 'package:pure_codes/src/ring/soft_modules.dart';
 
 /// The largest distance between a module and a neighbor that gives light to it, in modules.
 const _reach = 2;
@@ -16,26 +16,6 @@ const _rounds = 3;
 
 /// The smallest certainty of a module whose color [equalize] uses.
 const _minCertainty = 0.25;
-
-/// The part of the light of the neighbors that [sharpen] removes.
-const _strength = 0.5;
-
-/// Returns [values] with more contrast between a module and its four neighbors.
-///
-/// Small damage changes this result less than the result of [equalize].
-Float32List sharpen(Float32List values, {required int size}) {
-  final out = Float32List(values.length);
-  for (var i = 0; i < values.length; i++) {
-    final (x, y) = (i % size, i ~/ size);
-    final around =
-        values[x > 0 ? i - 1 : i] +
-        values[x < size - 1 ? i + 1 : i] +
-        values[y > 0 ? i - size : i] +
-        values[y < size - 1 ? i + size : i];
-    out[i] = values[i] + _strength * (values[i] - around / 4);
-  }
-  return out;
-}
 
 /// Removes the light that each module gets from its neighbors in an image that is not sharp. The [values] are the
 /// brightness of the modules, and [modules] are their colors.

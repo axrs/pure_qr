@@ -97,6 +97,49 @@ Scene _dirt(double level, math.Random random) {
   return Scene(turn: _any(random), noise: 6, damage: lightAt);
 }
 
+/// A kind of code in the benchmark. The text of a marker is its number, so `encode` also returns the text.
+typedef _Kind = ({
+  (Bitmap?, String) Function(String text, ErrorCorrection ecc) encode,
+  String? Function(CodeImage image) decode,
+});
+
+/// The kinds of code. The option `--codes=QR,Aztec` selects them.
+final Map<String, _Kind> _kinds = {
+  'QR': (
+    encode: (text, ecc) => (qrBitmapOf(text, ecc: ecc), text),
+    decode: (image) => QrDecoder.decode(
+      qrImageOf(image),
+      options: const QrDecodeOptions(stopAtFirst: true),
+    ).valueOrNull?.firstOrNull?.text,
+  ),
+  'Ring': (
+    encode: (text, ecc) => (
+      encodeRing(
+        text: text,
+        opts: RingOpts(ecc: ecc),
+      ).valueOrNull?.toBitmap(),
+      text,
+    ),
+    decode: (image) => RingDecoder.decode(image, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
+  ),
+  'Aztec': (
+    encode: (text, ecc) => (
+      encodeAztec(text: text, minParityPercent: _aztecParity[ecc]!).valueOrNull?.toBitmap(),
+      text,
+    ),
+    decode: (image) => AztecDecoder.decode(image, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
+  ),
+  for (final format in ArucoFormat.values)
+    format.name: (
+      encode: (_, _) => (encodeAruco(id: 7, format: format).valueOrNull?.toBitmap(), '7'),
+      decode: (image) =>
+          ArucoDecoder.decode(image, formats: {format}, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
+    ),
+};
+
+/// The part of an Aztec code for the error correction that is almost the same as in a QR code, as a percentage.
+const Map<ErrorCorrection, int> _aztecParity = {.low: 20, .medium: 37, .quartile: 55, .high: 65};
+
 typedef _Score = ({int read, int wrong, int microseconds});
 
 /// Compares the codes with the same text, on the same area of paper with the quiet zone.
@@ -107,6 +150,7 @@ Future<void> main(List<String> args) async {
   final photos = int.parse(_option(args, 'photos') ?? '$_defaultPhotos');
   final ecc = ErrorCorrection.values.byName(_option(args, 'ecc') ?? 'medium');
   final text = _option(args, 'text') == 'random' ? _random : _url;
+  final kinds = _option(args, 'codes')?.split(',') ?? const ['QR', 'Ring', 'Aztec'];
   final work = [
     for (final name in _conditions.keys)
       if (names.isEmpty || names.any(name.contains))
@@ -121,12 +165,14 @@ Future<void> main(List<String> args) async {
     while (queue.moveNext()) {
       final (:index, :first, :last) = queue.current;
       final (:name, :level) = work[index];
-      scores[index].add(await Isolate.run(() => _score(name, level, photos: (first, last), ecc: ecc, text: text)));
+      scores[index].add(
+        await Isolate.run(() => _score(name, level, photos: (first, last), ecc: ecc, text: text, kinds: kinds)),
+      );
     }
   }
 
   await Future.wait([for (var i = 0; i < math.max(1, Platform.numberOfProcessors ~/ 2); i++) run()]);
-  _report(work, scores.map(_sumOf).toList(), photos: photos);
+  _report(work, scores.map(_sumOf).toList(), kinds: kinds, photos: photos);
 }
 
 /// The number of photos that one isolate examines. More isolates can then work at the same time.
@@ -152,24 +198,13 @@ List<_Score> _score(
   required (int, int) photos,
   required ErrorCorrection ecc,
   required String text,
-}) {
-  final qr = qrBitmapOf(text, ecc: ecc);
-  final ring = encodeRing(
-    text: text,
-    opts: RingOpts(ecc: ecc),
-  ).valueOrNull?.toBitmap();
-  final sceneOf = _conditions[name]?.$2;
-  if (ring == null || sceneOf == null) throw StateError('No code for $name');
-  return [
-    _measure(qr, sceneOf, level, photos, expected: text, (image) {
-      final codes = QrDecoder.decode(qrImageOf(image), options: const QrDecodeOptions(stopAtFirst: true)).valueOrNull;
-      return codes?.firstOrNull?.text;
-    }),
-    _measure(ring, sceneOf, level, photos, expected: text, (image) {
-      return RingDecoder.decode(image, stopAtFirst: true).valueOrNull?.firstOrNull?.text;
-    }),
-  ];
-}
+  required List<String> kinds,
+}) => [
+  for (final kind in kinds)
+    if ((_kinds[kind], _conditions[name]?.$2) case (final kind?, final sceneOf?))
+      if (kind.encode(text, ecc) case (final code?, final expected))
+        _measure(code, sceneOf, level, photos, kind.decode, expected: expected),
+];
 
 _Score _measure(
   Bitmap code,
@@ -196,20 +231,23 @@ _Score _measure(
   return (read: read, wrong: wrong, microseconds: watch.elapsedMicroseconds);
 }
 
-void _report(List<({String name, double level})> work, List<List<_Score>> scores, {required int photos}) {
-  String percent(int read) => '${(100 * read / photos).round()}%'.padLeft(5);
-  String time(int microseconds) => (microseconds / 1000 / photos).toStringAsFixed(1).padLeft(7);
-  print('${'condition'.padRight(32)}level     QR   Ring    ms QR  ms Ring');
-  var (qrTotal, ringTotal, wrong) = (0, 0, 0);
+void _report(
+  List<({String name, double level})> work,
+  List<List<_Score>> scores, {
+  required List<String> kinds,
+  required int photos,
+}) {
+  print('${'condition'.padRight(32)}level${[for (final kind in kinds) '${kind.padLeft(11)}      ms'].join()}');
   for (final (index, (:name, :level)) in work.indexed) {
-    final [qr, ring] = scores[index];
-    qrTotal += qr.read;
-    ringTotal += ring.read;
-    wrong += qr.wrong + ring.wrong;
-    print(
-      '${name.padRight(32)}${level.toStringAsFixed(0).padLeft(5)}  ${percent(qr.read)}  ${percent(ring.read)}'
-      '  ${time(qr.microseconds)}  ${time(ring.microseconds)}',
-    );
+    final cells = [
+      for (final (:read, wrong: _, :microseconds) in scores[index])
+        '${'${(100 * read / photos).round()}%'.padLeft(11)}${(microseconds / 1000 / photos).toStringAsFixed(1).padLeft(8)}',
+    ];
+    print('${name.padRight(32)}${level.toStringAsFixed(0).padLeft(5)}${cells.join()}');
   }
-  print('photos: ${work.length * photos}, read QR: $qrTotal, read Ring: $ringTotal, wrong texts: $wrong');
+  for (final (i, kind) in kinds.indexed) {
+    final read = scores.fold(0, (sum, row) => sum + row[i].read);
+    final wrong = scores.fold(0, (sum, row) => sum + row[i].wrong);
+    print('$kind: read $read of ${work.length * photos} photos, wrong texts: $wrong');
+  }
 }

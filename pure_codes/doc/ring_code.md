@@ -90,7 +90,7 @@ No reader gave a wrong text. `RingDecoder` also found no code in the 268 photos 
   needs approximately 1 to 5 s.
 - This new design has not had the years of use that a QR code has.
 
-To measure this on your computer, run `task benchmark:ring`, or `task benchmark:ring -- --text=random --photos=18`.
+To measure this on your computer, run `task benchmark:matrix -- --codes=QR,Ring`, or add `--text=random --photos=18`.
 
 ## The format
 

@@ -32,6 +32,15 @@ final class Region {
     lefts[row] = math.min(lefts[row], start);
     rights[row] = math.max(rights[row], end);
   }
+
+  /// Returns the same region without the rows at the top and at the bottom that have no pixels.
+  Region _withoutEmptyRows() {
+    final first = lefts.indexWhere((left) => left != _noPixel);
+    final last = lefts.lastIndexWhere((left) => left != _noPixel);
+    return Region(isDark: isDark, top: top + first, bottom: top + last)
+      ..lefts.setAll(0, lefts.sublist(first, last + 1))
+      ..rights.setAll(0, rights.sublist(first, last + 1));
+  }
 }
 
 /// The bounds of a region.
@@ -205,4 +214,28 @@ Map<int, _Box> _boxesOf(_Runs runs, Int32List roots) {
       if (roots[run] == run)
         run: (left: bounds[run * 4], top: bounds[run * 4 + 1], right: bounds[run * 4 + 2], bottom: bounds[run * 4 + 3]),
   };
+}
+
+/// Returns the region with the pixel ([x], [y]), or `null` if a side of it is longer than [maxSide] pixels.
+Region? regionAt(Bitmap bitmap, {required int x, required int y, required int maxSide}) {
+  if (!bitmap.isInside(x: x, y: y)) return null;
+  final isDark = bitmap.get(x: x, y: y);
+  final (left, top, side) = (x - maxSide, y - maxSide, 2 * maxSide + 1);
+  final seen = Uint8List(side * side);
+  final waiting = [maxSide * side + maxSide];
+  seen[waiting.first] = 1;
+  final region = Region(isDark: isDark, top: top, bottom: top + side - 1);
+  while (waiting.isNotEmpty) {
+    final position = waiting.removeLast();
+    final (column, row) = (position % side, position ~/ side);
+    if (column == 0 || row == 0 || column == side - 1 || row == side - 1) return null;
+    region._add(top + row, start: left + column, end: left + column + 1);
+    for (final next in [position - 1, position + 1, position - side, position + side]) {
+      if (seen[next] == 1) continue;
+      seen[next] = 1;
+      final (nextX, nextY) = (left + next % side, top + next ~/ side);
+      if (bitmap.isInside(x: nextX, y: nextY) && bitmap.get(x: nextX, y: nextY) == isDark) waiting.add(next);
+    }
+  }
+  return region._withoutEmptyRows();
 }

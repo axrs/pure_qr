@@ -1,11 +1,11 @@
 import 'dart:math' as math;
 
 import 'package:pure_codes/src/core/bitmap.dart';
+import 'package:pure_codes/src/core/curve_fit.dart';
 import 'package:pure_codes/src/core/gray_view.dart';
 import 'package:pure_codes/src/core/image_point.dart';
 import 'package:pure_codes/src/core/perspective.dart';
-import 'package:pure_codes/src/ring/curve_fit.dart';
-import 'package:pure_codes/src/ring/quad.dart';
+import 'package:pure_codes/src/core/quad.dart';
 
 /// The corners of a square with the side 1, clockwise.
 const kUnitCorners = <ImagePoint>[(x: 0, y: 0), (x: 1, y: 0), (x: 1, y: 1), (x: 0, y: 1)];

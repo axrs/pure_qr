@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:pure_codes/src/ring/linear_equations.dart';
+import 'package:pure_codes/src/core/linear_equations.dart';
 
 /// A measured value `y` at the position `x`.
 typedef Sample = ({double x, double y});

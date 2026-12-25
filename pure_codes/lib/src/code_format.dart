@@ -1,3 +1,4 @@
+import 'package:pure_codes/src/aruco/aruco_format.dart';
 import 'package:pure_codes/src/barcode/barcode_format.dart';
 
 /// A kind of code that `CodeDecoder` can look for.
@@ -27,18 +28,36 @@ abstract interface class CodeFormat implements Enum {
   /// See [MatrixFormat.ring].
   static const CodeFormat ring = MatrixFormat.ring;
 
+  /// See [MatrixFormat.aztec].
+  static const CodeFormat aztec = MatrixFormat.aztec;
+
+  /// See [ArucoFormat.aruco4x4].
+  static const CodeFormat aruco4x4 = ArucoFormat.aruco4x4;
+
+  /// See [ArucoFormat.aruco5x5].
+  static const CodeFormat aruco5x5 = ArucoFormat.aruco5x5;
+
+  /// See [ArucoFormat.aruco6x6].
+  static const CodeFormat aruco6x6 = ArucoFormat.aruco6x6;
+
+  /// All the ArUco markers.
+  static const Set<CodeFormat> arucoMarkers = {...ArucoFormat.values};
+
   /// All the barcodes.
   static const Set<CodeFormat> barcodes = {...BarcodeFormat.values};
 
   /// All the kinds. A later version of the package can have more of them.
-  static const Set<CodeFormat> all = {...BarcodeFormat.values, ...MatrixFormat.values};
+  static const Set<CodeFormat> all = {...BarcodeFormat.values, ...MatrixFormat.values, ...ArucoFormat.values};
 
   /// Returns all the kinds that are not [disabled].
   static Set<CodeFormat> allExcept(Set<CodeFormat> disabled) => all.difference(disabled);
 }
 
-/// The kinds of 2D code.
+/// The kinds of 2D code that have a text.
 enum MatrixFormat implements CodeFormat {
   /// The Ring Code, an experimental code of this package.
   ring,
+
+  /// The Aztec code, from the standard ISO/IEC 24778.
+  aztec,
 }

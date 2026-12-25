@@ -1,5 +1,5 @@
 import 'package:pure_codes/src/core/image_point.dart';
-import 'package:pure_codes/src/ring/ring_frame.dart';
+import 'package:pure_codes/src/core/ring_frame.dart';
 
 /// Moves a position in the code to a position in the image.
 ///

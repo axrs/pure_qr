@@ -6,6 +6,8 @@ the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the 
 | Code | Generate | Read | Status |
 |---|---|---|---|
 | [Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E](doc/barcodes.md) | `encodeBarcode` | `BarcodeDecoder` | Standard barcodes |
+| [Aztec](doc/aztec.md) | `encodeAztec` | `AztecDecoder` | Standard 2D code |
+| [ArUco 4x4, 5x5 and 6x6](doc/aruco.md) | `encodeAruco` | `ArucoDecoder` | Markers for augmented reality, numbers 0 to 49 |
 | [Ring Code](doc/ring_code.md) | `encodeRing` | `RingDecoder` | Experimental: the format can still change |
 
 ## Scan for the codes that you need
@@ -33,14 +35,17 @@ The decoder does not give a code of a disabled kind. The time for a photo with 1
 
 | `formats` | Photo of an EAN-13 | Photo with no code |
 |---|---:|---:|
-| All | 280 ms | 484 ms |
-| `CodeFormat.barcodes` | 52 ms | 195 ms |
-| `{.ean13}` | 61 ms | 189 ms |
-| `{.ring}` | 212 ms | 278 ms |
+| All | 381 ms | 550 ms |
+| `CodeFormat.barcodes` | 45 ms | 125 ms |
+| `{.ean13}` | 44 ms | 126 ms |
+| `{.aztec}` | 117 ms | 93 ms |
+| `CodeFormat.arucoMarkers` | 47 ms | 64 ms |
+| `{.ring}` | 170 ms | 238 ms |
 
-- The barcodes share one search. To disable only some of them does not save much time, but it prevents wrong reads.
+- The barcodes share one search, and the ArUco markers also. To disable only some of a family does not save much time, but it
+  prevents wrong reads.
 - `allExcept` includes the kinds that a later version adds. To prevent this, give the kinds that you need.
-- For one family of codes, `BarcodeDecoder` and `RingDecoder` give more details in their results.
+- For one family of codes, `BarcodeDecoder`, `AztecDecoder`, `ArucoDecoder` and `RingDecoder` give more details in their results.
 - This package does not read QR codes. Use pure_qr for them.
 
 ## Barcodes
@@ -64,6 +69,48 @@ void main() {
 ```
 
 See [the formats, the limits and the results](doc/barcodes.md).
+
+## Aztec
+
+<img src="doc/images/aztec.svg" width="144" alt="An Aztec code">
+
+```dart
+import 'package:pure_codes/pure_codes.dart';
+
+void main() {
+  final code = encodeAztec(text: 'https://github.com/axrs/pure_qr').valueOrNull;
+  if (code == null) return;
+  print(code.toSvg());
+
+  final results = AztecDecoder.decode(code.toImage()).valueOrNull ?? const <AztecResult>[];
+  for (final result in results) {
+    print('${result.text} at ${result.corners}');
+  }
+}
+```
+
+See [the limits and the results](doc/aztec.md).
+
+## ArUco markers
+
+<img src="doc/images/aruco.svg" width="112" alt="An ArUco marker">
+
+```dart
+import 'package:pure_codes/pure_codes.dart';
+
+void main() {
+  final marker = encodeAruco(id: 23, format: .aruco4x4).valueOrNull;
+  if (marker == null) return;
+  print(marker.toSvg());
+
+  final results = ArucoDecoder.decode(marker.toImage(), formats: {.aruco4x4}).valueOrNull ?? const <ArucoResult>[];
+  for (final result in results) {
+    print('Marker ${result.id} at ${result.corners}');
+  }
+}
+```
+
+See [the dictionaries, the limits and the results](doc/aruco.md).
 
 ## Ring Code
 
@@ -93,7 +140,9 @@ void main() {
 |---|---|
 | `lib/pure_codes.dart` | The exports: the public API |
 | `lib/src/code_decoder.dart`, `code_format.dart`, `scanned_code.dart` | The decoder for all the kinds of code, and the kinds that it can look for |
-| `lib/src/core/` | The parts that each code can use: the image, the result, the bitmap, the threshold, the perspective and Reed-Solomon |
+| `lib/src/core/` | The parts that each code can use: the image, the result, the bitmap, the threshold, the search for squares, the perspective and Reed-Solomon |
+| `lib/src/aruco/` | The ArUco markers, with the tables of the dictionaries |
+| `lib/src/aztec/` | The Aztec code |
 | `lib/src/barcode/` | The barcodes: Code 128, EAN and UPC |
 | `lib/src/ring/` | The Ring Code |
 
@@ -103,7 +152,7 @@ A new code gets its own folder in `lib/src`, next to `ring`, a value in `CodeFor
 `CodeSuccess` or a `CodeFailure`.
 
 Run `task codes` at the root of the repository to run every check, `task benchmark:barcode` for the
-barcodes in simulated photos, and `task benchmark:ring` for the comparison with a QR code.
+barcodes in simulated photos, and `task benchmark:matrix` for the 2D codes and the comparison with a QR code.
 
 ## License
 

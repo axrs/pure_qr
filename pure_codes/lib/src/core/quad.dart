@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:pure_codes/src/core/image_point.dart';
-import 'package:pure_codes/src/ring/region.dart';
+import 'package:pure_codes/src/core/region.dart';
 
 /// The four corners of a shape in the image, clockwise.
 typedef Quad = List<ImagePoint>;

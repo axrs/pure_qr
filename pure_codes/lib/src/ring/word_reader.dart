@@ -1,10 +1,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:pure_codes/src/core/soft_modules.dart';
 import 'package:pure_codes/src/ring/erasure_rs.dart';
 import 'package:pure_codes/src/ring/ring_layout.dart';
 import 'package:pure_codes/src/ring/ring_payload.dart';
-import 'package:pure_codes/src/ring/soft_modules.dart';
 
 /// The number of blank modules in a word that makes the word an erasure.
 ///

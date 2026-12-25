@@ -1,3 +1,7 @@
+## 0.4.0
+
+- feature: generate and read Aztec codes and ArUco markers
+
 ## 0.3.0
 
 - feature: add CodeDecoder, which reads only the kinds of code that the caller selects
