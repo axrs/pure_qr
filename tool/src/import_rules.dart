@@ -48,13 +48,13 @@ final _section = RegExp(r'^(\S[^:]*):');
 final _entry = RegExp(r'^  (\w+):');
 
 /// Whether the [file] can import [uri]: an allowed Dart library, this package, or a relative path.
-bool isAllowed(String file, String uri) {
+bool isAllowed(String file, String uri, {String package = packageName}) {
   if (uri.startsWith('dart:')) return allowedLibraries.contains(uri) || (allowedInFile[file]?.contains(uri) ?? false);
-  return !uri.startsWith('package:') || uri.startsWith('package:$packageName/');
+  return !uri.startsWith('package:') || uri.startsWith('package:$package/');
 }
 
 /// Checks the import and export directives in the [source] of the [file].
-List<Violation> checkFile(String file, String source) {
+List<Violation> checkFile(String file, String source, {String package = packageName}) {
   final lines = source.split('\n');
   final violations = <Violation>[];
   for (var i = 0; i < lines.length; i++) {
@@ -67,14 +67,19 @@ List<Violation> checkFile(String file, String source) {
     }
     for (final match in _quoted.allMatches('$directive')) {
       final uri = match.group(1) ?? '';
-      if (!isAllowed(file, uri)) violations.add(Violation(file, start + 1, 'must not import $uri'));
+      if (!isAllowed(file, uri, package: package)) violations.add(Violation(file, start + 1, 'must not import $uri'));
     }
   }
   return violations;
 }
 
+/// Returns the name of the package in the [source] of `pubspec.yaml`.
+String packageNameIn(String source) =>
+    RegExp(r'^name: *(\w+)', multiLine: true).firstMatch(source)?.group(1) ?? packageName;
+
 /// Checks that the [source] of `pubspec.yaml` has no runtime dependencies. A dev dependency is allowed.
 List<Violation> checkPubspec(String source) {
+  final package = packageNameIn(source);
   final lines = source.split('\n');
   final violations = <Violation>[];
   String? section;
@@ -82,7 +87,7 @@ List<Violation> checkPubspec(String source) {
     section = _section.firstMatch(lines[i])?.group(1) ?? section;
     final name = _entry.firstMatch(lines[i])?.group(1);
     if (section == 'dependencies' && name != null) {
-      violations.add(Violation('pubspec.yaml', i + 1, '$packageName must not depend on $name at runtime'));
+      violations.add(Violation('pubspec.yaml', i + 1, '$package must not depend on $name at runtime'));
     }
   }
   return violations;
@@ -96,8 +101,9 @@ List<Violation> checkRepository(Directory root) {
     for (final file in Directory('${root.path}/lib').listSync(recursive: true).whereType<File>())
       if (file.path.endsWith('.dart')) file,
   ]..sort((a, b) => a.path.compareTo(b.path));
+  final pubspec = File('${root.path}/pubspec.yaml').readAsStringSync();
   return [
-    ...checkPubspec(File('${root.path}/pubspec.yaml').readAsStringSync()),
-    for (final file in files) ...checkFile(relative(file), file.readAsStringSync()),
+    ...checkPubspec(pubspec),
+    for (final file in files) ...checkFile(relative(file), file.readAsStringSync(), package: packageNameIn(pubspec)),
   ];
 }

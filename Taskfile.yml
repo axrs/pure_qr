@@ -97,6 +97,18 @@ tasks:
       - dart analyze --fatal-infos
       - flutter test
 
+  codes:
+    desc: Run every check of the package pure_codes, which has the codes that are not QR codes.
+    deps: [pub-get]
+    dir: pure_codes
+    cmds:
+      - dart pub get
+      - dart format --output=none --set-exit-if-changed lib test benchmark
+      - dart analyze --fatal-infos
+      - dart run ../tool/check_imports.dart
+      - dart run ../tool/check_style.dart
+      - dart test
+
   site:
     desc: Check the web page in site, which makes styled codes in the browser, and compile it to site/build.
     dir: site
@@ -158,8 +170,11 @@ tasks:
       - build/video_benchmark.exe
 
   benchmark:ring:
-    desc: Compare the Ring Code with the QR code in simulated photos, for example "task benchmark:ring -- blur --photos=18 --text=random --ecc=high".
+    desc: Compare the Ring Code of pure_codes with the QR code in simulated photos, for example "task benchmark:ring -- blur --photos=18 --text=random --ecc=high".
+    dir: pure_codes
     cmds:
+      - dart pub get
+      - mkdir -p build
       - dart compile exe -o build/ring_benchmark.exe benchmark/ring_benchmark.dart
       - build/ring_benchmark.exe {{.CLI_ARGS}}
 

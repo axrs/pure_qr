@@ -26,11 +26,11 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/code_frame.dart`, `result_image_extractor.dart` | The position of the code and the optional image of the result |
 | `lib/src/image.dart`, `image_check.dart`, `pattern.dart`, `bounds.dart`, `decode_options.dart`, `decode_result.dart`, `result_image.dart`, `decoder_state.dart` | The types of the input, the options, the result and the buffers |
 | `lib/src/bitmap.dart`, `transpose.dart`, `gf.dart`, `gf_tables.dart`, `rs.dart`, `info.dart` | The packed bitmap, Galois field and Reed-Solomon arithmetic, and the tables of the QR standard |
-| `lib/ring_code.dart`, `lib/src/ring/` | The Ring Code: a different, experimental code with its own encoder and decoder. [doc/ring_code.md](doc/ring_code.md) has the format, and [doc/ring_code_notes.md](doc/ring_code_notes.md) the ideas and failures |
 | `lib/src/worker.dart`, `worker_isolate.dart`, `worker_messages.dart` | `QrWorker`, which decodes in a background isolate |
 | `benchmark/` | The benchmarks of the encoder and the decoder |
 | `tool/` | The scripts of the checks, and the script that draws the images of the README in `doc/images`, with their tests in `test/tool/` |
 | `example/` | A Flutter app for Android that reads codes from the camera. It has its own `pubspec.yaml` and tests |
+| `pure_codes/` | The package pure_codes: the codes that are not QR codes, now the Ring Code. It has its own `pubspec.yaml`, tests and [documents](pure_codes/README.md) |
 | `site/` | A web page that makes styled codes in the browser, in pure Dart with `package:web`. It has its own `pubspec.yaml` and tests |
 | `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
 
@@ -64,10 +64,11 @@ task benchmark:compare               # the comparison with the JavaScript qr, fo
 task images                          # draw the images of the styles in the README again, after a change to a style
 task lint                            # DCM, only when the user asks for it; never on CI
 task example                         # the format, analysis and tests of the example app; needs Flutter, never on CI
+task codes                           # the checks and tests of the package pure_codes; CI runs it too
 task site                            # the format, analysis, tests and build of the web page in site
 ```
 
-Run `task check` before you stop at a commit point. CI calls the same tasks.
+Run `task check` before you stop at a commit point, and also `task codes` if you change `pure_codes`, or a script in `tool` that it uses. CI calls the same tasks.
 
 Without `task fixtures`, the fixture tests are skipped or not registered, and the tests of `QrWorker` fail with "Sample image not found". A run without the fixtures does not prove that decoding works, so say so when you report it.
 
@@ -107,6 +108,7 @@ Each symbol that `lib/pure_qr.dart` exports is public API. Some exports have no 
 ## Code rules
 
 - **No runtime dependencies.** `pubspec.yaml` has no `dependencies`, and `lib` imports no other package, not even `package:meta`. `task imports` checks this.
+- **The two packages are isolated.** `lib` of pure_qr and `lib` of `pure_codes` do not import each other. pure_qr has only QR codes; each other code goes in `pure_codes`. Only the tests and the benchmark of `pure_codes` use pure_qr, as a dev dependency. A version or a changelog entry belongs to one package.
 - **No platform libraries.** `lib` does not import `dart:io`, `dart:ffi`, `dart:ui` or a web library. The input is raw pixels; loading an image is the work of the app. Only the files of the worker import `dart:isolate`.
 - **No throwing.** `lib` has no `throw` and no `rethrow`; `task style` fails on one. A public operation that can fail returns a `QrResult`: a `QrSuccess`, or a `QrFailure` with a `QrFailureReason`. Wrong use by the caller is a failure too. Internal steps return `null` when they cannot continue. `QrDecoder.decode` returns an empty list when it finds no code, and skips a code that it cannot decode. See [GUIDELINES.md](GUIDELINES.md#errors).
 - **State is optional and not shared.** `QrDecoderState` only reuses buffers: a decode with a state gives the same result as a decode without it. One state belongs to one isolate.

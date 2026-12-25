@@ -17,6 +17,8 @@ analyzer:
     - 'test/vectors/**'
     # The example is a Flutter app with its own analysis. "task example" checks it.
     - 'example/**'
+    # The other package of this repository, with its own analysis. "task codes" checks it.
+    - 'pure_codes/**'
     # The site is a web app with its own analysis. "task site" checks it.
     - 'site/**'
 

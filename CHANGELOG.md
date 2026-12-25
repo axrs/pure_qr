@@ -1,7 +1,3 @@
-## 2.2.0
-
-- feature: add the Ring Code, an experimental code with its own reader
-
 ## 2.1.0
 
 - feature: add the morse style, and a Christmas style with a center picture

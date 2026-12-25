@@ -1,0 +1,19 @@
+name: pure_codes
+description: Generates 2D codes and reads them from raw pixels, in pure Dart with **zero dependencies**.
+version: 0.1.0
+# The package is experimental. Before you publish it, read the comment about pure_codes in ../.pubignore.
+publish_to: none
+repository: https://github.com/axrs/pure_qr/tree/master/pure_codes
+topics:
+  - barcode
+  - scanner
+
+environment:
+  sdk: ^3.14.2
+
+dev_dependencies:
+  lints: ^6.0.0
+  # Only the tests and the benchmark use it, to compare the codes with a QR code.
+  pure_qr:
+    path: ..
+  test: ^1.31.1

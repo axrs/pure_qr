@@ -19,7 +19,6 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 - [API overview](#api-overview)
 - [How it works](#how-it-works)
 - [Performance](#performance)
-- [Ring Code (experimental)](#ring-code-experimental)
 - [Development](#development)
 
 ## Quick start
@@ -78,7 +77,6 @@ Next:
   event with `QrPayload`.
 - **Read** one QR code, or all the codes of a photo, from raw RGB, RGBA or grayscale pixels, including rows with padding.
 - **Get the image of a code** that was read: cropped, normalized or as modules.
-- **Try the [Ring Code](#ring-code-experimental)**, an experimental code that is smaller, and easier to find and repair.
 - **Decode in the background** with `QrWorker`, which skips old camera frames.
 
 | Platform | Generate and read | `QrWorker` |
@@ -766,7 +764,6 @@ implemented in the same way.
 | `QrResultImage` | The image of the code, and its `sourceRect` in the source |
 | `QrDecoderState` | Buffers to reuse between decodes |
 | `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `dispose` |
-| `encodeRing`, `RingOpts`, `RingSymbol`, `RingDecoder`, `RingResult` | The [Ring Code](#ring-code-experimental), in `package:pure_qr/ring_code.dart` |
 | `QrResult`, `QrSuccess`, `QrFailure`, `QrFailureReason` | The result of an operation that can fail |
 
 ## How it works
@@ -931,24 +928,10 @@ pixels, because blur and perspective make small modules hard to read. To measure
 task benchmark:many
 ```
 
-## Ring Code (experimental)
+## Other codes
 
-The library `package:pure_qr/ring_code.dart` has a different code, with the same principles as a QR code. Two rings around
-the code replace the finder patterns and the quiet zone, and a damaged area costs half as much error correction.
-
-<img src="doc/images/ring_code.png" width="144" alt="A Ring Code">
-
-```dart
-import 'package:pure_qr/ring_code.dart';
-
-final code = encodeRing(text: 'https://github.com/axrs/pure_qr').valueOrNull;
-final codes = RingDecoder.decode(image).valueOrNull; // The text and the corners of each code.
-```
-
-**It is not a QR code: the camera of a phone cannot read it.** Use it only where you control the two sides. On the same
-paper, in 1026 simulated photos with damage, `RingDecoder` read 851 codes and `QrDecoder` 662. It is not better on bent
-paper, it is slower for easy photos, and it has no test with a real camera yet. See
-[the format and all the results](doc/ring_code.md), and the [design log](doc/ring_code_notes.md) with the failures.
+The package [pure_codes](pure_codes/README.md), in this repository, has the codes that are not QR codes. pure_qr does not depend
+on it.
 
 ## Development
 
@@ -964,6 +947,7 @@ task benchmark:detection  # Count the codes that QrDecoder.decode reads in photo
 task benchmark:many       # Time QrDecoder.decode on images with hundreds or thousands of codes
 task benchmark:video      # Time QrDecoder.decode on camera frames from 480p to 12 MP
 task example    # Check the Android example app (needs Flutter)
+task codes      # Check the package pure_codes, in the folder pure_codes
 task site       # Check the web page in site, and build it to site/build
 ```
 

@@ -1,0 +1,208 @@
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:pure_codes/src/core/bitmap.dart';
+
+/// An area of connected pixels with one color. It has only the first and the last pixel of each row.
+final class Region {
+  /// Creates an empty region for the rows from [top] to [bottom].
+  Region({required this.isDark, required this.top, required this.bottom})
+    : lefts = Int32List(bottom - top + 1)..fillRange(0, bottom - top + 1, _noPixel),
+      rights = Int32List(bottom - top + 1);
+
+  static const _noPixel = 0x7FFFFFFF;
+
+  /// `true` if the pixels are dark.
+  final bool isDark;
+
+  /// The first row.
+  final int top;
+
+  /// The last row.
+  final int bottom;
+
+  /// The first pixel of each row, from [top].
+  final Int32List lefts;
+
+  /// The position after the last pixel of each row, from [top].
+  final Int32List rights;
+
+  void _add(int y, {required int start, required int end}) {
+    final row = y - top;
+    lefts[row] = math.min(lefts[row], start);
+    rights[row] = math.max(rights[row], end);
+  }
+}
+
+/// The bounds of a region.
+typedef _Box = ({int left, int top, int right, int bottom});
+
+extension on _Box {
+  int get shortSide => math.min(right - left, bottom - top + 1);
+  int get longSide => math.max(right - left, bottom - top + 1);
+}
+
+/// Returns the regions of [bitmap] that can be the ring of a code, with the largest first.
+///
+/// A region has a side of [minSide] pixels or more, and it is not much longer than it is wide. The result has a maximum
+/// of [limit] regions.
+List<Region> findRegions(Bitmap bitmap, {required int minSide, required int limit}) {
+  final runs = _Runs.of(bitmap);
+  final roots = _connect(runs);
+  final boxes = _boxesOf(runs, roots).entries.where((entry) => _canBeRing(entry.value, minSide)).toList()
+    ..sort((a, b) => b.value.longSide.compareTo(a.value.longSide));
+  final regions = {
+    for (final MapEntry(key: root, value: box) in boxes.take(limit))
+      root: Region(isDark: runs.isDark(root), top: box.top, bottom: box.bottom),
+  };
+  runs.forEach((run, y, start, end) => regions[roots[run]]?._add(y, start: start, end: end));
+  return regions.values.toList();
+}
+
+/// The largest ratio of the sides of a region. A code that the camera sees from the side is not square.
+const _maxRatio = 5;
+
+bool _canBeRing(_Box box, int minSide) => box.shortSide >= minSide && box.longSide <= box.shortSide * _maxRatio;
+
+/// The horizontal lines of pixels with one color, row by row. The color changes between two runs of a row.
+final class _Runs {
+  _Runs._({required this.width, required this.rowStarts, required this.starts, required this.colors});
+
+  factory _Runs.of(Bitmap bitmap) {
+    final starts = <int>[];
+    final rowStarts = Int32List(bitmap.height + 1);
+    final colors = Uint8List(bitmap.height);
+    for (var y = 0; y < bitmap.height; y++) {
+      rowStarts[y] = starts.length;
+      colors[y] = bitmap.valueWords[y * bitmap.wordsPerRow] & 1;
+      _addRow(bitmap, y, out: starts);
+    }
+    rowStarts[bitmap.height] = starts.length;
+    return ._(width: bitmap.width, rowStarts: rowStarts, starts: .fromList(starts), colors: colors);
+  }
+
+  final int width;
+
+  /// The first run of each row, and then the number of runs.
+  final Int32List rowStarts;
+
+  /// The first pixel of each run.
+  final Int32List starts;
+
+  /// The color of the first run of each row, with 1 for dark.
+  final Uint8List colors;
+
+  int get length => starts.length;
+
+  int endOf(int run, int y) => run + 1 < rowStarts[y + 1] ? starts[run + 1] : width;
+
+  bool isDark(int run) {
+    var y = 0;
+    while (rowStarts[y + 1] <= run) {
+      y++;
+    }
+    return (run - rowStarts[y] + colors[y]).isOdd;
+  }
+
+  void forEach(void Function(int run, int y, int start, int end) visit) {
+    for (var y = 0; y + 1 < rowStarts.length; y++) {
+      for (var run = rowStarts[y]; run < rowStarts[y + 1]; run++) {
+        visit(run, y, starts[run], endOf(run, y));
+      }
+    }
+  }
+
+  /// Adds the start of each run of a row to [out]. A bit of `edges` is set if the pixel before it has another color.
+  static void _addRow(Bitmap bitmap, int y, {required List<int> out}) {
+    out.add(0);
+    final first = y * bitmap.wordsPerRow;
+    var before = bitmap.valueWords[first] & 1;
+    for (var i = 0; i < bitmap.wordsPerRow; i++) {
+      final word = bitmap.valueWords[first + i];
+      var edges = word ^ ((word << 1 & 0xFFFFFFFF) | before);
+      if (i == bitmap.wordsPerRow - 1) edges &= bitmap.tailMask;
+      before = word >> 31;
+      while (edges != 0) {
+        final rest = edges & (edges - 1);
+        out.add(i * 32 + (edges ^ rest).bitLength - 1);
+        edges = rest;
+      }
+    }
+  }
+}
+
+/// Returns the root of each run. Two runs with the same root are in one region.
+Int32List _connect(_Runs runs) {
+  final parents = Int32List(runs.length);
+  for (var i = 0; i < parents.length; i++) {
+    parents[i] = i;
+  }
+  for (var y = 1; y + 1 < runs.rowStarts.length; y++) {
+    _connectRows(runs, y, parents: parents);
+  }
+  for (var i = 0; i < parents.length; i++) {
+    parents[i] = parents[parents[i]];
+  }
+  return parents;
+}
+
+/// Connects the runs of the row [y] with the runs of the row above.
+///
+/// Dark runs that touch only at a corner are connected also. This keeps a thin dark ring closed if the code is turned.
+void _connectRows(_Runs runs, int y, {required Int32List parents}) {
+  var above = runs.rowStarts[y - 1];
+  var run = runs.rowStarts[y];
+  final firstIsDark = runs.colors[y] == 1;
+  final offset = runs.rowStarts[y - 1] + runs.colors[y - 1] + runs.rowStarts[y] + runs.colors[y];
+  while (above < runs.rowStarts[y] && run < runs.rowStarts[y + 1]) {
+    final (aboveEnd, runEnd) = (runs.endOf(above, y - 1), runs.endOf(run, y));
+    final hasSameColor = (above + run - offset).isEven;
+    if (hasSameColor) _join(parents, above, run);
+    if (aboveEnd == runEnd && !hasSameColor) {
+      // The run of the other row that starts here has the same color, and touches at a corner.
+      final isDark = (run - runs.rowStarts[y]).isEven == firstIsDark;
+      if (isDark && above + 1 < runs.rowStarts[y]) _join(parents, above + 1, run);
+      if (!isDark && run + 1 < runs.rowStarts[y + 1]) _join(parents, above, run + 1);
+    }
+    if (aboveEnd <= runEnd) above++;
+    if (runEnd <= aboveEnd) run++;
+  }
+}
+
+/// Connects two regions. The root is the lowest run, thus each parent is before its child.
+void _join(Int32List parents, int a, int b) {
+  final (rootA, rootB) = (_rootOf(parents, a), _rootOf(parents, b));
+  if (rootA < rootB) {
+    parents[rootB] = rootA;
+  } else {
+    parents[rootA] = rootB;
+  }
+}
+
+int _rootOf(Int32List parents, int run) {
+  var root = run;
+  while (parents[root] != root) {
+    root = parents[root] = parents[parents[root]];
+  }
+  return root;
+}
+
+Map<int, _Box> _boxesOf(_Runs runs, Int32List roots) {
+  final bounds = Int32List(roots.length * 4);
+  runs.forEach((run, y, start, end) {
+    final i = roots[run] * 4;
+    // The root is the first run of its region.
+    if (roots[run] == run) {
+      bounds[i] = start;
+      bounds[i + 1] = y;
+    }
+    bounds[i] = math.min(bounds[i], start);
+    bounds[i + 2] = math.max(bounds[i + 2], end);
+    bounds[i + 3] = y;
+  });
+  return {
+    for (var run = 0; run < roots.length; run++)
+      if (roots[run] == run)
+        run: (left: bounds[run * 4], top: bounds[run * 4 + 1], right: bounds[run * 4 + 2], bottom: bounds[run * 4 + 3]),
+  };
+}

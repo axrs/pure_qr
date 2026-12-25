@@ -44,6 +44,15 @@ export 'dart:ui';
     });
   });
 
+  test('a package can import only itself', () {
+    const source = "import 'package:pure_qr/pure_qr.dart';\nimport 'package:pure_codes/pure_codes.dart';\n";
+
+    expect(
+      [for (final each in checkFile('lib/a.dart', source, package: 'pure_codes')) '$each'],
+      ['lib/a.dart:1: must not import package:pure_qr/pure_qr.dart'],
+    );
+  });
+
   test('checkPubspec refuses a runtime dependency and allows a dev dependency', () {
     const source = 'name: pure_qr\ndependencies:\n  meta: ^1.0.0\ndev_dependencies:\n  test: ^1.0.0\n';
     expect(
@@ -54,5 +63,6 @@ export 'dart:ui';
 
   test('the repository agrees with the rules', () {
     expect(checkRepository(Directory('.')), isEmpty);
+    expect(checkRepository(Directory('pure_codes')), isEmpty);
   });
 }

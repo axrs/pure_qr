@@ -13,6 +13,10 @@
 # https://dart.dev/tools/pub/private-files#pubspec-lock.
 pubspec.lock
 
+# The package for the other codes. It has its own pubspec. Pub also uses this rule when it publishes pure_codes itself, so
+# that package cannot be published from this folder.
+/pure_codes/
+
 # The web page that makes styled codes. It is an app with its own pubspec, not a part of the package.
 /site/
 
