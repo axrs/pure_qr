@@ -1,8 +1,8 @@
 import 'package:pure_codes/src/code_format.dart';
 import 'package:pure_codes/src/core/image_point.dart';
 
-/// A code of any kind that a decoder read: an `ArucoResult`, an `AztecResult`, a `BarcodeResult` or a
-/// `RingResult`.
+/// A code of any kind that a decoder read: an `ArucoResult`, an `AztecResult`, a `BarcodeResult`, a
+/// `DataMatrixResult` or a `RingResult`.
 abstract interface class ScannedCode {
   /// The kind of code.
   CodeFormat get format;

@@ -7,6 +7,7 @@ the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the 
 |---|---|---|---|
 | [Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E](doc/barcodes.md) | `encodeBarcode` | `BarcodeDecoder` | Standard barcodes |
 | [Aztec](doc/aztec.md) | `encodeAztec` | `AztecDecoder` | Standard 2D code |
+| [Data Matrix](doc/data_matrix.md) | `encodeDataMatrix` | `DataMatrixDecoder` | Standard 2D code, also for GS1 data |
 | [ArUco 4x4, 5x5 and 6x6](doc/aruco.md) | `encodeAruco` | `ArucoDecoder` | Markers for augmented reality, numbers 0 to 49 |
 | [Ring Code](doc/ring_code.md) | `encodeRing` | `RingDecoder` | Experimental: the format can still change |
 
@@ -31,21 +32,22 @@ void scan(CodeImage image) {
 }
 ```
 
-The decoder does not give a code of a disabled kind. The time for a photo with 1 megapixel:
+The decoder does not give a code of a disabled kind. The time for a simulated image with 1 megapixel:
 
-| `formats` | Photo of an EAN-13 | Photo with no code |
+| `formats` | Image of an EAN-13 | Image with no code |
 |---|---:|---:|
-| All | 381 ms | 550 ms |
-| `CodeFormat.barcodes` | 45 ms | 125 ms |
-| `{.ean13}` | 44 ms | 126 ms |
-| `{.aztec}` | 117 ms | 93 ms |
-| `CodeFormat.arucoMarkers` | 47 ms | 64 ms |
-| `{.ring}` | 170 ms | 238 ms |
+| All | 103 ms | 458 ms |
+| `CodeFormat.barcodes` | 33 ms | 146 ms |
+| `{.ean13}` | 33 ms | 142 ms |
+| `{.aztec}` | 16 ms | 62 ms |
+| `{.dataMatrix}` | 6 ms | 40 ms |
+| `CodeFormat.arucoMarkers` | 6 ms | 48 ms |
+| `{.ring}` | 37 ms | 156 ms |
 
 - The barcodes share one search, and the ArUco markers also. To disable only some of a family does not save much time, but it
   prevents wrong reads.
 - `allExcept` includes the kinds that a later version adds. To prevent this, give the kinds that you need.
-- For one family of codes, `BarcodeDecoder`, `AztecDecoder`, `ArucoDecoder` and `RingDecoder` give more details in their results.
+- For one family of codes, `BarcodeDecoder`, `AztecDecoder`, `DataMatrixDecoder`, `ArucoDecoder` and `RingDecoder` give more details in their results.
 - This package does not read QR codes. Use pure_qr for them.
 
 ## Barcodes
@@ -90,6 +92,27 @@ void main() {
 ```
 
 See [the limits and the results](doc/aztec.md).
+
+## Data Matrix
+
+<img src="doc/images/data_matrix.svg" width="144" alt="A Data Matrix">
+
+```dart
+import 'package:pure_codes/pure_codes.dart';
+
+void main() {
+  final code = encodeDataMatrix(text: 'https://github.com/axrs/pure_qr').valueOrNull;
+  if (code == null) return;
+  print(code.toSvg());
+
+  final results = DataMatrixDecoder.decode(code.toImage()).valueOrNull ?? const <DataMatrixResult>[];
+  for (final result in results) {
+    print('${result.text} at ${result.corners}');
+  }
+}
+```
+
+See [the limits and the results](doc/data_matrix.md).
 
 ## ArUco markers
 
@@ -144,6 +167,7 @@ void main() {
 | `lib/src/aruco/` | The ArUco markers, with the tables of the dictionaries |
 | `lib/src/aztec/` | The Aztec code |
 | `lib/src/barcode/` | The barcodes: Code 128, EAN and UPC |
+| `lib/src/datamatrix/` | The Data Matrix |
 | `lib/src/ring/` | The Ring Code |
 
 A new code gets its own folder in `lib/src`, next to `ring`, a value in `CodeFormat`, and a search in

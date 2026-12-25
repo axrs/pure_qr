@@ -30,7 +30,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `benchmark/` | The benchmarks of the encoder and the decoder |
 | `tool/` | The scripts of the checks, and the script that draws the images of the README in `doc/images`, with their tests in `test/tool/` |
 | `example/` | A Flutter app for Android that reads codes from the camera. It has its own `pubspec.yaml` and tests |
-| `pure_codes/` | The package pure_codes: the codes that are not QR codes: the barcodes, the Aztec code, the ArUco markers and the Ring Code. It has its own `pubspec.yaml`, tests and [documents](pure_codes/README.md) |
+| `pure_codes/` | The package pure_codes: the codes that are not QR codes: the barcodes, the Aztec code, the Data Matrix, the ArUco markers and the Ring Code. It has its own `pubspec.yaml`, tests and [documents](pure_codes/README.md) |
 | `site/` | A web page that makes styled codes in the browser, in pure Dart with `package:web`. It has its own `pubspec.yaml` and tests |
 | `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
 
@@ -59,7 +59,7 @@ task benchmark:detection             # the codes that the decoder reads in photo
 task benchmark:many                  # the time of QrDecoder.decode on images with many codes
 task benchmark:video                 # the time of QrDecoder.decode on camera frames, for the frame rates of the README
 task benchmark:barcode               # the barcodes that the decoder of pure_codes reads in simulated photos
-task benchmark:matrix                # the QR, Ring and Aztec codes and ArUco markers that the decoders read in simulated photos with damage
+task benchmark:matrix                # the QR, Ring, Aztec and Data Matrix codes and ArUco markers that the decoders read in simulated photos with damage
 task benchmark                       # the benchmarks; run nothing else at the same time
 task benchmark:compare               # the comparison with the JavaScript qr, for the README
 task images                          # draw the images of the styles in the README again, after a change to a style

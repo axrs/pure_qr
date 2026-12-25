@@ -43,10 +43,10 @@ final class Region {
   }
 }
 
-/// The bounds of a region.
-typedef _Box = ({int left, int top, int right, int bottom});
+/// The first and the last row and column of a part of an image.
+typedef PixelBox = ({int left, int top, int right, int bottom});
 
-extension on _Box {
+extension on PixelBox {
   int get shortSide => math.min(right - left, bottom - top + 1);
   int get longSide => math.max(right - left, bottom - top + 1);
 }
@@ -71,7 +71,7 @@ List<Region> findRegions(Bitmap bitmap, {required int minSide, required int limi
 /// The largest ratio of the sides of a region. A code that the camera sees from the side is not square.
 const _maxRatio = 5;
 
-bool _canBeRing(_Box box, int minSide) => box.shortSide >= minSide && box.longSide <= box.shortSide * _maxRatio;
+bool _canBeRing(PixelBox box, int minSide) => box.shortSide >= minSide && box.longSide <= box.shortSide * _maxRatio;
 
 /// The horizontal lines of pixels with one color, row by row. The color changes between two runs of a row.
 final class _Runs {
@@ -196,7 +196,7 @@ int _rootOf(Int32List parents, int run) {
   return root;
 }
 
-Map<int, _Box> _boxesOf(_Runs runs, Int32List roots) {
+Map<int, PixelBox> _boxesOf(_Runs runs, Int32List roots) {
   final bounds = Int32List(roots.length * 4);
   runs.forEach((run, y, start, end) {
     final i = roots[run] * 4;
@@ -238,4 +238,18 @@ Region? regionAt(Bitmap bitmap, {required int x, required int y, required int ma
     }
   }
   return region._withoutEmptyRows();
+}
+
+/// Returns the pixels in [box] with the color [isDark] for which [isPart] is `true`, or `null` if there are none.
+Region? regionIn(Bitmap bitmap, PixelBox box, {required bool isDark, required bool Function(int x, int y) isPart}) {
+  final region = Region(isDark: isDark, top: box.top, bottom: box.bottom);
+  var isEmpty = true;
+  for (var y = box.top; y <= box.bottom; y++) {
+    for (var x = box.left; x <= box.right; x++) {
+      if (bitmap.get(x: x, y: y) != isDark || !isPart(x, y)) continue;
+      region._add(y, start: x, end: x + 1);
+      isEmpty = false;
+    }
+  }
+  return isEmpty ? null : region._withoutEmptyRows();
 }

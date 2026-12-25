@@ -31,6 +31,9 @@ abstract interface class CodeFormat implements Enum {
   /// See [MatrixFormat.aztec].
   static const CodeFormat aztec = MatrixFormat.aztec;
 
+  /// See [MatrixFormat.dataMatrix].
+  static const CodeFormat dataMatrix = MatrixFormat.dataMatrix;
+
   /// See [ArucoFormat.aruco4x4].
   static const CodeFormat aruco4x4 = ArucoFormat.aruco4x4;
 
@@ -60,4 +63,7 @@ enum MatrixFormat implements CodeFormat {
 
   /// The Aztec code, from the standard ISO/IEC 24778.
   aztec,
+
+  /// The Data Matrix, from the standard ISO/IEC 16022.
+  dataMatrix,
 }

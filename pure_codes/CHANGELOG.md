@@ -1,3 +1,7 @@
+## 0.5.0
+
+- feature: generate and read Data Matrix codes
+
 ## 0.4.0
 
 - feature: generate and read Aztec codes and ArUco markers

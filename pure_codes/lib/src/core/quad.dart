@@ -52,12 +52,27 @@ Quad? quadOf(List<ImagePoint> outline) {
     corners[side.index] = side.corner;
     corners.removeAt((side.index + 1) % corners.length);
   }
-  return corners.length == 4 && _isPlausible(corners, area: _areaOf(outline)) ? corners : null;
+  return corners.length == 4 && _isPlausible(corners, area: areaOf(outline)) ? corners : null;
 }
 
-({int index, ImagePoint corner})? _cheapestSide(List<ImagePoint> corners) {
+/// Returns [outline] without its short sides. The sides next to them become longer until they cross.
+///
+/// The function stops when each change adds more than [maxPart] of the area.
+List<ImagePoint> withoutShortSides(List<ImagePoint> outline, {required double maxPart}) {
+  final corners = [...outline];
+  final limit = maxPart * areaOf(outline);
+  while (corners.length > 3) {
+    final side = _cheapestSide(corners);
+    if (side == null || side.area > limit) break;
+    corners[side.index] = side.corner;
+    corners.removeAt((side.index + 1) % corners.length);
+  }
+  return corners;
+}
+
+({int index, ImagePoint corner, double area})? _cheapestSide(List<ImagePoint> corners) {
   var best = double.infinity;
-  ({int index, ImagePoint corner})? result;
+  ({int index, ImagePoint corner, double area})? result;
   for (var i = 0; i < corners.length; i++) {
     ImagePoint at(int offset) => corners[(i + offset + corners.length) % corners.length];
     final corner = crossingOf((at(-1), at(0)), (at(1), at(2)));
@@ -66,7 +81,7 @@ Quad? quadOf(List<ImagePoint> outline) {
     // The new corner must be on the outer side. If not, the two sides move away from each other.
     if (area < 0 || area >= best) continue;
     best = area;
-    result = (index: i, corner: corner);
+    result = (index: i, corner: corner, area: area);
   }
   return result;
 }
@@ -83,7 +98,8 @@ ImagePoint? crossingOf((ImagePoint, ImagePoint) first, (ImagePoint, ImagePoint) 
   return (x: a.x + part * dx1, y: a.y + part * dy1);
 }
 
-double _areaOf(List<ImagePoint> corners) {
+/// Returns the area of a shape with [corners]. It is positive if they are clockwise in the image.
+double areaOf(List<ImagePoint> corners) {
   var area = 0.0;
   for (var i = 1; i + 1 < corners.length; i++) {
     area += _cross(corners.first, corners[i], corners[i + 1]);
@@ -93,7 +109,7 @@ double _areaOf(List<ImagePoint> corners) {
 
 bool _isPlausible(Quad quad, {required double area}) {
   final sides = [for (var i = 0; i < 4; i++) distanceBetween(quad[i], quad[(i + 1) % 4])];
-  return sides.reduce(math.max) <= _maxSideRatio * sides.reduce(math.min) && area >= _minFill * _areaOf(quad);
+  return sides.reduce(math.max) <= _maxSideRatio * sides.reduce(math.min) && area >= _minFill * areaOf(quad);
 }
 
 /// Returns `true` if [point] is in the convex [shape].

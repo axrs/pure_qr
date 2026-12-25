@@ -129,6 +129,10 @@ final Map<String, _Kind> _kinds = {
     ),
     decode: (image) => AztecDecoder.decode(image, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
   ),
+  'DataMatrix': (
+    encode: (text, ecc) => (encodeDataMatrix(text: text).valueOrNull?.toBitmap(), text),
+    decode: (image) => DataMatrixDecoder.decode(image, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
+  ),
   for (final format in ArucoFormat.values)
     format.name: (
       encode: (_, _) => (encodeAruco(id: 7, format: format).valueOrNull?.toBitmap(), '7'),

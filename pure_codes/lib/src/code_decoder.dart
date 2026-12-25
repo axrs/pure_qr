@@ -7,6 +7,7 @@ import 'package:pure_codes/src/code_format.dart';
 import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
+import 'package:pure_codes/src/datamatrix/data_matrix_scanner.dart';
 import 'package:pure_codes/src/ring/ring_scanner.dart';
 import 'package:pure_codes/src/scanned_code.dart';
 
@@ -39,6 +40,7 @@ abstract final class CodeDecoder {
   static Iterable<ScannedCode> _scan(CodeImage image, Set<CodeFormat> formats, {required bool stopAtFirst}) sync* {
     yield* BarcodeScanner(formats.whereType<BarcodeFormat>().toSet()).scan(image, stopAtFirst: stopAtFirst);
     if (formats.contains(CodeFormat.aztec)) yield* AztecScanner().scan(image);
+    if (formats.contains(CodeFormat.dataMatrix)) yield* DataMatrixScanner().scan(image);
     final markers = formats.whereType<ArucoFormat>().toSet();
     if (markers.isNotEmpty) yield* ArucoScanner(markers).scan(image);
     if (formats.contains(CodeFormat.ring)) yield* RingScanner().scan(image);
