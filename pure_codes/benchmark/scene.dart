@@ -6,6 +6,18 @@ import 'package:pure_codes/pure_codes.dart';
 /// A damage of the paper. It returns the brightness of a point on the paper from 0 to 1, or `null` for no damage.
 typedef Damage = double? Function(double u, double v);
 
+/// The height of the bars on a label from [labelOf], as a part of the width of the label.
+const kBarHeight = 0.35;
+
+/// Returns a square white label with a barcode in the middle.
+Bitmap labelOf(BarcodeSymbol symbol) {
+  final code = symbol.toBitmap(height: (kBarHeight * symbol.toBitmap(height: 1).width).round());
+  final side = code.width;
+  return Bitmap(width: side, height: side)
+    ..rectV(c: (x: 0, y: 0), size: (width: side, height: side), v: false)
+    ..embed(c: (x: 0, y: (side - code.height) ~/ 2), src: code);
+}
+
 /// A photo of a code on paper: the position of the camera, and the faults of the photo.
 final class Scene {
   /// Creates a scene. The angles are in degrees.

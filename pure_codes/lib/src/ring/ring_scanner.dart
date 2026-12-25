@@ -1,10 +1,10 @@
 import 'package:pure_codes/src/core/bitmap.dart';
+import 'package:pure_codes/src/core/gray_view.dart';
 import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_point.dart';
 import 'package:pure_codes/src/core/measured_image.dart';
 import 'package:pure_codes/src/core/pyramid.dart';
 import 'package:pure_codes/src/ring/gap_closer.dart';
-import 'package:pure_codes/src/ring/gray_view.dart';
 import 'package:pure_codes/src/ring/header_reader.dart';
 import 'package:pure_codes/src/ring/module_reader.dart';
 import 'package:pure_codes/src/ring/quad.dart';

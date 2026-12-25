@@ -169,6 +169,15 @@ tasks:
       - dart compile exe -o build/video_benchmark.exe benchmark/video_benchmark.dart
       - build/video_benchmark.exe
 
+  benchmark:barcode:
+    desc: Count the barcodes that BarcodeDecoder of pure_codes reads in simulated photos, for example "task benchmark:barcode -- blur --photos=24".
+    dir: pure_codes
+    cmds:
+      - dart pub get
+      - mkdir -p build
+      - dart compile exe -o build/barcode_benchmark.exe benchmark/barcode_benchmark.dart
+      - build/barcode_benchmark.exe {{.CLI_ARGS}}
+
   benchmark:ring:
     desc: Compare the Ring Code of pure_codes with the QR code in simulated photos, for example "task benchmark:ring -- blur --photos=18 --text=random --ecc=high".
     dir: pure_codes

@@ -1,0 +1,28 @@
+/// The kinds of barcode that the package can generate and read.
+enum BarcodeFormat {
+  /// Code 128: a text with the characters of ASCII.
+  code128(quietZone: 10),
+
+  /// GS1-128: a Code 128 that starts with the character FNC1, for example on the label of a parcel.
+  ///
+  /// The text has the application identifiers with no brackets. The character `\u001D` ends an element with a variable
+  /// length, if another element follows it.
+  gs1128(quietZone: 10),
+
+  /// EAN-13: 13 digits. The last digit is the check digit.
+  ean13(quietZone: 11),
+
+  /// EAN-8: 8 digits. The last digit is the check digit.
+  ean8(quietZone: 7),
+
+  /// UPC-A: 12 digits. The last digit is the check digit. The bars are those of an EAN-13 that starts with 0.
+  upcA(quietZone: 11),
+
+  /// UPC-E: 8 digits, a short form of some UPC-A codes. The first digit is 0 or 1, and the last is the check digit.
+  upcE(quietZone: 9);
+
+  const BarcodeFormat({required this.quietZone});
+
+  /// The number of light modules that the code needs at the left and at the right.
+  final int quietZone;
+}

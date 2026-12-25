@@ -11,6 +11,9 @@ enum CodeFailureReason {
 
   /// The text does not fit in a code with the selected size and error correction.
   textTooLong,
+
+  /// The text has a character, a length or a check digit that the format does not permit.
+  unsupportedText,
 }
 
 /// The result of an operation that can fail: a [CodeSuccess] or a [CodeFailure].

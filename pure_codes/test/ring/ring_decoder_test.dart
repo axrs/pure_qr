@@ -6,7 +6,7 @@ import 'package:pure_qr/pure_qr.dart' show QrDecoder;
 import 'package:test/test.dart';
 
 import '../../benchmark/qr_codes.dart';
-import '../../benchmark/ring/scene.dart';
+import '../../benchmark/scene.dart';
 import 'ring_test_utils.dart';
 
 void main() {

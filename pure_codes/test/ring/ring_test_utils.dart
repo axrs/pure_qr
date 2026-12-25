@@ -3,7 +3,7 @@ import 'dart:typed_data';
 
 import 'package:pure_codes/pure_codes.dart';
 
-import '../../benchmark/ring/scene.dart';
+import '../../benchmark/scene.dart';
 
 /// A text with 87 characters.
 const sampleText = 'https://www.kunsthalle-bremen.de/en/view/exhibitions/exb-page/sunken-harbour?slot=1430';

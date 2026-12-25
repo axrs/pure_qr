@@ -1,6 +1,11 @@
-/// Generates 2D codes and reads them from raw pixels, in pure Dart with no dependencies.
+/// Generates barcodes and 2D codes, and reads them from raw pixels, in pure Dart with no dependencies.
 library;
 
+export 'src/barcode/barcode_decoder.dart';
+export 'src/barcode/barcode_format.dart';
+export 'src/barcode/barcode_result.dart';
+export 'src/barcode/barcode_symbol.dart';
+export 'src/barcode/encode_barcode.dart';
 export 'src/core/bitmap.dart';
 export 'src/core/error_correction.dart';
 export 'src/core/image.dart';

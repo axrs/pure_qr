@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:pure_codes/src/core/gray_view.dart';
 import 'package:pure_codes/src/core/image_point.dart';
-import 'package:pure_codes/src/ring/gray_view.dart';
 import 'package:pure_codes/src/ring/module_net.dart';
 import 'package:pure_codes/src/ring/module_positions.dart';
 import 'package:pure_codes/src/ring/soft_modules.dart';

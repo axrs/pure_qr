@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:pure_codes/src/ring/gray_view.dart';
+import 'package:pure_codes/src/core/gray_view.dart';
 import 'package:pure_codes/src/ring/module_grid.dart';
 import 'package:pure_codes/src/ring/module_positions.dart';
 import 'package:pure_codes/src/ring/net_fitter.dart';

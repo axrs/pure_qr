@@ -8,7 +8,7 @@ import 'package:pure_codes/pure_codes.dart';
 import 'package:pure_qr/pure_qr.dart' show QrDecodeOptions, QrDecoder;
 
 import 'qr_codes.dart';
-import 'ring/scene.dart';
+import 'scene.dart';
 
 /// The text of the two codes. The primer of the Ring Code does not have the name of this site.
 const _url = 'https://www.kunsthalle-bremen.de/en/view/exhibitions/exb-page/sunken-harbour?slot=1430';

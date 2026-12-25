@@ -1,7 +1,7 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:pure_codes/src/core/bitmap.dart';
+import 'package:pure_codes/src/core/bitmap_image.dart';
 import 'package:pure_codes/src/core/image.dart';
 
 /// The number of light modules around a code that [RingSymbol] adds, if the caller does not give a number.
@@ -36,15 +36,8 @@ final class RingSymbol {
   }
 
   /// Returns the code as a grayscale image. The arguments are those of [toBitmap].
-  CodeImage toImage({int border = _defaultBorder, int scale = 8}) {
-    final bitmap = toBitmap(border: border, scale: scale);
-    final side = bitmap.width;
-    final data = Uint8List(side * side);
-    for (var i = 0; i < data.length; i++) {
-      data[i] = bitmap.get(x: i % side, y: i ~/ side) ? 0 : 0xFF;
-    }
-    return CodeImage(width: side, height: side, data: data, format: .grayscale);
-  }
+  CodeImage toImage({int border = _defaultBorder, int scale = 8}) =>
+      imageOfBitmap(toBitmap(border: border, scale: scale));
 
   /// Returns the code as SVG text, with [border] light modules around it. One unit of the drawing is one module.
   String toSvg({int border = _defaultBorder}) {
