@@ -20,8 +20,8 @@ Future<void> main(List<String> arguments) async {
     r'^version: ([\d.]+)',
     multiLine: true,
   ).firstMatch(File('../example/pubspec.yaml').readAsStringSync())?.group(1);
-  final sha256 = digestOf(await _run('sha256sum', [apk]));
-  final sha512 = digestOf(await _run('sha512sum', [apk]));
+  final sha256 = await _digest(apk, 256);
+  final sha512 = await _digest(apk, 512);
   if (version == null || sha256 == null || sha512 == null) _fail('The version or a digest is not known.');
   final info = AppInfo(
     file: _name,
@@ -36,6 +36,13 @@ Future<void> main(List<String> arguments) async {
   File('build/app.json').writeAsStringSync(info.toJson());
   stdout.writeln(info.toJson());
 }
+
+/// Returns the SHA-2 digest of a file with a length of [bits]. Windows has a different tool for it.
+Future<String?> _digest(String path, int bits) async => digestOf(
+  Platform.isWindows
+      ? await _run('certutil', ['-hashfile', path.replaceAll('/', r'\'), 'SHA$bits'])
+      : await _run('sha${bits}sum', [path]),
+);
 
 Future<String> _run(String program, List<String> arguments) async {
   final result = await Process.run(program, arguments, runInShell: true);

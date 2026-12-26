@@ -73,7 +73,7 @@ String? certificateOf(String output) =>
 /// Returns the name of the signer from the output of `apksigner verify --print-certs`, or `null`.
 String? signerOf(String output) => RegExp('certificate DN: (.*)').firstMatch(output)?.group(1)?.trim();
 
-/// Returns the digest from the output of `sha256sum` or `sha512sum`, or `null`.
+/// Returns the digest from the output of `sha256sum`, `sha512sum` or `certutil`, or `null`.
 ///
-/// The tool writes a backslash before the digest if the path has one.
-String? digestOf(String output) => RegExp(r'^\\?([0-9a-f]{64,128})\s').firstMatch(output)?.group(1);
+/// The first two write a backslash before the digest if the path has one. The last one has the digest on its own line.
+String? digestOf(String output) => RegExp(r'^\\?([0-9a-f]{64,128})\s', multiLine: true).firstMatch(output)?.group(1);

@@ -26,6 +26,7 @@ void main() {
   test('the digests come from the output of the tools', () {
     expect(digestOf('$digest *app.apk\n'), digest);
     expect(digestOf('\\$digest *C:\\\\app.apk\n'), digest);
+    expect(digestOf('SHA256 hash of app.apk:\r\n$digest\r\nCertUtil: done.\r\n'), digest);
     expect(digestOf('sha256sum: app.apk: No such file'), isNull);
     final output =
         'Signer #1 certificate DN: CN=Android Debug, O=Android, C=US\r\n'
