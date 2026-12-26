@@ -19,7 +19,7 @@
       <h1>Make a QR code that looks like yours</h1>
       <p class="lede">Pick what the code holds, choose a style, and download it as SVG or PNG. Everything happens in
         your browser: nothing you type leaves this page. You can also
-        <a href="#scan">scan codes with your camera</a>.</p>
+        <a href="#plain">make barcodes and other codes</a>, or <a href="#scan">scan codes with your camera</a>.</p>
     </div>
   </header>
 
@@ -119,6 +119,44 @@
       </div>
     </div>
   </main>
+
+  <section class="band plain" id="plain" aria-labelledby="plain-title">
+    <div class="wrap">
+      <h2 id="plain-title">Make barcodes and other codes</h2>
+      <p class="lede">Product barcodes, Data Matrix, PDF417, Aztec, camera markers and more, in plain black and white.</p>
+      <div class="layout">
+        <div class="preview">
+          <div class="stage"><div class="code" id="plain-code" role="img"></div></div>
+          <p class="status" id="plain-status" aria-live="polite"></p>
+          <div class="downloads">
+            <button type="button" class="primary" id="plain-svg">Download SVG</button>
+            <div class="png">
+              <button type="button" class="secondary" id="plain-png">Download PNG</button>
+              <label class="sr" for="plain-png-size">PNG width</label>
+              <select id="plain-png-size">
+                <option value="512">512 px</option>
+                <option value="1024" selected>1024 px</option>
+                <option value="2048">2048 px</option>
+                <option value="4096">4096 px</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="panel plain-fields">
+            <label class="field">Kind of code <select id="plain-kind"></select></label>
+            <div class="field">
+              <label for="plain-text">Text or number</label>
+              <input type="text" id="plain-text" autocomplete="off" spellcheck="false" aria-describedby="plain-hint">
+              <p class="hint" id="plain-hint"></p>
+            </div>
+            <label class="check" id="plain-show-field"><input type="checkbox" id="plain-show-text" checked> Print the
+              text below the bars</label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
 
   <section class="band scan" id="scan" aria-labelledby="scan-title">
     <div class="wrap">

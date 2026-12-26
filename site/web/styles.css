@@ -194,7 +194,14 @@ input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 36px
 .panel > .field { margin-top: 16px; }
 
 .scan { background: var(--surface); border-top: 1px solid var(--line); }
-.scan h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 650; letter-spacing: -0.03em; }
+.plain { border-top: 1px solid var(--line); }
+.plain .wrap { display: grid; gap: 16px; }
+.plain .code { aspect-ratio: auto; min-height: 200px; }
+.plain .code svg { max-height: 380px; }
+.plain-fields { display: grid; gap: 16px; }
+.plain .panel > .field { margin-top: 0; }
+
+.plain h2, .scan h2 { font-size: clamp(24px, 3vw, 32px); font-weight: 650; letter-spacing: -0.03em; }
 .scan .wrap { display: grid; gap: 16px; max-width: 860px; }
 .scan-stage {
   position: relative; display: none; border-radius: var(--radius); overflow: hidden; background: #000000;

@@ -52,6 +52,7 @@ final Map<codes.CodeFormat, String> _names = {
   codes.CodeFormat.itf14: 'ITF-14',
   codes.CodeFormat.itf: 'Interleaved 2 of 5',
   codes.CodeFormat.codabar: 'Codabar',
+  codes.CodeFormat.pharmacode: 'Pharmacode',
   codes.CodeFormat.dataBar: 'GS1 DataBar',
   codes.CodeFormat.dataBarExpanded: 'DataBar Expanded',
   codes.CodeFormat.dataBarStacked: 'DataBar Stacked',

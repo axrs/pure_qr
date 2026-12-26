@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:js_interop';
 
 import 'package:web/web.dart' as web;
@@ -15,4 +16,17 @@ web.HTMLElement element(String tag, {String? className, String? text}) {
   if (className != null) element.className = className;
   if (text != null) element.textContent = text;
   return element;
+}
+
+/// Downloads a file with the [name] and the content [part].
+void download(String name, JSAny part, String type) {
+  final blob = web.Blob(<JSAny>[part].toJS, web.BlobPropertyBag(type: type));
+  final url = web.URL.createObjectURL(blob);
+  final anchor = element('a') as web.HTMLAnchorElement
+    ..href = url
+    ..download = name;
+  web.document.body!.append(anchor);
+  anchor.click();
+  anchor.remove();
+  Timer(const Duration(seconds: 5), () => web.URL.revokeObjectURL(url));
 }

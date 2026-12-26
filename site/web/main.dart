@@ -9,6 +9,7 @@ import 'package:pure_qr_site/src/design.dart';
 import 'package:web/web.dart' as web;
 
 import 'dom.dart';
+import 'plain_maker.dart';
 import 'scanner.dart';
 
 /// The design on the page. Each change replaces it.
@@ -35,6 +36,7 @@ void main() {
   _renderPreview();
   _renderPresets();
   _scheduleCheck();
+  PlainMaker().init();
   Scanner().init();
 }
 
@@ -296,11 +298,11 @@ void _wireImages() {
 
 void _wireOutputs() {
   on(byId('download-svg'), 'click', (_) {
-    if (render(_design, size: 1024).svg case final svg?) _download('${_fileName()}.svg', svg.toJS, 'image/svg+xml');
+    if (render(_design, size: 1024).svg case final svg?) download('${_fileName()}.svg', svg.toJS, 'image/svg+xml');
   });
   on(byId('download-png'), 'click', (_) {
     final size = int.tryParse(byId<web.HTMLSelectElement>('png-size').value) ?? 1024;
-    if (renderPng(_design, size) case final png?) _download('${_fileName()}.png', png.toJS, 'image/png');
+    if (renderPng(_design, size) case final png?) download('${_fileName()}.png', png.toJS, 'image/png');
   });
   on(byId('copy-text'), 'click', (_) async {
     final text = _design.content().valueOrNull;
@@ -312,18 +314,6 @@ void _wireOutputs() {
 }
 
 String _fileName() => 'qr-${_design.kind.name}-${_design.preset}';
-
-void _download(String name, JSAny part, String type) {
-  final blob = web.Blob(<JSAny>[part].toJS, web.BlobPropertyBag(type: type));
-  final url = web.URL.createObjectURL(blob);
-  final anchor = element('a') as web.HTMLAnchorElement
-    ..href = url
-    ..download = name;
-  web.document.body!.append(anchor);
-  anchor.click();
-  anchor.remove();
-  Timer(const Duration(seconds: 5), () => web.URL.revokeObjectURL(url));
-}
 
 /// Reads the pixels of an image [file], with a maximum side of [maxSide] pixels. Returns `null` if it cannot.
 Future<QrImage?> _imageOf(web.File? file, int maxSide) async {
