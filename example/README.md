@@ -75,7 +75,8 @@ certificate. It refuses an APK that the debug key signed. The page shows the dow
 | `lib/src/code_type.dart`, `found_code.dart` | The kinds of code, and one code of any kind in a frame |
 | `lib/src/plain_code.dart`, `plain_code_page.dart` | A black and white code of any kind, and its page |
 | `lib/src/geometry.dart`, `overlay.dart` | The corners of each code, and the boxes on the preview |
-| `lib/src/camera_view.dart` | The camera preview |
+| `lib/src/camera_view.dart`, `camera_switch.dart` | The camera preview, and the one camera that is open at a time |
+| `tool/draw_icon.dart` | Draws the icon of the app for Android 7: `dart run tool/draw_icon.dart` |
 | `lib/src/sweep/sweep_tracker.dart`, `sweep_map.dart`, `pose_fit.dart` | The position of the camera in a sweep, and the position of each code |
 | `lib/src/sweep/motion.dart`, `phone_motion.dart`, `PhoneMotion.kt` | The movement from the pictures, and the turn from the gyroscope |
 | `lib/src/sweep/sweep_page.dart`, `sweep_overlay.dart`, `lens.dart`, `space.dart` | The screen of the sweep, its boxes, and the geometry |

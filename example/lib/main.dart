@@ -53,7 +53,7 @@ class _PureQrExampleAppState extends State<PureQrExampleApp> with WidgetsBinding
 
   @override
   Widget build(BuildContext context) => MaterialApp(
-    title: 'pure_qr',
+    title: 'PureQR',
     debugShowCheckedModeBanner: false,
     theme: ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF4285F4), brightness: Brightness.dark),

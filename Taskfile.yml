@@ -93,7 +93,7 @@ tasks:
     dir: example
     cmds:
       - flutter pub get
-      - dart format --output=none --set-exit-if-changed lib test
+      - dart format --output=none --set-exit-if-changed lib test tool
       - dart analyze --fatal-infos
       - flutter test
 
