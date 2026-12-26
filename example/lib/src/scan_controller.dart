@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pure_qr/pure_qr.dart';
 
+import 'camera_switch.dart';
 import 'captured.dart';
 import 'engine.dart';
 import 'found_code.dart';
@@ -16,6 +17,15 @@ import 'sweep/phone_motion.dart';
 import 'sweep/sweep_tracker.dart';
 import 'timing.dart';
 
+/// Returns the text for the user when the camera does not start.
+String cameraMessageOf(CameraException error) => switch (error.code) {
+  'CameraAccessDenied' ||
+  'CameraAccessDeniedWithoutPrompt' ||
+  'CameraAccessRestricted' => 'The app needs the camera to scan codes. Allow it in the settings of the phone.',
+  'none' => 'This device has no camera.',
+  _ => 'The camera did not start. Another app possibly uses it.',
+};
+
 /// Runs the camera, decodes its frames with pure_qr and pure_codes, and keeps the codes and the statistics.
 class ScanController extends ChangeNotifier {
   /// The codes that the app read.
@@ -26,8 +36,18 @@ class ScanController extends ChangeNotifier {
 
   ScanSettings _settings = const ScanSettings();
   CameraController? _camera;
+  bool _isStarted = false;
+  late final CameraSwitch<CameraController, ResolutionPreset> _switch = CameraSwitch(
+    open: _openCamera,
+    close: (camera) => camera.dispose(),
+    onChange: (camera) {
+      _camera = camera;
+      _notify();
+    },
+  );
   int _rotation = 90;
   QrWorker? _worker;
+  Future<QrWorker>? _spawn;
   List<FoundCode> _inView = const [];
   Size _frameSize = Size.zero;
   String? _error;
@@ -90,16 +110,18 @@ class ScanController extends ChangeNotifier {
 
   /// Starts the worker and the camera.
   Future<void> start() async {
-    _worker ??= await QrWorker.spawn();
-    await _openCamera();
+    _isStarted = true;
+    // The app can start again before the first worker is ready.
+    _worker = await (_spawn ??= QrWorker.spawn());
+    if (_isDisposed) return unawaited(_worker?.dispose());
+    if (!_isStarted) return;
+    await _switch.request(_settings.resolution);
   }
 
   /// Stops the camera, for example when the app goes to the background. The worker stays.
-  Future<void> pause() async {
-    final camera = _camera;
-    _camera = null;
-    _notify();
-    await camera?.dispose();
+  Future<void> pause() {
+    _isStarted = false;
+    return _switch.request(null);
   }
 
   /// Uses [next] from the next frame. The statistics start again.
@@ -109,7 +131,7 @@ class ScanController extends ChangeNotifier {
     _settings = next;
     stats.reset();
     _notify();
-    if (reopen) unawaited(_openCamera());
+    if (reopen && _isStarted) unawaited(_switch.request(next.resolution));
   }
 
   /// Turns the flash on or off.
@@ -162,8 +184,8 @@ class ScanController extends ChangeNotifier {
     tracker?.dispose();
   }
 
-  Future<void> _openCamera() async {
-    await pause();
+  Future<CameraController?> _openCamera(ResolutionPreset resolution) async {
+    CameraController? camera;
     try {
       final cameras = await availableCameras();
       if (cameras.isEmpty) throw CameraException('none', 'This device has no camera.');
@@ -171,23 +193,22 @@ class ScanController extends ChangeNotifier {
         (camera) => camera.lensDirection == CameraLensDirection.back,
         orElse: () => cameras.first,
       );
-      final camera = CameraController(
-        description,
-        _settings.resolution,
-        enableAudio: false,
-        imageFormatGroup: ImageFormatGroup.yuv420,
-      );
+      camera = CameraController(description, resolution, enableAudio: false, imageFormatGroup: ImageFormatGroup.yuv420);
       await camera.initialize();
       await camera.lockCaptureOrientation(DeviceOrientation.portraitUp);
       await camera.startImageStream(_onFrame);
       _rotation = description.sensorOrientation;
       _isFlashOn = false;
-      _camera = camera;
       _error = null;
+      return camera;
     } on CameraException catch (error) {
-      _error = error.description ?? error.code;
+      debugPrint('The camera did not start: $error');
+      _error = cameraMessageOf(error);
+      // A camera that did not start completely still uses the hardware.
+      await camera?.dispose();
+      _notify();
+      return null;
     }
-    _notify();
   }
 
   void _onFrame(CameraImage image) {
@@ -240,7 +261,7 @@ class ScanController extends ChangeNotifier {
   void dispose() {
     _isDisposed = true;
     unawaited(stopSweep());
-    unawaited(_camera?.dispose());
+    unawaited(_switch.request(null));
     unawaited(_worker?.dispose());
     super.dispose();
   }

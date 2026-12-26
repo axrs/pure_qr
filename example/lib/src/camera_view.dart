@@ -21,10 +21,17 @@ class CameraView extends StatelessWidget {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
-          child: Text(
-            error,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                error,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.tonal(onPressed: controller.start, child: const Text('Try again')),
+            ],
           ),
         ),
       );
