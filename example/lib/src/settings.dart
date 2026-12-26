@@ -64,6 +64,10 @@ class ScanSettings {
     ),
   );
 
+  /// The same settings, with the values that a sweep over many codes needs.
+  ScanSettings get forSweep =>
+      copyWith(uniqueOnly: false, stopAtFirst: false, useWorker: true, imageMode: QrResultImageMode.none);
+
   /// The shortest time between the start of two decodes.
   Duration get minGap => isAutoFramesPerSecond
       ? Duration.zero

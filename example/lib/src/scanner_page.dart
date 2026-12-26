@@ -1,6 +1,6 @@
-import 'package:camera/camera.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'camera_view.dart';
 import 'captured.dart';
 import 'create_page.dart';
 import 'detail_page.dart';
@@ -11,6 +11,7 @@ import 'results_page.dart';
 import 'scan_controller.dart';
 import 'settings_sheet.dart';
 import 'stats_page.dart';
+import 'sweep/sweep_page.dart';
 
 /// The color of the panels over the camera preview.
 const _panelColor = Color(0xE61E1F22);
@@ -30,7 +31,18 @@ class ScannerPage extends StatelessWidget {
       backgroundColor: Colors.black,
       body: Stack(
         children: [
-          Positioned.fill(child: _CameraView(controller: controller)),
+          Positioned.fill(
+            child: CameraView(
+              controller: controller,
+              painter: CodeOverlayPainter(
+                results: controller.inView,
+                captured: controller.captured,
+                frameSize: controller.frameSize,
+                rotation: controller.rotation,
+                now: DateTime.now(),
+              ),
+            ),
+          ),
           Positioned(top: 0, left: 0, right: 0, child: _TopBar(controller: controller)),
           Positioned(
             left: 0,
@@ -49,58 +61,6 @@ class ScannerPage extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _CameraView extends StatelessWidget {
-  const _CameraView({required this.controller});
-
-  final ScanController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final camera = controller.camera;
-    if (controller.error case final error?) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            error,
-            textAlign: TextAlign.center,
-            style: const TextStyle(color: Colors.white),
-          ),
-        ),
-      );
-    }
-    final previewSize = camera?.value.previewSize;
-    if (camera == null || !camera.value.isInitialized || previewSize == null) {
-      return const Center(child: CircularProgressIndicator());
-    }
-    // The preview size is for the sensor, which is in landscape. The screen is in portrait.
-    return ClipRect(
-      child: FittedBox(
-        fit: BoxFit.cover,
-        child: SizedBox(
-          width: previewSize.height,
-          height: previewSize.width,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              CameraPreview(camera),
-              CustomPaint(
-                painter: CodeOverlayPainter(
-                  results: controller.inView,
-                  captured: controller.captured,
-                  frameSize: controller.frameSize,
-                  rotation: controller.rotation,
-                  now: DateTime.now(),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _TopBar extends StatelessWidget {
@@ -139,6 +99,12 @@ class _TopBar extends StatelessWidget {
                     color: Colors.white,
                     onPressed: controller.toggleFlash,
                     icon: Icon(controller.isFlashOn ? Icons.flash_on : Icons.flash_off),
+                  ),
+                  IconButton(
+                    tooltip: 'Sweep over many codes',
+                    color: Colors.white,
+                    onPressed: () => _open(context, SweepPage(controller: controller)),
+                    icon: const Icon(Icons.view_in_ar),
                   ),
                   IconButton(
                     tooltip: 'Create a styled QR code',

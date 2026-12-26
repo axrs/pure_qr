@@ -11,6 +11,9 @@ import 'found_code.dart';
 import 'frame.dart';
 import 'settings.dart';
 import 'stats.dart';
+import 'sweep/lens.dart';
+import 'sweep/phone_motion.dart';
+import 'sweep/sweep_tracker.dart';
 import 'timing.dart';
 
 /// Runs the camera, decodes its frames with pure_qr and pure_codes, and keeps the codes and the statistics.
@@ -33,6 +36,9 @@ class ScanController extends ChangeNotifier {
   bool _isFlashOn = false;
   bool _isMeasuring = false;
   Map<ResolutionPreset, Duration> _decodeTimes = const {};
+  SweepTracker? _sweep;
+  StreamSubscription<PhoneTurn>? _turns;
+  double _focal = defaultFocal;
   DateTime _lastStart = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// The settings now.
@@ -133,6 +139,29 @@ class ScanController extends ChangeNotifier {
     _notify();
   }
 
+  /// Starts to follow the camera, to keep the position of each code. Call [stopSweep] at the end.
+  ///
+  /// During a sweep, the app reads all the codes in a frame, also two with the same text, and makes no result images.
+  SweepTracker startSweep() {
+    final tracker = _sweep = SweepTracker();
+    _turns = phoneTurns().listen(
+      (read) => tracker.addTurn(read.turn, at: read.at),
+      // A phone with no gyroscope can still follow the picture.
+      onError: (Object _) {},
+    );
+    unawaited(focalOfCamera().then((focal) => _focal = focal));
+    return tracker;
+  }
+
+  /// Stops the sweep and its sensor.
+  Future<void> stopSweep() async {
+    final (tracker, turns) = (_sweep, _turns);
+    _sweep = null;
+    _turns = null;
+    await turns?.cancel();
+    tracker?.dispose();
+  }
+
   Future<void> _openCamera() async {
     await pause();
     try {
@@ -163,15 +192,23 @@ class ScanController extends ChangeNotifier {
 
   void _onFrame(CameraImage image) {
     final now = DateTime.now();
+    final frame = lumaFrameOf(image);
+    final size = Size(frame.width.toDouble(), frame.height.toDouble());
+    _sweep?.addFrame(
+      frame,
+      lens: Lens(frameSize: size, rotation: _rotation, focal: _focal),
+      at: now,
+    );
     if (_isBusy || _isMeasuring || now.difference(_lastStart) < _settings.minGap) return;
     _isBusy = true;
     _lastStart = now;
     // The decode reads the buffer of the camera before its first await, so the buffer is still valid.
-    unawaited(_decode(lumaFrameOf(image), now));
+    unawaited(_decode(frame, now));
   }
 
   Future<void> _decode(LumaFrame frame, DateTime at) async {
-    final settings = _settings;
+    final sweep = _sweep;
+    final settings = sweep == null ? _settings : _settings.forSweep;
     try {
       final (:results, :copy, :decode) = await decodeFrame(
         frame,
@@ -182,8 +219,10 @@ class ScanController extends ChangeNotifier {
       final decodeMs = decode.inMicroseconds / Duration.microsecondsPerMillisecond;
       _frameSize = Size(frame.width.toDouble(), frame.height.toDouble());
       _inView = results;
+      final added = identical(sweep, _sweep) ? sweep?.addFound(results, at: at) : null;
+      if (added != null && added.isNotEmpty) unawaited(HapticFeedback.mediumImpact());
       captured.addAll(results, at: at, decodeMs: decodeMs);
-      if (settings == _settings) {
+      if (sweep == null && settings == _settings) {
         final copyMs = copy.inMicroseconds / Duration.microsecondsPerMillisecond;
         stats.add((at: at, copyMs: copyMs, decodeMs: decodeMs, codes: results.length));
       }
@@ -200,6 +239,7 @@ class ScanController extends ChangeNotifier {
   @override
   void dispose() {
     _isDisposed = true;
+    unawaited(stopSweep());
     unawaited(_camera?.dispose());
     unawaited(_worker?.dispose());
     super.dispose();

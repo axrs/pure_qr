@@ -60,7 +60,7 @@ class DetailPage extends StatelessWidget {
             Text(
               switch (image) {
                 _ when result == null => 'Only a QR code has an image.',
-                null => 'No image. Choose an image mode in the settings.',
+                null => 'No image. A sweep makes no images, and the settings can turn them off.',
                 _ => 'The ${image.mode.name} image of the last read. Change the mode in the settings.',
               },
               textAlign: TextAlign.center,
