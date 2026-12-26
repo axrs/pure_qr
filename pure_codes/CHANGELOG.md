@@ -1,3 +1,7 @@
+## 0.8.0
+
+- feature: generate and read PDF417 codes
+
 ## 0.7.0
 
 - feature: generate and read Code 39, Code 93, ITF-14 and Codabar

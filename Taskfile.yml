@@ -170,7 +170,7 @@ tasks:
       - build/video_benchmark.exe
 
   benchmark:barcode:
-    desc: Count the barcodes that BarcodeDecoder of pure_codes reads in simulated photos, for example "task benchmark:barcode -- blur --photos=24".
+    desc: Count the barcodes and PDF417 codes that pure_codes reads in simulated photos, for example "task benchmark:barcode -- blur --photos=24".
     dir: pure_codes
     cmds:
       - dart pub get

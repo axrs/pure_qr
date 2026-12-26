@@ -10,8 +10,11 @@ typedef Damage = double? Function(double u, double v);
 const kBarHeight = 0.35;
 
 /// Returns a square white label with a barcode in the middle.
-Bitmap labelOf(BarcodeSymbol symbol) {
-  final code = symbol.toBitmap(height: (kBarHeight * symbol.toBitmap(height: 1).width).round());
+Bitmap labelOf(BarcodeSymbol symbol) =>
+    squareLabelOf(symbol.toBitmap(height: (kBarHeight * symbol.toBitmap(height: 1).width).round()));
+
+/// Returns a square white label with [code] in the middle. The width of the code must not be less than its height.
+Bitmap squareLabelOf(Bitmap code) {
   final side = code.width;
   return Bitmap(width: side, height: side)
     ..rectV(c: (x: 0, y: 0), size: (width: side, height: side), v: false)

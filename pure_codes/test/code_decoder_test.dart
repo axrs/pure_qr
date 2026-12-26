@@ -64,6 +64,7 @@ void main() {
       .ring: encodeRing(text: 'ring text').valueOrNull!.toImage(),
       .aztec: encodeAztec(text: 'aztec text').valueOrNull!.toImage(),
       .dataMatrix: encodeDataMatrix(text: 'matrix text').valueOrNull!.toImage(),
+      .pdf417: encodePdf417(text: 'stacked text').valueOrNull!.toImage(),
       for (final format in ArucoFormat.values) format: encodeAruco(id: 7, format: format).valueOrNull!.toImage(),
     };
 

@@ -49,6 +49,9 @@ abstract interface class CodeFormat implements Enum {
   /// See [MatrixFormat.dataMatrix].
   static const CodeFormat dataMatrix = MatrixFormat.dataMatrix;
 
+  /// See [MatrixFormat.pdf417].
+  static const CodeFormat pdf417 = MatrixFormat.pdf417;
+
   /// See [ArucoFormat.aruco4x4].
   static const CodeFormat aruco4x4 = ArucoFormat.aruco4x4;
 
@@ -81,4 +84,7 @@ enum MatrixFormat implements CodeFormat {
 
   /// The Data Matrix, from the standard ISO/IEC 16022.
   dataMatrix,
+
+  /// The PDF417, from the standard ISO/IEC 15438.
+  pdf417,
 }

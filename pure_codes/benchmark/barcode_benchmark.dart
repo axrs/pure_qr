@@ -8,8 +8,8 @@ import 'package:pure_codes/pure_codes.dart';
 
 import 'scene.dart';
 
-/// The codes: the number of a parcel, and the number of a product.
-const Map<String, (String, BarcodeFormat)> _codes = {
+/// The codes, for example the number of a parcel and the number of a product.
+const Map<String, (String, BarcodeFormat)> _barcodes = {
   'Code 128': ('1Z999AA10123456784', .code128),
   'EAN-13': ('4006381333931', .ean13),
   'Code 39': ('PART-4711', .code39),
@@ -17,6 +17,31 @@ const Map<String, (String, BarcodeFormat)> _codes = {
   'ITF-14': ('15400141288763', .itf14),
   'Codabar': ('A40156B', .codabar),
 };
+
+final _allCodes = [..._barcodes.keys, 'PDF417'];
+
+/// The text of a boarding pass.
+const _pass = 'M1DESMARAIS/LUC       EABC123 YULFRAAC 0834 326J001A0025 100';
+
+/// A code: its text, its label, and the function that reads it.
+typedef _Code = ({String text, Bitmap? label, Iterable<ScannedCode> Function(CodeImage image) decode});
+
+_Code _codeOf(String name) {
+  if (_barcodes[name] case (final text, final format)?) {
+    final symbol = encodeBarcode(text: text, format: format).valueOrNull;
+    return (
+      text: text,
+      label: symbol == null ? null : labelOf(symbol),
+      decode: (image) => BarcodeDecoder.decode(image).valueOrNull ?? const [],
+    );
+  }
+  final code = encodePdf417(text: _pass).valueOrNull?.toBitmap();
+  return (
+    text: _pass,
+    label: code == null ? null : squareLabelOf(code),
+    decode: (image) => Pdf417Decoder.decode(image).valueOrNull ?? const [],
+  );
+}
 
 typedef _SceneOf = Scene Function(double level, double modules, math.Random random);
 
@@ -83,18 +108,20 @@ Scene _scratches(double level, double modules, math.Random random) {
 
 typedef _Score = ({int read, int wrong, int microseconds});
 
-/// Counts the codes that `BarcodeDecoder` reads in simulated photos.
+/// Counts the codes that `BarcodeDecoder` and `Pdf417Decoder` read in simulated photos.
 ///
-/// The arguments are parts of the names of conditions. The option `--photos=50` changes the number of photos.
+/// The arguments are parts of the names of conditions. The option `--photos=50` changes the number of photos, and
+/// `--codes=EAN-13,PDF417` selects the codes.
 Future<void> main(List<String> args) async {
   final names = args.where((arg) => !arg.startsWith('--')).toList();
   final option = args.where((arg) => arg.startsWith('--photos=')).firstOrNull;
   final photos = int.parse(option?.split('=').last ?? '12');
+  final codes = args.where((arg) => arg.startsWith('--codes=')).firstOrNull?.split('=').last.split(',') ?? _allCodes;
   final work = [
     for (final MapEntry(key: name, value: (levels, _)) in _conditions.entries)
       if (names.isEmpty || names.any(name.contains))
         for (final level in levels)
-          for (final code in _codes.keys) (name: name, level: level, code: code),
+          for (final code in codes) (name: name, level: level, code: code),
   ];
   final scores = List<_Score>.filled(work.length, (read: 0, wrong: 0, microseconds: 0));
   final queue = Iterable<int>.generate(work.length).iterator;
@@ -107,22 +134,20 @@ Future<void> main(List<String> args) async {
   }
 
   await Future.wait([for (var i = 0; i < math.max(1, Platform.numberOfProcessors ~/ 2); i++) run()]);
-  _report(work, scores, photos: photos);
+  _report(work, scores, codes: codes, photos: photos);
 }
 
 _Score _score(String name, double level, {required String code, required int photos}) {
-  final (text, format) = _codes[code]!;
-  final symbol = encodeBarcode(text: text, format: format).valueOrNull;
+  final (:text, :label, :decode) = _codeOf(code);
   final sceneOf = _conditions[name]?.$2;
-  if (symbol == null || sceneOf == null) throw StateError('No code for $name');
-  final label = labelOf(symbol);
+  if (label == null || sceneOf == null) throw StateError('No code for $name');
   var (read, wrong) = (0, 0);
   final watch = Stopwatch();
   for (var photo = 0; photo < photos; photo++) {
     final random = math.Random(photo * 7919 + 1);
     final image = sceneOf(level, label.width.toDouble(), random).photograph(label, random);
     watch.start();
-    final results = BarcodeDecoder.decode(image).valueOrNull ?? const [];
+    final results = decode(image).toList();
     watch.stop();
     if (results.any((result) => result.text == text)) read++;
     wrong += results.where((result) => result.text != text).length;
@@ -130,11 +155,16 @@ _Score _score(String name, double level, {required String code, required int pho
   return (read: read, wrong: wrong, microseconds: watch.elapsedMicroseconds);
 }
 
-void _report(List<({String name, double level, String code})> work, List<_Score> scores, {required int photos}) {
-  print('${'condition'.padRight(28)}level  ${_codes.keys.map((code) => '${code.padLeft(9)}      ms').join()}');
-  for (var i = 0; i < work.length; i += _codes.length) {
+void _report(
+  List<({String name, double level, String code})> work,
+  List<_Score> scores, {
+  required List<String> codes,
+  required int photos,
+}) {
+  print('${'condition'.padRight(28)}level  ${codes.map((code) => '${code.padLeft(9)}      ms').join()}');
+  for (var i = 0; i < work.length; i += codes.length) {
     final cells = [
-      for (final (:read, wrong: _, :microseconds) in scores.skip(i).take(_codes.length))
+      for (final (:read, wrong: _, :microseconds) in scores.skip(i).take(codes.length))
         '${'${(100 * read / photos).round()}%'.padLeft(9)}${(microseconds / 1000 / photos).toStringAsFixed(1).padLeft(8)}',
     ];
     print('${work[i].name.padRight(28)}${'${work[i].level}'.padLeft(5)}  ${cells.join()}');
