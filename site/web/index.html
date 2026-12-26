@@ -18,7 +18,8 @@
       <span class="brand">pure_qr</span>
       <h1>Make a QR code that looks like yours</h1>
       <p class="lede">Pick what the code holds, choose a style, and download it as SVG or PNG. Everything happens in
-        your browser: nothing you type leaves this page.</p>
+        your browser: nothing you type leaves this page. You can also
+        <a href="#scan">scan codes with your camera</a>.</p>
     </div>
   </header>
 
@@ -118,6 +119,32 @@
       </div>
     </div>
   </main>
+
+  <section class="band scan" id="scan" aria-labelledby="scan-title">
+    <div class="wrap">
+      <h2 id="scan-title">Scan codes with your camera</h2>
+      <p class="lede">The decoders of pure_qr and pure_codes read every code in view, and list them below. The pictures
+        of the camera stay in your browser.</p>
+      <div class="chips" id="scan-groups" role="group" aria-label="Kinds of code to look for"></div>
+      <div class="scan-stage" id="scan-stage">
+        <video id="scan-video" muted playsinline aria-label="The picture of the camera"></video>
+        <canvas id="scan-overlay" aria-hidden="true"></canvas>
+      </div>
+      <div class="scan-bar">
+        <button type="button" class="primary" id="scan-toggle">Start the camera</button>
+        <p class="status" id="scan-status" aria-live="polite"></p>
+        <p class="facts" id="scan-facts"></p>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h3>Codes found <output id="scan-count"></output></h3>
+          <button type="button" class="link" id="scan-clear" hidden>Clear the list</button>
+        </div>
+        <p class="hint" id="scan-empty">The codes that the camera reads show here.</p>
+        <ul class="scan-list" id="scan-list"></ul>
+      </div>
+    </div>
+  </section>
 
   <footer class="band bottom">
     <div class="wrap">

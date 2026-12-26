@@ -454,7 +454,7 @@ a negative quiet zone, is an `invalidOptions` failure.
 The [`site`](site) folder has a web page that makes styled codes. Pick the content, a ready-made style, the shapes,
 the colors, a logo or a picture, then download the code as SVG or PNG. The page checks each code with
 `QrStyleCheck`. It is pure Dart, compiled to JavaScript, and runs in the browser, so nothing that a person types
-leaves the page. Run `task site`, then serve `site/build` with any static web server.
+leaves the page. The page also reads codes with the camera of the device, and lists them. Run `task site`, then serve `site/build` with any static web server.
 
 ### Wi-Fi, contacts and other content
 

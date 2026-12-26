@@ -1,11 +1,13 @@
 name: pure_qr_site
-description: "A web page that makes styled QR codes with pure_qr, in the browser."
+description: "A web page that makes styled QR codes with pure_qr and scans codes with the camera, in the browser."
 publish_to: 'none'
 
 environment:
   sdk: ^3.14.2
 
 dependencies:
+  pure_codes:
+    path: ../pure_codes
   pure_qr:
     path: ..
   web: ^1.1.0

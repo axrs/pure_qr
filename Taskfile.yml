@@ -110,7 +110,7 @@ tasks:
       - dart test
 
   site:
-    desc: Check the web page in site, which makes styled codes in the browser, and compile it to site/build.
+    desc: Check the web page in site, which makes and scans codes in the browser, and compile it to site/build.
     dir: site
     cmds:
       - dart pub get
@@ -124,6 +124,7 @@ tasks:
     dir: site
     cmds:
       - dart compile js -O2 -o build/main.dart.js web/main.dart
+      - dart compile js -O2 -o build/worker.dart.js web/worker.dart
       - cp web/index.html web/styles.css web/favicon.svg web/apple-touch-icon.png build/
 
   workflows:
