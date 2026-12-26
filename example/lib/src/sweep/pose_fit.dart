@@ -9,8 +9,9 @@ typedef CornerPair = ({Vec placed, Vec seen, double weight});
 /// The expected error of the turn of the sensor from one read to the next, in radians.
 const _turnError = 0.01;
 
-/// The expected error of the direction of a corner, in pixels.
-const _cornerError = 2.0;
+/// The expected error of the direction of a corner, in pixels. The paper is not flat and the lens is not perfect, so it is
+/// larger than the error of the decoder.
+const _cornerError = 6.0;
 
 /// The number of steps of a fit.
 const _steps = 6;
@@ -37,11 +38,17 @@ Vec? centerFor(Turn turn, List<CornerPair> pairs) {
 ///
 /// The fit does not turn the camera more than the error of the sensor makes probable. A pair with a large error has a
 /// small effect. Returns `null` if the fit fails.
-Pose? fitPose(Pose start, List<CornerPair> pairs, {required Lens lens, double turnError = _turnError}) {
+Pose? fitPose(
+  Pose start,
+  List<CornerPair> pairs, {
+  required Lens lens,
+  double turnError = _turnError,
+  int steps = _steps,
+}) {
   final deviation = lens.pixel * _cornerError;
   var turned = Vec.zero;
   var pose = start;
-  for (var step = 0; step < _steps; step++) {
+  for (var step = 0; step < steps; step++) {
     final system = LeastSquares(6);
     final trust = 1 / (turnError * turnError);
     for (final (i, part) in [turned.x, turned.y, turned.z].indexed) {
