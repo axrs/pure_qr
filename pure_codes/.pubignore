@@ -1,0 +1,5 @@
+# The files that the published package does not have. ../.pubignore has the rules of pure_qr.
+.dart_tool/
+pubspec.lock
+build/
+coverage/

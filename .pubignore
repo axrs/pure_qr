@@ -13,8 +13,8 @@
 # https://dart.dev/tools/pub/private-files#pubspec-lock.
 pubspec.lock
 
-# The package for the other codes. It has its own pubspec. Pub also uses this rule when it publishes pure_codes itself, so
-# that package cannot be published from this folder.
+# The package for the other codes. It has its own pubspec. Pub also uses this rule when it publishes pure_codes itself. Thus
+# publish that package from a copy with no Git folder: `git archive HEAD | tar -x -C <empty folder>`.
 /pure_codes/
 
 # The web page that makes styled codes. It is an app with its own pubspec, not a part of the package.
@@ -22,6 +22,7 @@ pubspec.lock
 
 # The files of the development: the guides of the agents, the tasks, and the scripts of the checks with their tests.
 # The tests in test/tool import the scripts in tool, so the package does not have them either.
+/.claude/
 /AGENTS.md
 /CLAUDE.md
 /Taskfile.yml

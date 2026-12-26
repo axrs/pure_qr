@@ -28,7 +28,7 @@ Add the package:
 
 ```yaml
 dependencies:
-  pure_qr: ^2.0.0
+  pure_qr: ^2.2.0
 ```
 
 Then encode a text, draw it in a style, and read it again:
@@ -95,7 +95,7 @@ Pure QR needs Dart 3.14.2 or later.
 
 ```yaml
 dependencies:
-  pure_qr: ^2.0.0
+  pure_qr: ^2.2.0
 ```
 
 ## Generate a code
@@ -979,7 +979,7 @@ task benchmark:many
 
 ## Other codes
 
-The package [pure_codes](pure_codes/README.md), in this repository, has the codes that are not QR codes. pure_qr does not depend
+The package [pure_codes](https://pub.dev/packages/pure_codes), in this repository, has the codes that are not QR codes. pure_qr does not depend
 on it.
 
 ## Development

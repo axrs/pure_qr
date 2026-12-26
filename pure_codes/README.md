@@ -1,7 +1,7 @@
 # pure_codes
 
 Generates barcodes and 2D codes, and reads them from raw pixels, in pure Dart with **zero dependencies**. The package has
-the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the two packages are isolated, and neither needs the other.
+the codes that are not QR codes. For QR codes, use [pure_qr](https://pub.dev/packages/pure_qr): the two packages are isolated, and neither needs the other.
 
 | Code | Generate | Read | Status |
 |---|---|---|---|
@@ -12,6 +12,11 @@ the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the 
 | [MaxiCode](doc/maxi_code.md) | `encodeMaxiCode` | `MaxiCodeDecoder` | Standard 2D code on parcels |
 | [ArUco 4x4, 5x5 and 6x6, AprilTag 36h11, 25h9 and 16h5](doc/aruco.md) | `encodeAruco` | `ArucoDecoder` | Markers for robots and augmented reality |
 | [Ring Code](doc/ring_code.md) | `encodeRing` | `RingDecoder` | Experimental: the format can still change |
+
+```yaml
+dependencies:
+  pure_codes: ^1.0.0
+```
 
 ## Scan for the codes that you need
 
