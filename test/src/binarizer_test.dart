@@ -50,6 +50,21 @@ void main() {
     expect(Binarizer.toBitmap(image).popcnt(), 0);
   });
 
+  test('toBitmap gives the same result for noise on each platform', () {
+    var random = 2;
+    final image = imageOf(
+      (x, _) {
+        random = (random * 1103 + 12345) % 65536;
+        return (random >> 8) ~/ 3 + x ~/ 16;
+      },
+      width: 400,
+      height: 300,
+    );
+
+    // The number of dark pixels on the VM. `dart test -p node` runs this test on the web.
+    expect(Binarizer.toBitmap(image).popcnt(), 59255);
+  });
+
   test('the decoder does not binarize an image with a side of less than 40 pixels', () {
     final result = QrDecoder.decode(_halfDark(39));
 

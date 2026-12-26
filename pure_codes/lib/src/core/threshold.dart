@@ -76,7 +76,8 @@ final class Threshold {
 @pragma('vm:prefer-inline')
 int _limit(int value, {required int min, required int max}) => value < min ? min : (value > max ? max : value);
 
-int _adjustToBlock(int average, Block block) => _limit((block.average - average) >> 4, min: 0, max: 1);
+// A right shift of a negative difference gives a large positive number on the web, so this uses a comparison.
+int _adjustToBlock(int average, Block block) => block.average - average >= 16 ? 1 : 0;
 
 int _adjustToColor(_Traits traits, int average, Block block) {
   if (block.range <= 6 || average <= 48 || average >= 232) return 0;

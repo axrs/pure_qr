@@ -1,3 +1,7 @@
+## 2.2.1
+
+- fix: read the brightness on the web as on the other platforms
+
 ## 2.2.0
 
 - feature: generate and read Micro QR and rMQR codes

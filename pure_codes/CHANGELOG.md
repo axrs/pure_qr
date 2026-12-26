@@ -1,3 +1,7 @@
+## 0.13.1
+
+- fix: read the brightness on the web as on the other platforms
+
 ## 0.13.0
 
 - feature: scan several times faster, with work that the decoders share
