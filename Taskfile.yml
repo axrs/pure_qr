@@ -127,25 +127,6 @@ tasks:
       - dart compile js -O2 -o build/worker.dart.js web/worker.dart
       - cp web/index.html web/styles.css web/favicon.svg web/apple-touch-icon.png build/
 
-  groove:
-    desc: Check the web app in groove, which makes, prints and scans the Groove Code, and compile it to groove/build.
-    dir: groove
-    cmds:
-      - dart pub get
-      - dart format --output=none --set-exit-if-changed lib web test tool
-      - dart analyze --fatal-infos
-      - dart test
-      - dart test --platform node test/disc_test.dart
-      - task: groove:build
-
-  groove:build:
-    desc: Compile the web app in groove to groove/build. Serve that folder with any static web server.
-    dir: groove
-    cmds:
-      - dart compile js -O2 -o build/main.dart.js web/main.dart
-      - dart compile js -O2 -o build/worker.dart.js web/worker.dart
-      - cp web/index.html web/styles.css build/
-
   workflows:
     desc: Fail if a GitHub workflow does more than call task.
     cmds:
