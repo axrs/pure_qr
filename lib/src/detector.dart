@@ -7,6 +7,7 @@ import 'package:pure_qr/src/corner_estimator.dart';
 import 'package:pure_qr/src/debug.dart';
 import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/finder.dart';
+import 'package:pure_qr/src/finder_check.dart';
 import 'package:pure_qr/src/format_info.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/info.dart';
@@ -77,6 +78,10 @@ const _maxEstimate = 43.5;
 /// The smallest size of a code with more than one alignment pattern.
 const _firstGridSize = 45;
 
+/// The smallest size for which the decoder checks the finder patterns first. Noise looks like a large code. In a photo from
+/// very near, the patterns of a small code can be too bent for this check.
+const _firstCheckedSize = 45;
+
 /// The smallest part of the color changes of a timing pattern that must be there. Random modules have about a half.
 const _minTimingShare = 0.5;
 
@@ -90,6 +95,7 @@ Iterable<DetectedCode> sampleTrio(Bitmap bitmap, FinderPoints trio, {DecoderBuff
   final measured = measureTrio(bitmap, trio);
   if (measured == null) return;
   final (:size, :moduleSize) = measured;
+  if (size >= _firstCheckedSize && !hasFinderCores(bitmap, trio, size: size)) return;
   if (timingShare(bitmap, trio, size: size) < _minTimingShare) return;
   final edges = estimateCorner(bitmap, trio, size: size);
   for (final candidate in _sizesNear(size)) {

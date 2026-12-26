@@ -1,3 +1,7 @@
+## 2.3.0
+
+- feature: search an image with no code in less time, and read the same codes
+
 ## 2.2.0
 
 - feature: generate and read Micro QR and rMQR codes

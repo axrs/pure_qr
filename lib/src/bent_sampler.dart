@@ -4,6 +4,7 @@ import 'package:pure_qr/src/bent_grid.dart';
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/detector.dart';
+import 'package:pure_qr/src/finder_check.dart';
 import 'package:pure_qr/src/grid_fitter.dart';
 import 'package:pure_qr/src/image_point.dart';
 import 'package:pure_qr/src/known_modules.dart';
@@ -33,7 +34,7 @@ Iterable<DetectedCode> sampleBentTrio(Variant variant, FinderPoints trio, {Decod
   final (:size, :moduleSize) = measured;
   final fitters = [
     for (final candidate in _sizesNear(size, steps: 2))
-      if (timingShare(bitmap, trio, size: candidate) >= _minTiming)
+      if (hasFinderCores(bitmap, trio, size: candidate) && timingShare(bitmap, trio, size: candidate) >= _minTiming)
         ?_fitterAt(bitmap, _baseOf(trio, size: candidate, moduleSize: moduleSize)),
   ];
   return _samplesOf(_bestOf(fitters), variant, moduleSize: moduleSize, buffers: buffers);
