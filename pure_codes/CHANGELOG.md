@@ -1,3 +1,7 @@
+## 1.1.0
+
+- feature: read camera frames with padded rows in less time
+
 ## 1.0.0
 
 - feature: add the package pure_codes, with the Ring Code
