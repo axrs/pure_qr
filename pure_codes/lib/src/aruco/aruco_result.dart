@@ -2,7 +2,7 @@ import 'package:pure_codes/src/aruco/aruco_format.dart';
 import 'package:pure_codes/src/core/image_point.dart';
 import 'package:pure_codes/src/scanned_code.dart';
 
-/// An ArUco marker that a decoder read.
+/// An ArUco marker or an AprilTag that a decoder read.
 final class ArucoResult implements ScannedCode {
   /// Creates a result.
   const ArucoResult({required this.id, required this.format, required this.corners, required this.repairedCells});

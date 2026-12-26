@@ -67,8 +67,20 @@ abstract interface class CodeFormat implements Enum {
   /// See [ArucoFormat.aruco6x6].
   static const CodeFormat aruco6x6 = ArucoFormat.aruco6x6;
 
-  /// All the ArUco markers.
-  static const Set<CodeFormat> arucoMarkers = {...ArucoFormat.values};
+  /// See [ArucoFormat.aprilTag36h11].
+  static const CodeFormat aprilTag36h11 = ArucoFormat.aprilTag36h11;
+
+  /// See [ArucoFormat.aprilTag25h9].
+  static const CodeFormat aprilTag25h9 = ArucoFormat.aprilTag25h9;
+
+  /// See [ArucoFormat.aprilTag16h5].
+  static const CodeFormat aprilTag16h5 = ArucoFormat.aprilTag16h5;
+
+  /// All the ArUco markers, without the AprilTags.
+  static const Set<CodeFormat> arucoMarkers = {aruco4x4, aruco5x5, aruco6x6};
+
+  /// All the AprilTags.
+  static const Set<CodeFormat> aprilTags = {aprilTag36h11, aprilTag25h9, aprilTag16h5};
 
   /// All the barcodes.
   static const Set<CodeFormat> barcodes = {...BarcodeFormat.values};

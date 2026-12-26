@@ -91,8 +91,7 @@ double _averageOf(List<double> values) => values.reduce((a, b) => a + b) / value
 
 /// The markers of each kind, in the order of their numbers.
 final Map<ArucoFormat, List<List<bool>>> _markers = {
-  for (final format in ArucoFormat.values)
-    format: [for (var id = 0; id < ArucoFormat.markerCount; id++) format.markerOf(id)],
+  for (final format in ArucoFormat.values) format: [for (var id = 0; id < format.count; id++) format.markerOf(id)],
 };
 
 /// Compares the [cells] with each marker, in each of its 4 directions.

@@ -7,7 +7,7 @@ abstract interface class ScannedCode {
   /// The kind of code.
   CodeFormat get format;
 
-  /// The text of the code. For an ArUco marker, it is the number of the marker.
+  /// The text of the code. For an ArUco marker or an AprilTag, it is the number of the marker.
   String get text;
 
   /// The corners of the code in the image: top left, top right, bottom right and bottom left of the upright code.

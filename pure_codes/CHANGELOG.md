@@ -1,3 +1,7 @@
+## 0.10.0
+
+- feature: generate and read AprilTags
+
 ## 0.9.0
 
 - feature: generate and read GS1 DataBar and GS1 DataBar Expanded

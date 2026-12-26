@@ -28,14 +28,30 @@ void main() {
     );
   });
 
+  test('encodeAruco draws the first tag of tag36h11', () {
+    final tag = _markerOf(0, .aprilTag36h11);
+
+    // The number of the tag in the first versions of AprilTag is d5d628584.
+    expect(
+      [
+        for (var y = 1; y < 7; y++) [for (var x = 1; x < 7; x++) tag.isDark(x: x, y: y) ? '0' : '1'].join(),
+      ].join(),
+      0xd5d628584.toRadixString(2),
+    );
+    expect(tag.size, 8);
+  });
+
   test('the markers of a dictionary have the minimum distance of the dictionary', () {
     // OpenCV can repair 1, 3 and 6 cells in these dictionaries. A wrong value in a table makes the distance smaller.
     for (final (format, minimum) in const [
       (ArucoFormat.aruco4x4, 4),
       (ArucoFormat.aruco5x5, 8),
       (ArucoFormat.aruco6x6, 13),
+      (ArucoFormat.aprilTag36h11, 11),
+      (ArucoFormat.aprilTag25h9, 9),
+      (ArucoFormat.aprilTag16h5, 5),
     ]) {
-      final markers = [for (var id = 0; id < ArucoFormat.markerCount; id++) format.markerOf(id)];
+      final markers = [for (var id = 0; id < format.count; id++) format.markerOf(id)];
       var smallest = 99;
       for (var i = 0; i < markers.length; i++) {
         for (var k = 0; k < i; k++) {
@@ -62,9 +78,13 @@ void main() {
   });
 
   test('encodeAruco returns a failure for a number that is not in the dictionary', () {
-    for (final id in [-1, 50]) {
+    for (final (id, format) in [
+      (-1, ArucoFormat.aruco4x4),
+      (50, ArucoFormat.aruco4x4),
+      (587, ArucoFormat.aprilTag36h11),
+    ]) {
       expect(
-        encodeAruco(id: id, format: .aruco4x4),
+        encodeAruco(id: id, format: format),
         isA<CodeFailure<ArucoSymbol>>().having((f) => f.reason, 'reason', CodeFailureReason.invalidOptions),
       );
     }
@@ -80,7 +100,8 @@ void main() {
 
   for (final format in ArucoFormat.values) {
     test('decode reads each marker of ${format.name}', () {
-      for (var id = 0; id < ArucoFormat.markerCount; id++) {
+      // A step makes the test of the 587 tags faster, and it includes the last tag.
+      for (var id = format.count - 1; id >= 0; id -= format.count > 100 ? 7 : 1) {
         expect(_read(_markerOf(id, format).toImage(scale: 6)), [(format, id)]);
       }
     });

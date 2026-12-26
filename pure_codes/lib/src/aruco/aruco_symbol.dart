@@ -7,7 +7,7 @@ import 'package:pure_codes/src/core/image.dart';
 /// The number of light cells around a marker, if the caller does not give a number.
 const _defaultBorder = 1;
 
-/// An ArUco marker.
+/// An ArUco marker or an AprilTag.
 final class ArucoSymbol {
   /// Creates a symbol for the [_modules] of a marker, with its dark border.
   const ArucoSymbol(this._modules);

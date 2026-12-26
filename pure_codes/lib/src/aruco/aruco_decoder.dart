@@ -5,7 +5,7 @@ import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
 
-/// Reads ArUco markers from the pixels of an image.
+/// Reads ArUco markers and AprilTags from the pixels of an image.
 abstract final class ArucoDecoder {
   /// Reads all the markers in [image], or only the first one if [stopAtFirst] is `true`.
   ///

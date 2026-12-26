@@ -30,7 +30,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `benchmark/` | The benchmarks of the encoder and the decoder |
 | `tool/` | The scripts of the checks, and the script that draws the images of the README in `doc/images`, with their tests in `test/tool/` |
 | `example/` | A Flutter app for Android that reads codes from the camera. It has its own `pubspec.yaml` and tests |
-| `pure_codes/` | The package pure_codes: the codes that are not QR codes: the barcodes, the Aztec code, the Data Matrix, the PDF417, the ArUco markers and the Ring Code. It has its own `pubspec.yaml`, tests and [documents](pure_codes/README.md) |
+| `pure_codes/` | The package pure_codes: the codes that are not QR codes: the barcodes, the Aztec code, the Data Matrix, the PDF417, the ArUco markers, the AprilTags and the Ring Code. It has its own `pubspec.yaml`, tests and [documents](pure_codes/README.md) |
 | `site/` | A web page that makes styled codes in the browser, in pure Dart with `package:web`. It has its own `pubspec.yaml` and tests |
 | `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
 
