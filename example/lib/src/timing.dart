@@ -21,8 +21,10 @@ const maxCameraFramesPerSecond = 30;
 /// The text of the code in a test image.
 const testText = 'https://pub.dev/packages/pure_qr';
 
-/// The number of decodes that give the median of one measurement.
+/// The number of decodes that give the median of one measurement. The frames of a video do not have the same work, so the
+/// video mode needs more of them.
 const _rounds = 5;
+const _videoRounds = 40;
 
 /// Returns a grayscale image of [width] x [height] pixels, with one code in its center.
 ///
@@ -48,13 +50,19 @@ QrImage testImageOf({required int width, required int height}) {
 }
 
 /// Decodes [image] with [options] one time to prepare the decoder. Then gives the median time of [rounds] decodes.
-Duration medianDecodeTime(QrImage image, QrDecodeOptions options, {int rounds = _rounds}) {
+///
+/// If [isVideo] is `true`, each decode is for the next frame of a video.
+Duration medianDecodeTime(QrImage image, QrDecodeOptions options, {bool isVideo = false, int? rounds}) {
   final state = QrDecoderState();
-  QrDecoder.decode(image, state: state, options: options);
+  final video = QrVideoDecoder();
+  void decode() =>
+      isVideo ? video.decode(image, options: options) : QrDecoder.decode(image, state: state, options: options);
+
+  decode();
   final times = <Duration>[];
-  for (var round = 0; round < rounds; round++) {
+  for (var round = 0; round < (rounds ?? (isVideo ? _videoRounds : _rounds)); round++) {
     final watch = Stopwatch()..start();
-    QrDecoder.decode(image, state: state, options: options);
+    decode();
     times.add(watch.elapsed);
   }
   times.sort();
@@ -64,10 +72,16 @@ Duration medianDecodeTime(QrImage image, QrDecodeOptions options, {int rounds = 
 /// Gives the median decode time of a test image at [resolution], with [options].
 ///
 /// The decodes run in a new isolate, so the user interface stays smooth.
-Future<Duration> measureDecodeTime(ResolutionPreset resolution, QrDecodeOptions options) {
+Future<Duration> measureDecodeTime(ResolutionPreset resolution, QrDecodeOptions options, {bool isVideo = false}) {
   final size = frameSizes[resolution] ?? frameSizes[ResolutionPreset.high];
   final (:width, :height) = size ?? (width: 1280, height: 720);
-  return Isolate.run(() => medianDecodeTime(testImageOf(width: width, height: height), options));
+  return Isolate.run(
+    () => medianDecodeTime(
+      testImageOf(width: width, height: height),
+      options,
+      isVideo: isVideo,
+    ),
+  );
 }
 
 /// Gives the number of frames for each second that a decode of [time] allows, from 1 to [maxCameraFramesPerSecond].

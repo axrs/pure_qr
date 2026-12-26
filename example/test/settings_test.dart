@@ -24,17 +24,31 @@ void main() {
   });
 
   test('the label names the settings', () {
-    expect(const ScanSettings().label, 'All codes · unique · worker · 720p');
+    expect(const ScanSettings().label, 'All codes · unique · worker · video · 720p');
     expect(
-      const ScanSettings(stopAtFirst: true, useWorker: false, resolution: ResolutionPreset.veryHigh).label,
+      const ScanSettings(
+        stopAtFirst: true,
+        useWorker: false,
+        isVideo: false,
+        resolution: ResolutionPreset.veryHigh,
+      ).label,
       'First code · main isolate · 1080p',
     );
   });
 
   test('the label starts with the kinds of code if they are not only the QR code', () {
-    expect(const ScanSettings(types: {CodeType.ean13}).label, 'EAN-13 · All codes · unique · worker · 720p');
+    expect(const ScanSettings(types: {CodeType.ean13}).label, 'EAN-13 · All codes · unique · worker · video · 720p');
     expect(const ScanSettings(types: {CodeType.qr, CodeType.ean13}).typesLabel, '2 kinds');
     expect(const ScanSettings(types: {}).typesLabel, 'No kinds');
+  });
+
+  test('the video mode is a part of the settings', () {
+    const settings = ScanSettings();
+    final other = settings.copyWith(isVideo: false);
+    expect(settings.isVideo, isTrue);
+    expect(other.isVideo, isFalse);
+    expect(other, isNot(settings));
+    expect(other.copyWith(useWorker: false).isVideo, isFalse);
   });
 
   test('the order of the kinds has no effect', () {

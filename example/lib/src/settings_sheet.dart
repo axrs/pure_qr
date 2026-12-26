@@ -76,6 +76,13 @@ class _SettingsList extends StatelessWidget {
           value: settings.useWorker,
           onChanged: (value) => update(settings.copyWith(useWorker: value)),
         ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Video mode'),
+          subtitle: const Text('QrVideoDecoder · faster frames; tiny, pale or damaged QR codes can need more of them'),
+          value: settings.isVideo,
+          onChanged: (value) => update(settings.copyWith(isVideo: value)),
+        ),
         const _Heading('Frames'),
         const Text('Camera resolution'),
         const SizedBox(height: 8),

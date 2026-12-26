@@ -15,14 +15,21 @@ typedef FrameResult = ({List<FoundCode> results, Duration copy, Duration decode}
 /// Decodes [frame] with [settings]. If [worker] is not `null`, the worker decodes the QR codes, and a different isolate
 /// decodes the other kinds at the same time.
 ///
+/// If the settings have the video mode, the worker or [video] decodes the QR codes as the next frame of a video.
+///
 /// The function reads the bytes of [frame] before its first `await`. Thus the caller can give the buffer of the camera.
-Future<FrameResult> decodeFrame(LumaFrame frame, ScanSettings settings, {QrWorker? worker}) async {
+Future<FrameResult> decodeFrame(
+  LumaFrame frame,
+  ScanSettings settings, {
+  QrWorker? worker,
+  QrVideoDecoder? video,
+}) async {
   final watch = Stopwatch()..start();
   final image = lumaImageOf(frame, copy: worker != null);
   final copy = watch.elapsed;
   final others = settings.types.difference(const {CodeType.qr});
   final found = await Future.wait([
-    if (settings.types.contains(CodeType.qr)) _qrCodesOf(image, settings.options, worker),
+    if (settings.types.contains(CodeType.qr)) _qrCodesOf(image, settings, worker: worker, video: video),
     if (others.isNotEmpty) _othersOf(image, others, stopAtFirst: settings.stopAtFirst, inBackground: worker != null),
   ]);
   watch.stop();
@@ -40,10 +47,19 @@ List<FoundCode> _selected(Iterable<FoundCode> found, ScanSettings settings) {
   ];
 }
 
-Future<List<FoundCode>> _qrCodesOf(QrImage image, QrDecodeOptions options, QrWorker? worker) async {
-  final result = worker == null
-      ? QrDecoder.decode(image, options: options)
-      : await worker.decode(image, options: options);
+Future<List<FoundCode>> _qrCodesOf(
+  QrImage image,
+  ScanSettings settings, {
+  required QrWorker? worker,
+  required QrVideoDecoder? video,
+}) async {
+  final options = settings.options;
+  final result = switch (worker) {
+    final worker? when settings.isVideo => await worker.decodeFrame(image, options: options),
+    final worker? => await worker.decode(image, options: options),
+    null when settings.isVideo => (video ?? QrVideoDecoder()).decode(image, options: options),
+    null => QrDecoder.decode(image, options: options),
+  };
   return switch (result) {
     QrSuccess(:final value) => value.map(FoundCode.ofQr).toList(),
     // The frame is too small, a newer frame replaced it, or the worker stopped. The frame then has no code to show.

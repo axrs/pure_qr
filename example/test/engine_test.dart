@@ -36,6 +36,19 @@ void main() {
     expect(decode, greaterThan(Duration.zero));
   });
 
+  test('decode reads a code with and without the video mode', () async {
+    final frame = frameWithCode('mode');
+    final worker = await QrWorker.spawn();
+    addTearDown(worker.dispose);
+    for (final isVideo in [true, false]) {
+      for (final used in [worker, null]) {
+        final settings = ScanSettings(isVideo: isVideo, useWorker: used != null);
+        final (:results, copy: _, decode: _) = await decodeFrame(frame, settings, worker: used);
+        expect(results.single.text, 'mode');
+      }
+    }
+  });
+
   test('decode with no code in the frame gives no result', () async {
     final (:results, copy: _, decode: _) = await decodeFrame(
       emptyFrame(),

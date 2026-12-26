@@ -48,6 +48,9 @@ class ScanController extends ChangeNotifier {
   int _rotation = 90;
   QrWorker? _worker;
   Future<QrWorker>? _spawn;
+
+  /// Decodes the frames of the video mode when the app does not use the worker.
+  final QrVideoDecoder _video = QrVideoDecoder();
   List<FoundCode> _inView = const [];
   Size _frameSize = Size.zero;
   String? _error;
@@ -97,9 +100,9 @@ class ScanController extends ChangeNotifier {
     _isMeasuring = true;
     _decodeTimes = const {};
     _notify();
-    final options = _settings.options;
+    final settings = _settings;
     for (final resolution in frameSizes.keys) {
-      final time = await measureDecodeTime(resolution, options);
+      final time = await measureDecodeTime(resolution, settings.options, isVideo: settings.isVideo);
       if (_isDisposed) return;
       _decodeTimes = {..._decodeTimes, resolution: time};
       _notify();
@@ -235,6 +238,7 @@ class ScanController extends ChangeNotifier {
         frame,
         settings,
         worker: settings.useWorker ? _worker : null,
+        video: _video,
       );
       if (_isDisposed) return;
       final decodeMs = decode.inMicroseconds / Duration.microsecondsPerMillisecond;

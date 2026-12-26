@@ -20,6 +20,8 @@ A Flutter app for Android that reads QR codes from the camera with [pure_qr](..)
 - **Quick settings.** Change the options while the camera runs: all codes or the first code (`stopAtFirst`), `uniqueOnly`,
   `QrWorker` or the main isolate, the camera resolution, a limit of frames for each second or "Auto", and the
   `QrResultImageMode`.
+- **Video mode.** `QrVideoDecoder` needs much less time for each frame. A switch turns it off, and then each frame gets all
+  the searches of `QrDecoder.decode`. Compare the two with "Measure" and the statistics. It is only for QR codes.
 - **Decode time for each resolution.** "Measure" in the settings decodes a test frame at 480p, 720p, 1080p and 12 MP
   on the phone, and shows the time and the frame rate that it allows. Use it to choose the resolution and the limit of
   frames. "Auto" decodes the next frame as soon as the last decode ends.

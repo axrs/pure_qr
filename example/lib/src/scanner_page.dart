@@ -223,6 +223,11 @@ class _QuickToggles extends StatelessWidget {
             selected: settings.useWorker,
             onSelected: (value) => controller.update(settings.copyWith(useWorker: value)),
           ),
+          _Toggle(
+            label: 'Video mode',
+            selected: settings.isVideo,
+            onSelected: (value) => controller.update(settings.copyWith(isVideo: value)),
+          ),
         ],
       ),
     );

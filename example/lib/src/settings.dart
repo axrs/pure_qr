@@ -23,6 +23,7 @@ class ScanSettings {
     this.uniqueOnly = true,
     this.stopAtFirst = false,
     this.useWorker = true,
+    this.isVideo = true,
     this.resolution = ResolutionPreset.high,
     this.maxFramesPerSecond = autoFramesPerSecond,
     this.imageMode = QrResultImageMode.normalized,
@@ -39,6 +40,10 @@ class ScanSettings {
 
   /// If `true`, a [QrWorker] decodes in a background isolate. If `false`, the main isolate decodes.
   final bool useWorker;
+
+  /// If `true`, the app divides the slow searches for QR codes between the frames, as [QrVideoDecoder] does. If `false`,
+  /// each frame gets all the searches, as in [QrDecoder.decode]. The other kinds of code do not use this value.
+  final bool isVideo;
 
   /// The resolution of the camera.
   final ResolutionPreset resolution;
@@ -73,13 +78,14 @@ class ScanSettings {
       ? Duration.zero
       : Duration(microseconds: Duration.microsecondsPerSecond ~/ maxFramesPerSecond);
 
-  /// A short text that names the settings, for example "All codes · unique · worker · 720p". If the app looks
+  /// A short text that names the settings, for example "All codes · unique · worker · video · 720p". If the app looks
   /// for other kinds than the QR code, the text starts with them.
   String get label => [
     if (!setEquals(types, const {CodeType.qr})) typesLabel,
     stopAtFirst ? 'First code' : 'All codes',
     if (!stopAtFirst && uniqueOnly) 'unique',
     useWorker ? 'worker' : 'main isolate',
+    if (isVideo) 'video',
     resolutionLabels[resolution] ?? resolution.name,
   ].join(' · ');
 
@@ -96,6 +102,7 @@ class ScanSettings {
     bool? uniqueOnly,
     bool? stopAtFirst,
     bool? useWorker,
+    bool? isVideo,
     ResolutionPreset? resolution,
     int? maxFramesPerSecond,
     QrResultImageMode? imageMode,
@@ -104,6 +111,7 @@ class ScanSettings {
     uniqueOnly: uniqueOnly ?? this.uniqueOnly,
     stopAtFirst: stopAtFirst ?? this.stopAtFirst,
     useWorker: useWorker ?? this.useWorker,
+    isVideo: isVideo ?? this.isVideo,
     resolution: resolution ?? this.resolution,
     maxFramesPerSecond: maxFramesPerSecond ?? this.maxFramesPerSecond,
     imageMode: imageMode ?? this.imageMode,
@@ -116,6 +124,7 @@ class ScanSettings {
       other.uniqueOnly == uniqueOnly &&
       other.stopAtFirst == stopAtFirst &&
       other.useWorker == useWorker &&
+      other.isVideo == isVideo &&
       other.resolution == resolution &&
       other.maxFramesPerSecond == maxFramesPerSecond &&
       other.imageMode == imageMode;
@@ -126,6 +135,7 @@ class ScanSettings {
     uniqueOnly,
     stopAtFirst,
     useWorker,
+    isVideo,
     resolution,
     maxFramesPerSecond,
     imageMode,
