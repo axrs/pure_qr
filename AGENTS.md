@@ -32,7 +32,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `tool/` | The scripts of the checks, and the script that draws the images of the README in `doc/images`, with their tests in `test/tool/` |
 | `example/` | A Flutter app for Android that reads codes from the camera. It has its own `pubspec.yaml` and tests |
 | `pure_codes/` | The package pure_codes: the codes that are not QR codes: the barcodes, the Aztec code, the Data Matrix, the MaxiCode, the PDF417, the ArUco markers, the AprilTags and the Ring Code. It has its own `pubspec.yaml`, tests and [documents](pure_codes/README.md) |
-| `site/` | A web page that makes styled codes and reads codes with the camera in the browser, in pure Dart with `package:web`. It has its own `pubspec.yaml` and tests |
+| `site/` | A web page that makes styled QR codes and the codes of pure_codes, reads codes with the camera, and offers the APK of the example app, in pure Dart with `package:web`. It has its own `pubspec.yaml` and tests |
 | `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
 
 The package started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (generation and core decoding) and [Yomu](https://github.com/rebaz94/yomu) (detection). When behaviour is unclear, compare with them and with the QR standard, ISO/IEC 18004.
@@ -68,6 +68,7 @@ task lint                            # DCM, only when the user asks for it; neve
 task example                         # the format, analysis and tests of the example app; needs Flutter, never on CI
 task codes                           # the checks and tests of the package pure_codes; CI runs it too
 task site                            # the format, analysis, tests and build of the web page in site
+task site:app                        # add the signed APK of the example app and its digests to site/build; see example/README.md
 ```
 
 Run `task check` before you stop at a commit point, and also `task codes` if you change `pure_codes`, or a script in `tool` that it uses. CI calls the same tasks.

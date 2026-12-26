@@ -114,7 +114,7 @@ tasks:
     dir: site
     cmds:
       - dart pub get
-      - dart format --output=none --set-exit-if-changed lib web test
+      - dart format --output=none --set-exit-if-changed lib web test tool
       - dart analyze --fatal-infos
       - dart test
       - task: site:build
@@ -126,6 +126,12 @@ tasks:
       - dart compile js -O2 -o build/main.dart.js web/main.dart
       - dart compile js -O2 -o build/worker.dart.js web/worker.dart
       - cp web/index.html web/styles.css web/favicon.svg web/apple-touch-icon.png build/
+
+  site:app:
+    desc: Add the signed APK of the example app to site/build, with its digests. Needs the path of apksigner.jar in APKSIGNER.
+    dir: site
+    cmds:
+      - dart run tool/add_app.dart ../example/build/app/outputs/flutter-apk/app-release.apk "{{.APKSIGNER}}"
 
   workflows:
     desc: Fail if a GitHub workflow does more than call task.

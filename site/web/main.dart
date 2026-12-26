@@ -8,6 +8,7 @@ import 'package:pure_qr_site/src/content.dart';
 import 'package:pure_qr_site/src/design.dart';
 import 'package:web/web.dart' as web;
 
+import 'app_download.dart';
 import 'dom.dart';
 import 'plain_maker.dart';
 import 'scanner.dart';
@@ -38,6 +39,7 @@ void main() {
   _scheduleCheck();
   PlainMaker().init();
   Scanner().init();
+  unawaited(showAppDownload());
 }
 
 /// Changes the design, updates the controls and draws the code again.

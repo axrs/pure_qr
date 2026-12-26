@@ -455,7 +455,8 @@ The [`site`](site) folder has a web page that makes styled codes. Pick the conte
 the colors, a logo or a picture, then download the code as SVG or PNG. The page checks each code with
 `QrStyleCheck`. It is pure Dart, compiled to JavaScript, and runs in the browser, so nothing that a person types
 leaves the page. The page also makes each code of pure_codes, Micro QR and rMQR as SVG or PNG, with the text below a
-barcode, and reads codes with the camera of the device. Run `task site`, then serve `site/build` with any static web server.
+barcode, and reads codes with the camera of the device. It can offer the signed APK of the example app with its digests: see
+[the README of the app](example/README.md#build-a-signed-apk). Run `task site`, then serve `site/build` with any static web server.
 
 ### Wi-Fi, contacts and other content
 

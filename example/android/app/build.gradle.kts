@@ -4,6 +4,9 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// The key of the release build comes from the environment, so that no file in this folder has a secret.
+val releaseKeystore: String? = System.getenv("PURE_QR_KEYSTORE")
+
 android {
     namespace = "dev.axrs.pure_qr_example"
     compileSdk = flutter.compileSdkVersion
@@ -29,11 +32,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("PURE_QR_KEYSTORE_PASSWORD")
+                keyAlias = "pure-qr-example"
+                keyPassword = System.getenv("PURE_QR_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the release key, the debug key signs the app, so that `flutter run --release` works.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore != null) "release" else "debug")
         }
     }
 }

@@ -53,6 +53,19 @@ flutter run --release
 
 Use `--release` to see the real speed. A debug build is much slower.
 
+## Build a signed APK
+
+Without a release key, the debug key signs the app. To sign it with a release key, set two environment variables: the path of
+the keystore, which has a key with the alias `pure-qr-example`, and its password. Then build for 64-bit phones:
+
+```bash
+export PURE_QR_KEYSTORE=/path/to/release.jks PURE_QR_KEYSTORE_PASSWORD=...
+flutter build apk --release --target-platform android-arm64
+```
+
+`task site:app` then copies the APK to `site/build` with its SHA-256 and SHA-512 digests, and the SHA-256 digest of the
+certificate. It refuses an APK that the debug key signed. The page shows the download only if these files are there.
+
 ## Code
 
 | File | What it has |
