@@ -5,7 +5,9 @@ import 'dart:isolate';
 import 'dart:math' as math;
 
 import 'package:pure_codes/pure_codes.dart';
-import 'package:pure_qr/pure_qr.dart' show QrDecodeOptions, QrDecoder;
+import 'package:pure_qr/pure_qr.dart' as qr show Bitmap;
+import 'package:pure_qr/pure_qr.dart'
+    show CompactQrDecoder, CompactQrFormat, QrDecodeOptions, QrDecoder, encodeMicroQr, encodeRmqr;
 
 import 'qr_codes.dart';
 import 'scene.dart';
@@ -112,6 +114,15 @@ final Map<String, _Kind> _kinds = {
       options: const QrDecodeOptions(stopAtFirst: true),
     ).valueOrNull?.firstOrNull?.text,
   ),
+  // A Micro QR code is too small for the text of the other codes.
+  'MicroQR': (
+    encode: (_, _) => (_compactOf(encodeMicroQr(text: _short).valueOrNull?.toBitmap()), _short),
+    decode: (image) => _readCompact(image, .micro),
+  ),
+  'rMQR': (
+    encode: (text, _) => (_compactOf(encodeRmqr(text: text, ecc: .medium).valueOrNull?.toBitmap()), text),
+    decode: (image) => _readCompact(image, .rectangular),
+  ),
   'Ring': (
     encode: (text, ecc) => (
       encodeRing(
@@ -144,6 +155,14 @@ final Map<String, _Kind> _kinds = {
           ArucoDecoder.decode(image, formats: {format}, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
     ),
 };
+
+/// The text of the Micro QR code.
+const _short = 'LOT-4711/B';
+
+Bitmap? _compactOf(qr.Bitmap? code) => code == null ? null : squareLabelOf(bitmapOf(code));
+
+String? _readCompact(CodeImage image, CompactQrFormat format) =>
+    CompactQrDecoder.decode(qrImageOf(image), formats: {format}, stopAtFirst: true).valueOrNull?.firstOrNull?.text;
 
 Bitmap? _maxiCodeOf(String text) => switch (encodeMaxiCode(text: text).valueOrNull) {
   final code? => squareLabelOf(code.toBitmap()),

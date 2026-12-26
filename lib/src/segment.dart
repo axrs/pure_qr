@@ -55,9 +55,9 @@ class Segment {
     final words = Uint8List(capacity ~/ 8);
     final mode = int.parse(QrInfo.modeBits[type]!, radix: 2);
     final countBits = QrInfo.lengthBits(version: version, type: type);
-    _writeBits(words, at: 0, value: mode, length: 4);
-    _writeBits(words, at: 4, value: values.length, length: countBits);
-    _writeValues(words, at: 4 + countBits);
+    writeBits(words, at: 0, value: mode, length: 4);
+    writeBits(words, at: 4, value: values.length, length: countBits);
+    writeValues(words, at: 4 + countBits);
 
     // The terminator is zero, and the buffer already contains zeros.
     final end = (bits + math.min(4, capacity - bits) + 7) ~/ 8;
@@ -67,7 +67,8 @@ class Segment {
     return words;
   }
 
-  void _writeValues(Uint8List words, {required int at}) {
+  /// Writes the values to [words] from the bit [at].
+  void writeValues(Uint8List words, {required int at}) {
     switch (type) {
       case .numeric:
         _writeGroups(words, at: at, base: 10, lengths: const [0, 4, 7, 10]);
@@ -88,12 +89,13 @@ class Segment {
       for (var j = 0; j < count; j++) {
         group = group * base + values[i + j];
       }
-      _writeBits(words, at: position, value: group, length: lengths[count]);
+      writeBits(words, at: position, value: group, length: lengths[count]);
       position += lengths[count];
     }
   }
 
-  static void _writeBits(Uint8List words, {required int at, required int value, required int length}) {
+  /// Writes the last [length] bits of [value] to [words] from the bit [at]. The bits of [words] must be 0.
+  static void writeBits(Uint8List words, {required int at, required int value, required int length}) {
     var position = at;
     var left = length;
     while (left > 0) {

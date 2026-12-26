@@ -23,6 +23,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/binarizer.dart`, `brightness.dart`, `measured_image.dart`, `block_grid.dart`, `block_measurer.dart`, `threshold.dart`, `despeckle.dart` | Pixels to a black and white `Bitmap` |
 | `lib/src/detector.dart`, `finder.dart`, `finder_scanner.dart`, `run_scanner.dart`, `alignment.dart`, `alignment_grid.dart`, `module_size.dart`, `perspective.dart` | A `Bitmap` to the modules of a code |
 | `lib/src/format_info.dart`, `code_words.dart`, `payload.dart` | Modules to text |
+| `lib/src/compact/` | Micro QR and rMQR: `encodeMicroQr`, `encodeRmqr` and `CompactQrDecoder`. `QrDecoder` does not use it |
 | `lib/src/code_frame.dart`, `result_image_extractor.dart` | The position of the code and the optional image of the result |
 | `lib/src/image.dart`, `image_check.dart`, `pattern.dart`, `bounds.dart`, `decode_options.dart`, `decode_result.dart`, `result_image.dart`, `decoder_state.dart` | The types of the input, the options, the result and the buffers |
 | `lib/src/bitmap.dart`, `transpose.dart`, `gf.dart`, `gf_tables.dart`, `rs.dart`, `info.dart` | The packed bitmap, Galois field and Reed-Solomon arithmetic, and the tables of the QR standard |
@@ -59,7 +60,7 @@ task benchmark:detection             # the codes that the decoder reads in photo
 task benchmark:many                  # the time of QrDecoder.decode on images with many codes
 task benchmark:video                 # the time of QrDecoder.decode on camera frames, for the frame rates of the README
 task benchmark:barcode               # the barcodes and PDF417 codes that the decoders of pure_codes read in simulated photos
-task benchmark:matrix                # the QR, Ring, Aztec, Data Matrix and MaxiCode codes, ArUco markers and AprilTags that the decoders read in simulated photos with damage
+task benchmark:matrix                # the QR, Micro QR, rMQR, Ring, Aztec, Data Matrix and MaxiCode codes, ArUco markers and AprilTags that the decoders read in simulated photos with damage
 task benchmark                       # the benchmarks; run nothing else at the same time
 task benchmark:compare               # the comparison with the JavaScript qr, for the README
 task images                          # draw the images of the styles in the README again, after a change to a style

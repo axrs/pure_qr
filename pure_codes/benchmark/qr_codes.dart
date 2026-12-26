@@ -11,12 +11,16 @@ Bitmap qrBitmapOf(String text, {ErrorCorrection ecc = .medium}) {
     qr.QrSuccess(:final value) => value.toBitmap(border: 4),
     qr.QrFailure(:final reason) => throw StateError('No code: $reason'),
   };
-  return Bitmap(width: code.width, height: code.height)..rectFn(
+  return bitmapOf(code);
+}
+
+/// Returns [code] as a bitmap of this package.
+Bitmap bitmapOf(qr.Bitmap code) => Bitmap(width: code.width, height: code.height)
+  ..rectFn(
     c: (x: 0, y: 0),
     size: (width: code.width, height: code.height),
     fn: (p, _) => code.get(x: p.x, y: p.y),
   );
-}
 
 /// Returns a grayscale [image] as an image that `QrDecoder` can read.
 qr.QrImage qrImageOf(CodeImage image) =>

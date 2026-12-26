@@ -1,3 +1,7 @@
+## 2.2.0
+
+- feature: generate and read Micro QR and rMQR codes
+
 ## 2.1.0
 
 - feature: add the morse style, and a Christmas style with a center picture

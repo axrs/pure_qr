@@ -32,14 +32,14 @@ typedef _Part = ({String text, int? next});
 
 /// Reads the part with the mode indicator at the bit [at]. Returns `null` if the part is not valid.
 _Part? _readPart(Uint8List data, {required int at, required int version, required bool isFirst}) {
-  final indicator = _readBits(data, at: at, length: _modeBits);
+  final indicator = readBits(data, at: at, length: _modeBits);
   final mode = QrInfo.modeFromBits(QrInfo.bin(indicator, _modeBits));
   final start = at + _modeBits;
   return switch (mode) {
     // If the first indicator is not known, the data is not the data of a code.
     null => isFirst && indicator != _terminator ? null : (text: '', next: null),
     .kanji => null,
-    .eci => switch (_eciLength(data, at: start)) {
+    .eci => switch (eciLength(data, at: start)) {
       final length? => (text: '', next: start + length),
       null => null,
     },
@@ -50,29 +50,31 @@ _Part? _readPart(Uint8List data, {required int at, required int version, require
 /// Reads the segment of [mode] with the number of characters at the bit [at].
 _Part? _readSegment(Uint8List data, {required EncodingType mode, required int at, required int version}) {
   final countBits = QrInfo.lengthBits(version: version, type: mode);
-  if (!_hasBits(data, at + countBits)) return (text: '', next: null);
-  final count = _readBits(data, at: at, length: countBits);
-  final segment = _Segment(mode: mode, start: at + countBits, count: count);
+  if (!hasBits(data, at + countBits)) return (text: '', next: null);
+  final count = readBits(data, at: at, length: countBits);
+  final segment = PayloadSegment(mode: mode, start: at + countBits, count: count);
   final text = segment.readText(data);
   return text == null ? null : (text: text, next: segment.end);
 }
 
 /// Returns the number of bits of the ECI designator, or `null` if the data is too short. The decoder does not use its
 /// value.
-int? _eciLength(Uint8List data, {required int at}) {
-  if (!_hasBits(data, at + 8)) return null;
-  final length = switch (_readBits(data, at: at, length: 8)) {
+int? eciLength(Uint8List data, {required int at}) {
+  if (!hasBits(data, at + 8)) return null;
+  final length = switch (readBits(data, at: at, length: 8)) {
     < 0x80 => 8,
     < 0xC0 => 16,
     _ => 24,
   };
-  return _hasBits(data, at + length) ? length : null;
+  return hasBits(data, at + length) ? length : null;
 }
 
 /// A part of the data with one encoding mode.
-final class _Segment {
-  const _Segment({required this.mode, required this.start, required this.count});
+final class PayloadSegment {
+  /// Creates the part from the position and the number of its characters.
+  const PayloadSegment({required this.mode, required this.start, required this.count});
 
+  /// The encoding mode.
   final EncodingType mode;
 
   /// The first bit after the number of characters.
@@ -99,7 +101,7 @@ final class _Segment {
 
   /// Returns the text of the segment, or `null` if the data is too short or has a value that is not valid.
   String? readText(Uint8List data) {
-    if (!_hasBits(data, end)) return null;
+    if (!hasBits(data, end)) return null;
     final groups = _readGroups(data);
     return switch (mode) {
       .numeric => groups.map((group) => '${group.value}'.padLeft(group.size, '0')).join(),
@@ -113,7 +115,7 @@ final class _Segment {
     var position = start;
     for (var left = count; left > 0; left -= lengths.length - 1) {
       final size = math.min(left, lengths.length - 1);
-      yield (value: _readBits(data, at: position, length: lengths[size]), size: size);
+      yield (value: readBits(data, at: position, length: lengths[size]), size: size);
       position += lengths[size];
     }
   }
@@ -140,8 +142,8 @@ String _toText(List<int> bytes) {
   }
 }
 
-/// Returns the value of [length] bits at the bit [at]. Make sure that [data] has the bits, with [_hasBits].
-int _readBits(Uint8List data, {required int at, required int length}) {
+/// Returns the value of [length] bits at the bit [at]. Make sure that [data] has the bits, with [hasBits].
+int readBits(Uint8List data, {required int at, required int length}) {
   var value = 0;
   for (var bit = at; bit < at + length; bit++) {
     value = (value << 1) | ((data[bit >> 3] >> (7 - (bit & 7))) & 1);
@@ -150,4 +152,4 @@ int _readBits(Uint8List data, {required int at, required int length}) {
 }
 
 /// Returns `true` if [data] has the bits before the bit [end].
-bool _hasBits(Uint8List data, int end) => end <= data.length * 8;
+bool hasBits(Uint8List data, int end) => end <= data.length * 8;

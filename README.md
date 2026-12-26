@@ -14,6 +14,7 @@ It started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (gen
 - [Installation](#installation)
 - [Generate a code](#generate-a-code)
 - [Read a code](#read-a-code)
+- [Micro QR and rMQR](#micro-qr-and-rmqr)
 - [Errors](#errors)
 - [Replace the codec in your tests](#replace-the-codec-in-your-tests)
 - [API overview](#api-overview)
@@ -76,6 +77,7 @@ Next:
 - **Make the text** of a Wi-Fi network, an SMS, a call, an email, a WhatsApp chat, a map position, a contact or an
   event with `QrPayload`.
 - **Read** one QR code, or all the codes of a photo, from raw RGB, RGBA or grayscale pixels, including rows with padding.
+- **Make and read the compact codes** [Micro QR and rMQR](#micro-qr-and-rmqr), for a small or a narrow area.
 - **Get the image of a code** that was read: cropped, normalized or as modules.
 - **Decode in the background** with `QrWorker`, which skips old camera frames.
 
@@ -688,6 +690,48 @@ for (final code in codes) {
 The default `format` is `source`, so set it for `normalized` and `modules`. `padding` applies only to `crop`.
 `maxDimension` makes a large image smaller, but never makes an image larger.
 
+## Micro QR and rMQR
+
+These are two smaller relatives of the QR code, with one large finder pattern instead of three. They have their own functions,
+because a reader for QR codes does not read them, and many phones do not read them either.
+
+| | Micro QR | rMQR |
+|---|:---:|:---:|
+| Example | <img src="doc/images/micro_qr.svg" width="90" alt="A Micro QR code"> | <img src="doc/images/rmqr.svg" width="260" alt="An rMQR code"> |
+| Standard | ISO/IEC 18004 | ISO/IEC 23941 |
+| Shape | A square of 11 to 17 modules | A rectangle, from 27 x 11 or 43 x 7 to 139 x 17 modules |
+| Maximum | 35 digits, 21 capitals or 15 bytes | 361 digits, 219 capitals or 150 bytes |
+| Error correction | `low`, `medium`, `quartile`; the size M1 has none | `medium`, `high` |
+
+```dart
+import 'package:pure_qr/pure_qr.dart';
+
+void main() {
+  // The smallest size, with the highest error correction that fits in it.
+  final micro = encodeMicroQr(text: 'LOT-4711').valueOrNull;
+  // Choose the height for a narrow label. The function selects the width.
+  final narrow = encodeRmqr(text: 'https://example.com/p/4711', height: 7).valueOrNull;
+  print('${micro?.name} and ${narrow?.name}'); // M3 and R7x99
+  print(narrow?.toSvg());
+}
+```
+
+`CompactQrDecoder` reads them. Use `formats` to look for only one kind:
+
+```dart
+void readCompact(QrImage image) {
+  final codes = CompactQrDecoder.decode(image, formats: {.micro}).valueOrNull;
+  for (final code in codes ?? const <CompactQrResult>[]) {
+    print('${code.text}, ${code.name} at ${code.corners}');
+  }
+}
+```
+
+- The code can have any angle. It can be in a mirror, or light on a dark background. One image can have many codes.
+- The finder pattern must be complete. A sticker or a scratch on it stops the reader.
+- The styles, `QrWorker` and `QrCodec` are only for QR codes.
+- The reader has tests with drawn images and with simulated photos, but not with photos of printed codes.
+
 ## Errors
 
 pure_qr never throws. Each operation that can fail returns a `QrResult`, which is a `QrSuccess` with a value or a
@@ -762,6 +806,8 @@ implemented in the same way.
 | `QrDecodeResult` | `text`, `bounds`, `points`, `version`, `size`, `ecc`, `mask`, `moduleSize`, `resultImage` |
 | `QrDecodeOptions`, `QrResultImageOptions` | Choose which codes to return, and ask for an image of the code |
 | `QrResultImage` | The image of the code, and its `sourceRect` in the source |
+| `encodeMicroQr`, `encodeRmqr`, `CompactQrSymbol` | Encode text to a Micro QR code or an rMQR code: `toBitmap`, `toSvg`, `isDark` |
+| `CompactQrDecoder`, `CompactQrResult`, `CompactQrFormat` | Decodes the Micro QR codes and rMQR codes of an image |
 | `QrDecoderState` | Buffers to reuse between decodes |
 | `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `dispose` |
 | `QrResult`, `QrSuccess`, `QrFailure`, `QrFailureReason` | The result of an operation that can fail |
