@@ -63,6 +63,8 @@ void main() {
       .codabar: _barcode('A40156B', .codabar),
       .dataBar: _barcode('20012345678909', .dataBar),
       .dataBarExpanded: _barcode('01900123456789083103001750', .dataBarExpanded),
+      .dataBarStacked: _barcode('20012345678909', .dataBarStacked),
+      .dataBarExpandedStacked: _barcode('01900123456789083103001750', .dataBarExpandedStacked),
       .ring: encodeRing(text: 'ring text').valueOrNull!.toImage(),
       .aztec: encodeAztec(text: 'aztec text').valueOrNull!.toImage(),
       .dataMatrix: encodeDataMatrix(text: 'matrix text').valueOrNull!.toImage(),

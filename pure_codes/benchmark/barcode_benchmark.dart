@@ -17,8 +17,14 @@ const Map<String, (String, BarcodeFormat)> _barcodes = {
   'ITF-14': ('15400141288763', .itf14),
   'Codabar': ('A40156B', .codabar),
   'DataBar': ('20012345678909', .dataBar),
+  'DataBarStk': ('20012345678909', .dataBarStacked),
+  'DataBarExpStk': ('01900123456789083103001750', .dataBarExpandedStacked),
+  'Pharma': ('123456', .pharmacode),
   'DataBarExp': ('01900123456789083103001750', .dataBarExpanded),
 };
+
+/// The number of the Pharmacode from the other side. A photo at any angle does not show which side is correct.
+const _turnedPharma = '98886';
 
 final _allCodes = [..._barcodes.keys, 'PDF417'];
 
@@ -34,7 +40,12 @@ _Code _codeOf(String name) {
     return (
       text: text,
       label: symbol == null ? null : labelOf(symbol),
-      decode: (image) => BarcodeDecoder.decode(image).valueOrNull ?? const [],
+      decode: (image) =>
+          BarcodeDecoder.decode(
+            image,
+            formats: format == .pharmacode ? {format} : null,
+          ).valueOrNull ??
+          const [],
     );
   }
   final code = encodePdf417(text: _pass).valueOrNull?.toBitmap();
@@ -151,8 +162,9 @@ _Score _score(String name, double level, {required String code, required int pho
     watch.start();
     final results = decode(image).toList();
     watch.stop();
-    if (results.any((result) => result.text == text)) read++;
-    wrong += results.where((result) => result.text != text).length;
+    bool isCorrect(ScannedCode result) => result.text == text || (code == 'Pharma' && result.text == _turnedPharma);
+    if (results.any(isCorrect)) read++;
+    wrong += results.where((result) => !isCorrect(result)).length;
   }
   return (read: read, wrong: wrong, microseconds: watch.elapsedMicroseconds);
 }

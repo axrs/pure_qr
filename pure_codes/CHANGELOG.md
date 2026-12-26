@@ -1,3 +1,7 @@
+## 0.12.0
+
+- feature: generate and read stacked GS1 DataBar and Pharmacode
+
 ## 0.11.0
 
 - feature: generate and read MaxiCode

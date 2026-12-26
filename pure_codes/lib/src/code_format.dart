@@ -46,6 +46,15 @@ abstract interface class CodeFormat implements Enum {
   /// See [BarcodeFormat.dataBarExpanded].
   static const CodeFormat dataBarExpanded = BarcodeFormat.dataBarExpanded;
 
+  /// See [BarcodeFormat.dataBarStacked].
+  static const CodeFormat dataBarStacked = BarcodeFormat.dataBarStacked;
+
+  /// See [BarcodeFormat.dataBarExpandedStacked].
+  static const CodeFormat dataBarExpandedStacked = BarcodeFormat.dataBarExpandedStacked;
+
+  /// See [BarcodeFormat.pharmacode]. It is not in [barcodes] and not in [all].
+  static const CodeFormat pharmacode = BarcodeFormat.pharmacode;
+
   /// See [MatrixFormat.ring].
   static const CodeFormat ring = MatrixFormat.ring;
 
@@ -85,13 +94,15 @@ abstract interface class CodeFormat implements Enum {
   /// All the AprilTags.
   static const Set<CodeFormat> aprilTags = {aprilTag36h11, aprilTag25h9, aprilTag16h5};
 
-  /// All the barcodes.
-  static const Set<CodeFormat> barcodes = {...BarcodeFormat.values};
+  /// All the barcodes, without [pharmacode].
+  static const Set<CodeFormat> barcodes = BarcodeFormat.defaults;
 
-  /// All the kinds. A later version of the package can have more of them.
-  static const Set<CodeFormat> all = {...BarcodeFormat.values, ...MatrixFormat.values, ...ArucoFormat.values};
+  /// All the kinds, without [pharmacode]. A later version of the package can have more of them.
+  ///
+  /// A Pharmacode has no check, so other printed lines can look like one. Add it with `{...CodeFormat.all, .pharmacode}`.
+  static const Set<CodeFormat> all = {...BarcodeFormat.defaults, ...MatrixFormat.values, ...ArucoFormat.values};
 
-  /// Returns all the kinds that are not [disabled].
+  /// Returns the kinds of [all] that are not [disabled].
   static Set<CodeFormat> allExcept(Set<CodeFormat> disabled) => all.difference(disabled);
 }
 

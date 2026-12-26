@@ -17,14 +17,18 @@ final class ElementMatcher {
   ///
   /// Each pattern has the same number of [modules]. The cost is the sum of the squares of the differences, in modules.
   /// If [isReversed] is `true`, the patterns start at the last element.
+  ///
+  /// If each difference is [limit] or more, the cost is [limit] and the index has no meaning. A small limit makes the search
+  /// in a long list much faster.
   ({int index, double cost}) best(
     List<List<int>> patterns,
     int first, {
     required int modules,
     bool isReversed = false,
+    double limit = double.infinity,
   }) {
     final widths = _widthsFrom(first, count: patterns.first.length, modules: modules, isReversed: isReversed);
-    var (index, cost) = (0, double.infinity);
+    var (index, cost) = (0, limit);
     for (var i = 0; i < patterns.length; i++) {
       final other = _compare(widths, patterns[i], limit: cost);
       if (other < cost) (index, cost) = (i, other);

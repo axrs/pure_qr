@@ -9,8 +9,8 @@ import 'package:pure_codes/src/core/result.dart';
 abstract final class BarcodeDecoder {
   /// Reads all the barcodes in [image], or only the first one if [stopAtFirst] is `true`.
   ///
-  /// The code can have each direction. The decoder looks only for the [formats], or for all of them if [formats] is
-  /// `null`. Fewer formats give fewer possible errors.
+  /// The code can have each direction. The decoder looks only for the [formats], or for [BarcodeFormat.defaults] if [formats]
+  /// is `null`. Fewer formats give fewer possible errors.
   ///
   /// A UPC-A and an EAN-13 that starts with 0 have the same bars. The result is a UPC-A if [formats] has it.
   ///
@@ -23,7 +23,7 @@ abstract final class BarcodeDecoder {
     bool stopAtFirst = false,
   }) {
     if (failureOfImage<List<BarcodeResult>>(image) case final failure?) return failure;
-    final results = BarcodeScanner(formats ?? BarcodeFormat.values.toSet()).scan(image, stopAtFirst: stopAtFirst);
+    final results = BarcodeScanner(formats ?? BarcodeFormat.defaults).scan(image, stopAtFirst: stopAtFirst);
     return CodeSuccess(stopAtFirst ? results.take(1).toList() : results);
   }
 }

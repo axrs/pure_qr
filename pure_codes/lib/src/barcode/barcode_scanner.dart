@@ -6,12 +6,16 @@ import 'package:pure_codes/src/barcode/barcode_result.dart';
 import 'package:pure_codes/src/barcode/code128_reader.dart';
 import 'package:pure_codes/src/barcode/code39_reader.dart';
 import 'package:pure_codes/src/barcode/code93_reader.dart';
+import 'package:pure_codes/src/barcode/data_bar_joiner.dart';
 import 'package:pure_codes/src/barcode/data_bar_reader.dart';
+import 'package:pure_codes/src/barcode/data_bar_rows.dart';
 import 'package:pure_codes/src/barcode/deblur.dart';
 import 'package:pure_codes/src/barcode/ean_reader.dart';
 import 'package:pure_codes/src/barcode/itf_reader.dart';
 import 'package:pure_codes/src/barcode/line_elements.dart';
+import 'package:pure_codes/src/barcode/line_hit.dart';
 import 'package:pure_codes/src/barcode/line_reading.dart';
+import 'package:pure_codes/src/barcode/pharmacode.dart';
 import 'package:pure_codes/src/barcode/scan_line.dart';
 import 'package:pure_codes/src/core/brightness.dart';
 import 'package:pure_codes/src/core/gray_view.dart';
@@ -24,8 +28,18 @@ int _minLinesOf(BarcodeFormat format) => switch (format) {
   .code39 || .codabar || .itf => 3,
   // The check of this format has only 79 values.
   .dataBar => 3,
+  .pharmacode => 5,
   _ => 2,
 };
+
+/// The smallest number of elements on a line from which the scanner removes the blur.
+const _minSlowElements = 22;
+
+/// The formats whose rows the scanner reads one at a time.
+const _stackedFormats = {BarcodeFormat.dataBarStacked, BarcodeFormat.dataBarExpandedStacked};
+
+/// The formats that have no check on one line.
+const _weakFormats = {..._stackedFormats, BarcodeFormat.pharmacode};
 
 /// The contrasts for [LineElements.find]. The first is for noise, and the second is for thin bars with blur.
 const _contrasts = [0.3, 0.12];
@@ -40,10 +54,7 @@ const _slowWidth = 5;
 /// The smallest code is a Code 128 with one character. It has 25 elements, with a space before it.
 const _minElements = 26;
 
-/// A code on one line, from its first bar to its last bar.
-typedef _Hit = ({BarcodeFormat format, String text, ImagePoint from, ImagePoint to});
-
-typedef _HitsOn = Iterable<_Hit> Function(ScanLine line, GrayView gray);
+typedef _HitsOn = Iterable<LineHit> Function(ScanLine line, GrayView gray);
 
 /// Finds the barcodes of an image with lines in many directions.
 final class BarcodeScanner {
@@ -52,6 +63,11 @@ final class BarcodeScanner {
     : _hasCode128 = formats.contains(BarcodeFormat.code128) || formats.contains(BarcodeFormat.gs1128),
       _hasItf = formats.contains(BarcodeFormat.itf) || formats.contains(BarcodeFormat.itf14),
       _hasDataBar = formats.contains(BarcodeFormat.dataBar) || formats.contains(BarcodeFormat.dataBarExpanded),
+      _minimum = [
+        _minElements,
+        if (formats.any(_stackedFormats.contains)) kMinRowElements,
+        if (formats.contains(BarcodeFormat.pharmacode)) kMinPharmacodeElements,
+      ].reduce(math.min),
       _eanFormats = {
         // A UPC-A is an EAN-13. For a UPC-E, the scanner must know that the bars are not a part of an EAN-13.
         if (formats.any(const {BarcodeFormat.ean13, BarcodeFormat.upcA, BarcodeFormat.upcE}.contains)) .ean13,
@@ -64,6 +80,9 @@ final class BarcodeScanner {
   final bool _hasCode128;
   final bool _hasItf;
   final bool _hasDataBar;
+
+  /// The number of elements of the smallest code of the [formats], with the space before it.
+  final int _minimum;
 
   /// The kinds that [readEan] looks for.
   final Set<BarcodeFormat> _eanFormats;
@@ -82,15 +101,15 @@ final class BarcodeScanner {
 
   /// Returns the codes, if [hitsOn] finds the codes on a line.
   List<BarcodeResult> _scanLines(GrayView gray, _HitsOn hitsOn, {required bool stopAtFirst}) {
-    final groups = <List<_Hit>>[];
+    final groups = <List<LineHit>>[];
     final spacing = spacingOf(gray.width, gray.height);
     for (final line in scanLinesOf(gray.width, gray.height)) {
       for (final hit in hitsOn(line, gray)) {
-        _addTo(groups, hit, spacing: spacing);
+        _addTo(groups, hit.format == .pharmacode ? orderedPharmacode(hit) : hit, spacing: spacing);
       }
       if (stopAtFirst && groups.any(_isCertain)) break;
     }
-    final read = groups.where((group) => group.length >= _minLinesOf(group.first.format)).toList();
+    final read = _codesOf(groups);
     return [
       for (final group in read)
         if (formats.contains(group.first.format) && !read.any((other) => _isPartOf(group.first, other.first)))
@@ -98,37 +117,52 @@ final class BarcodeScanner {
     ];
   }
 
+  /// Returns the groups with a sufficient number of lines. The rows of a stacked code become one group.
+  List<List<LineHit>> _codesOf(List<List<LineHit>> groups) {
+    final clear = groups.where((group) => group.length >= _minLinesOf(group.first.format)).toList();
+    bool isRow(List<LineHit> group) => _stackedFormats.contains(group.first.format);
+    bool isPharmacode(List<LineHit> group) => group.first.format == .pharmacode;
+    final others = [
+      ...clear.where((group) => !isRow(group) && !isPharmacode(group)),
+      ...joinRows(clear.where(isRow).toList()),
+    ];
+    return [...others, ...pharmacodesOf(clear.where(isPharmacode).toList(), others: others)];
+  }
+
   /// Returns `true` if the other lines cannot show that [group] is only a part of a different code.
-  bool _isCertain(List<_Hit> group) =>
+  bool _isCertain(List<LineHit> group) =>
       group.length >= _minLinesOf(group.first.format) &&
-      !const {BarcodeFormat.upcE, BarcodeFormat.itf}.contains(group.first.format) &&
+      !const {
+        BarcodeFormat.upcE,
+        BarcodeFormat.itf,
+        ..._weakFormats,
+      }.contains(group.first.format) &&
       formats.contains(group.first.format);
 
-  Iterable<_Hit> _hitsOn(ScanLine line, GrayView gray) {
+  Iterable<LineHit> _hitsOn(ScanLine line, GrayView gray) {
     final values = line.read(gray);
-    for (final contrast in _contrasts) {
-      final hits = _readElements(.find(values, contrast: contrast), line);
-      if (hits.isNotEmpty) return hits;
-    }
-    return const [];
+    return _firstCertain([
+      for (final contrast in _contrasts) () => _readElements(.find(values, contrast: contrast), line),
+    ]);
   }
 
-  Iterable<_Hit> _hitsOnBlurred(ScanLine line, GrayView gray) {
+  Iterable<LineHit> _hitsOnBlurred(ScanLine line, GrayView gray) {
     final values = line.read(gray, width: _slowWidth);
     final elements = LineElements.find(values, contrast: _contrasts.last);
-    if (elements.length < _minElements) return const [];
-    final hits = _readElements(elements, line);
-    if (hits.isNotEmpty) return hits;
-    for (final blur in _blurs) {
-      final sharp = deblur(values, sigma: blur * moduleOf(elements));
-      final hits = _readElements(.find(sharp, contrast: _deblurredContrast), line);
-      if (hits.isNotEmpty) return hits;
-    }
-    return const [];
+    // Many lines of an image have some edges, so do this slow work only for a line that can have a full code or row.
+    if (elements.length < _minSlowElements) return const [];
+    return _firstCertain([
+      () => _readElements(elements, line),
+      for (final blur in _blurs)
+        () => _readElements(
+          .find(deblur(values, sigma: blur * moduleOf(elements)), contrast: _deblurredContrast),
+          line,
+        ),
+    ]);
   }
 
-  List<_Hit> _readElements(LineElements elements, ScanLine line) {
-    if (elements.length < _minElements) return const [];
+  List<LineHit> _readElements(LineElements elements, ScanLine line) {
+    if (elements.length < _minimum) return const [];
     final reversed = elements.reversed;
     final end = elements.edges.last;
     return [
@@ -150,11 +184,16 @@ final class BarcodeScanner {
   }
 
   Iterable<LineReading> _readingsOf(LineElements elements) sync* {
-    for (var first = 1; first + _minElements <= elements.length; first += 2) {
+    for (var first = 1; first + _minimum <= elements.length; first += 2) {
       // A code starts with a thin bar or with a thin space.
       final thin = math.min(elements.widthOf(first), elements.widthOf(first + 1));
       final isStart = elements.widthOf(first - 1) >= 3 * thin;
-      final reading = (isStart ? _readingAt(elements, first) : null) ?? _dataBarAt(elements, first);
+      final hasSpace = first + _minElements <= elements.length;
+      final reading =
+          (isStart && hasSpace ? _readingAt(elements, first) : null) ??
+          _dataBarAt(elements, first) ??
+          _rowAt(elements, first) ??
+          (formats.contains(BarcodeFormat.pharmacode) ? readPharmacode(elements, first) : null);
       if (reading == null) continue;
       yield _withFormat(reading);
       first += reading.count - 1;
@@ -166,6 +205,11 @@ final class BarcodeScanner {
     return (formats.contains(BarcodeFormat.dataBar) ? readDataBar(elements, first) : null) ??
         (formats.contains(BarcodeFormat.dataBarExpanded) ? readDataBarExpanded(elements, first) : null);
   }
+
+  /// Reads one row of a stacked code.
+  LineReading? _rowAt(LineElements elements, int first) =>
+      (formats.contains(BarcodeFormat.dataBarStacked) ? readStackedRow(elements, first) : null) ??
+      (formats.contains(BarcodeFormat.dataBarExpandedStacked) ? readExpandedRow(elements, first) : null);
 
   LineReading? _readingAt(LineElements elements, int first) =>
       // The first space of a Code 128, an EAN and a UPC has one module.
@@ -192,12 +236,26 @@ final class BarcodeScanner {
   }
 }
 
+/// Returns the hits of the first of the [attempts] that finds a code with a check.
+///
+/// A row of a stacked code and a Pharmacode have no check on one line. They can be a part of a code that the next attempt
+/// reads, so they do not stop the search. Without a better result, the function returns the first of them.
+List<LineHit> _firstCertain(Iterable<List<LineHit> Function()> attempts) {
+  var weak = const <LineHit>[];
+  for (final attempt in attempts) {
+    final hits = attempt();
+    if (hits.any((hit) => !_weakFormats.contains(hit.format))) return hits;
+    if (weak.isEmpty) weak = hits;
+  }
+  return weak;
+}
+
 /// Returns `true` if [hit] is only the first part of the code [other].
 ///
 /// A line that is not parallel to the code can go out of it before the last bar. After the guard in the middle of an
 /// EAN-13, the bars before that position are the same as those of a UPC-E. In an Interleaved 2 of 5, some digits look like
 /// the end of the code.
-bool _isPartOf(_Hit hit, _Hit other) => switch (hit.format) {
+bool _isPartOf(LineHit hit, LineHit other) => switch (hit.format) {
   .upcE => other.format == .ean13 && hit.text.substring(1, 7) == other.text.substring(1, 7),
   .itf =>
     (other.format == .itf || other.format == .itf14) &&
@@ -210,9 +268,9 @@ bool _isPartOf(_Hit hit, _Hit other) => switch (hit.format) {
 ///
 /// The middle of each line is near the axis of the code between its first and its last bar. Thus the middles of the
 /// lines through one code are near each other, for each direction of the lines.
-void _addTo(List<List<_Hit>> groups, _Hit hit, {required double spacing}) {
+void _addTo(List<List<LineHit>> groups, LineHit hit, {required double spacing}) {
   final reach = math.max(4 * spacing, 0.15 * distanceBetween(hit.from, hit.to));
-  bool isNear(_Hit other) => distanceBetween(_middleOf(hit), _middleOf(other)) <= reach;
+  bool isNear(LineHit other) => distanceBetween(middleOf(hit), middleOf(other)) <= reach;
   final near = [
     for (final group in groups)
       if (group.first.text == hit.text && group.first.format == hit.format && group.any(isNear)) group,
@@ -222,16 +280,14 @@ void _addTo(List<List<_Hit>> groups, _Hit hit, {required double spacing}) {
     ..add([for (final group in near) ...group, hit]);
 }
 
-ImagePoint _middleOf(_Hit hit) => (x: (hit.from.x + hit.to.x) / 2, y: (hit.from.y + hit.to.y) / 2);
-
-BarcodeResult _resultOf(List<_Hit> hits) {
+BarcodeResult _resultOf(List<LineHit> hits) {
   // The direction from the top to the bottom, for a reader for whom the code goes from left to right.
   final (dx, dy) = hits
       .map((hit) => (hit.to.x - hit.from.x, hit.to.y - hit.from.y))
       .reduce(
         (a, b) => (a.$1 + b.$1, a.$2 + b.$2),
       );
-  double depthOf(_Hit hit) => _middleOf(hit).y * dx - _middleOf(hit).x * dy;
+  double depthOf(LineHit hit) => middleOf(hit).y * dx - middleOf(hit).x * dy;
   final sorted = [...hits]..sort((a, b) => depthOf(a).compareTo(depthOf(b)));
   return BarcodeResult(
     format: hits.first.format,

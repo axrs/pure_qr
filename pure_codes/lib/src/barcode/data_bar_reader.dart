@@ -28,7 +28,7 @@ const _omniElements = 45;
 const _minElements = 45;
 
 /// A finder pattern on a line: its number, the size of a module, and the width that the ink adds to a bar.
-typedef _Finder = ({int index, double module, double gain});
+typedef DataBarFinder = ({int index, double module, double gain});
 
 /// Returns `true` if the elements from [first] can be the start of a GS1 DataBar. This check is fast.
 ///
@@ -49,26 +49,38 @@ bool canBeDataBar(LineElements elements, int first) {
 /// Reads the GS1 DataBar Omnidirectional whose first bar is the element [first]. Returns `null` if there is none.
 LineReading? readDataBar(LineElements elements, int first) {
   if (first + _omniElements > elements.length) return null;
-  final left = _finderOn(elements, first + _finderAt, patterns: kDataBarFinders);
+  final left = dataBarFinderOn(elements, first + _finderAt, patterns: kDataBarFinders);
   if (left == null) return null;
-  final right = _finderOn(elements, first + 30, patterns: kDataBarFinders, isReversed: true);
+  final right = dataBarFinderOn(elements, first + 30, patterns: kDataBarFinders, isReversed: true);
   if (right == null) return null;
-  final values = <int>[];
-  for (final (at, finder, isOutside, isReversed) in [
-    (1, left, true, false),
-    (14, left, false, true),
-    (35, right, true, true),
-    (22, right, false, false),
-  ]) {
-    final modules = isOutside ? kDataBarOutsideModules : kDataBarInsideModules;
-    final patterns = isOutside ? kDataBarOutside : kDataBarInside;
-    final value = _valueAt(elements, first + at, finder, patterns: patterns, modules: modules, isReversed: isReversed);
-    if (value == null) return null;
-    values.add(value);
-  }
+  final values = [
+    for (final (at, finder, isOutside, isReversed) in [
+      (1, left, true, false),
+      (14, left, false, true),
+      (35, right, true, true),
+      (22, right, false, false),
+    ])
+      ?_omniValueAt(elements, first + at, finder, isOutside: isOutside, isReversed: isReversed),
+  ];
+  if (values.length < 4) return null;
   final text = dataBarDigitsOf(values, left: left.index, right: right.index);
   return text == null ? null : (format: .dataBar, text: text, first: first, count: _omniElements);
 }
+
+int? _omniValueAt(
+  LineElements elements,
+  int first,
+  DataBarFinder finder, {
+  required bool isOutside,
+  required bool isReversed,
+}) => dataBarValueAt(
+  elements,
+  first,
+  finder,
+  patterns: isOutside ? kDataBarOutside : kDataBarInside,
+  modules: isOutside ? kDataBarOutsideModules : kDataBarInsideModules,
+  isReversed: isReversed,
+);
 
 /// Reads the GS1 DataBar Expanded whose first bar is the element [first]. Returns `null` if there is none.
 LineReading? readDataBarExpanded(LineElements elements, int first) {
@@ -97,23 +109,25 @@ LineReading? readDataBarExpanded(LineElements elements, int first) {
 /// Returns the first element of a [pair] of characters with a finder pattern between them.
 int _pairStart(int first, int pair) => first + 1 + pair * (2 * _characterElements + _finderElements);
 
-_Finder? _expandedFinderAt(LineElements elements, int first, int pair) => _finderOn(
+DataBarFinder? _expandedFinderAt(LineElements elements, int first, int pair) => dataBarFinderOn(
   elements,
   _pairStart(first, pair) + _characterElements,
   patterns: kExpandedFinders,
   isReversed: pair.isOdd,
 );
 
-int? _expandedValueAt(LineElements elements, int first, _Finder finder, {required int position}) => _valueAt(
-  elements,
-  _pairStart(first, position ~/ 2) + (position.isOdd ? _characterElements + _finderElements : 0),
-  finder,
-  patterns: kExpandedCharacters,
-  modules: kExpandedModules,
-  isReversed: position.isOdd,
-);
+int? _expandedValueAt(LineElements elements, int first, DataBarFinder finder, {required int position}) =>
+    dataBarValueAt(
+      elements,
+      _pairStart(first, position ~/ 2) + (position.isOdd ? _characterElements + _finderElements : 0),
+      finder,
+      patterns: kExpandedCharacters,
+      modules: kExpandedModules,
+      isReversed: position.isOdd,
+    );
 
-_Finder? _finderOn(
+/// Returns the finder pattern whose first element is [first], or `null` if there is none.
+DataBarFinder? dataBarFinderOn(
   LineElements elements,
   int first, {
   required List<List<int>> patterns,
@@ -121,7 +135,7 @@ _Finder? _finderOn(
 }) {
   if (first + _finderElements > elements.length) return null;
   final module = elements.spanOf(first, _finderElements) / kDataBarFinderModules;
-  _Finder? best;
+  DataBarFinder? best;
   var bestCost = _maxCost;
   final isBarFirst = first.isOdd;
   final bars = [for (var i = isBarFirst ? 0 : 1; i < _finderElements; i += 2) i];
@@ -140,10 +154,11 @@ _Finder? _finderOn(
   return best;
 }
 
-int? _valueAt(
+/// Returns the value of the character whose first element is [first], or `null` if there is none.
+int? dataBarValueAt(
   LineElements elements,
   int first,
-  _Finder finder, {
+  DataBarFinder finder, {
   required List<List<int>> patterns,
   required int modules,
   required bool isReversed,
@@ -154,6 +169,6 @@ int? _valueAt(
   final (:index, :cost) = ElementMatcher(
     elements,
     gain: finder.gain,
-  ).best(patterns, first, modules: modules, isReversed: isReversed);
-  return cost > _maxCost ? null : index;
+  ).best(patterns, first, modules: modules, isReversed: isReversed, limit: _maxCost);
+  return cost >= _maxCost ? null : index;
 }

@@ -46,9 +46,30 @@ enum BarcodeFormat implements CodeFormat {
   /// GS1 DataBar Expanded: a text with application identifiers, for example a product with its weight or its date.
   ///
   /// The text has the same form as for [gs1128].
-  dataBarExpanded(quietZone: 1);
+  dataBarExpanded(quietZone: 1),
+
+  /// GS1 DataBar Stacked: a [dataBar] in two rows, for example on fruit.
+  ///
+  /// With a height of 30 modules or more, it is the Stacked Omnidirectional, which a scanner can read at each angle. A
+  /// smaller height gives the small form, for which the code must be almost straight.
+  dataBarStacked(quietZone: 1),
+
+  /// GS1 DataBar Expanded Stacked: a [dataBarExpanded] with 4 characters in each row.
+  dataBarExpandedStacked(quietZone: 1),
+
+  /// Pharmacode with one track: a number from 3 to 131070, on the packages of medicines.
+  ///
+  /// It has no check and no start. **A decoder looks for it only if you ask for it.** Other printed lines can look
+  /// the same. The decoder reads it from left to right, or from top to bottom, and needs 4 bars: a number of 15 or more.
+  pharmacode(quietZone: 12);
 
   const BarcodeFormat({required this.quietZone});
+
+  /// All the formats that a decoder can recognize with safety: all of them without [pharmacode].
+  static const Set<BarcodeFormat> defaults = {
+    code128, gs1128, ean13, ean8, upcA, upcE, code39, code93, itf14, itf, codabar, //
+    dataBar, dataBarExpanded, dataBarStacked, dataBarExpandedStacked,
+  };
 
   /// The number of light modules that the code needs at the left and at the right.
   final int quietZone;
