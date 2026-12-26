@@ -144,7 +144,7 @@ The same photos of the later formats:
 
 - **Stacked GS1 DataBar:** each row must be visible, so damage has a larger effect than on one high row. No text was wrong.
 - **Pharmacode:** the photos had 160 wrong numbers, most of them from a code with a hidden or damaged part: the rest is then a
-  shorter number, and there is no check that shows it. The number of a code that is upside down counts as correct here. In 562
+  shorter number, and there is no check that shows it. The number of a code that is upside down counts as correct here. In 536
   real photos with no Pharmacode, the decoder found one in 13 of them (2%).
 
 **GS1 DataBar:** the modules are identical with those of 13 published examples, from the standard ISO/IEC 24724, the GS1 General
@@ -153,7 +153,7 @@ this encoder and this decoder agree with each other.
 
 The stacked forms are identical with 21 published examples, row for row, and the decoder reads all of them.
 
-**Real photos:** the 562 images of BoofCV are for QR codes, but some of them also show a product. The decoder found a barcode
+**Real photos:** the 536 images of BoofCV are for QR codes, but some of them also show a product. The decoder found a barcode
 in 5 of them: a UPC-A on a box, and the same UPC-E on a can in 4 photos. In the two photos that a person examined, one of each
 code, the text agrees with the printed digits. Nobody counted the barcodes that the decoder did not find. There is no test
 yet with real photos of the other formats. The stacked GS1 DataBar gave no wrong read in these photos.

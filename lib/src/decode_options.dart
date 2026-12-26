@@ -92,3 +92,9 @@ class QrDecodeOptions {
   /// labels with the same text give two results.
   final bool uniqueOnly;
 }
+
+/// The short form of [QrDecodeOptions.stopAtFirst] for `QrDecoder.decode`.
+extension StopAtFirst on QrDecodeOptions {
+  /// Returns the same options, with a [QrDecodeOptions.stopAtFirst] of `true`.
+  QrDecodeOptions withStopAtFirst() => .new(resultImage: resultImage, stopAtFirst: true, uniqueOnly: uniqueOnly);
+}

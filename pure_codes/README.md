@@ -50,7 +50,7 @@ The decoder does not give a code of a disabled kind. The time for a simulated im
 | `{.ring}` | 67 ms | 11 ms |
 | `{.ean13, .dataMatrix}` | 60 ms | 9 ms |
 
-A photo with much detail needs more time than these images. For the 562 photos of BoofCV, which have up to 12 megapixels, a
+A photo with much detail needs more time than these images. For the 536 photos of BoofCV, which have up to 12 megapixels, a
 scan for all the kinds needs 1.2 s on average, with 8 photos at the same time.
 
 - The decoders share the work that they have in common: the gray image, its smaller copies, the dark areas and the lines. The
@@ -61,6 +61,25 @@ scan for all the kinds needs 1.2 s on average, with 8 photos at the same time.
 - For one family of codes, `BarcodeDecoder`, `AztecDecoder`, `DataMatrixDecoder`, `Pdf417Decoder`,
   `MaxiCodeDecoder`, `ArucoDecoder` and `RingDecoder` give more details in their results.
 - This package does not read QR codes. Use pure_qr for them.
+
+## The same usage as pure_qr
+
+The two packages do not need each other, but a code of the one works as a code of the other:
+
+| Step | pure_qr | pure_codes |
+|---|---|---|
+| Encode | `encodeQR(text: …)`, `encodeMicroQr(text: …)`, `encodeRmqr(text: …)` | `encodeAztec(text: …)`, `encodeBarcode(text: …, format: …)` and the others |
+| Draw | `toSvg()`, `toImage()`, `toBitmap()` | `toSvg()`, `toImage()`, `toBitmap()` |
+| Read | `QrDecoder.decode(image, stopAtFirst: …)` | `CodeDecoder.decode(image, stopAtFirst: …)` |
+| Use a result | `text`, `corners` | `text`, `corners`, `format` |
+| Find a problem | `QrResult`: `QrSuccess` or `QrFailure` | `CodeResult`: `CodeSuccess` or `CodeFailure` |
+
+- The pixels are a `QrImage` in pure_qr and a `CodeImage` in pure_codes, with the same fields.
+- The two packages have a `Bitmap`, an `ErrorCorrection` and an `ImageFormat`. If one file uses both packages, give one of
+  them a prefix: `import 'package:pure_codes/pure_codes.dart' as codes;`.
+- `QrDecoder` returns one result for each text. To get two labels with the same text, use
+  `QrDecodeOptions(uniqueOnly: false)`. The decoders of pure_codes always return the two.
+- Only pure_qr has styles, PNG files and a background worker.
 
 ## Barcodes
 

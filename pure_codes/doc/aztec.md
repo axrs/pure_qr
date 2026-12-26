@@ -35,7 +35,7 @@ tickets of trains and airlines. The format is standard, but no test used a diffe
   [barcode](https://pub.dev/packages/barcode) 2.2.9 for 178 texts with 25 sizes. For the sizes 67 and 131, that package does
   not draw the outer lines of the reference grid. All the other modules are identical.
 - **Decoder:** it reads 240 of 240 codes of that package.
-- **False reads:** 0 in 562 real photos with QR codes, and 0 wrong texts in all the simulated photos.
+- **False reads:** 0 in 536 real photos with QR codes, and 0 wrong texts in all the simulated photos.
 
 No test uses a photo of a printed Aztec code. The table has the part of simulated photos that the decoders read, with 12 photos
 for each value. The codes have the same text with 86 characters, almost the same error correction, and the same area of paper.

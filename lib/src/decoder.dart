@@ -19,8 +19,8 @@ class QrDecoder {
   /// can read. The decoder skips a code that it cannot read.
   ///
   /// The [options] can stop at the first code, which is much faster for one code. They can also return each text only
-  /// one time, which is the default, and ask for an image of each code. Use one [state] for many images to use its
-  /// buffers again.
+  /// one time, which is the default, and ask for an image of each code. A [stopAtFirst] of `true` is a short form of the
+  /// option with the same name. Use one [state] for many images to use its buffers again.
   ///
   /// The result is a [QrFailure] if the options are not valid, if the data of the image is too short, or if the image is
   /// too small.
@@ -28,8 +28,10 @@ class QrDecoder {
     QrImage image, {
     QrDecoderState? state,
     QrDecodeOptions options = const QrDecodeOptions(),
+    bool stopAtFirst = false,
   }) {
     if (_failureOf(image, options) case final failure?) return failure;
+    if (stopAtFirst && !options.stopAtFirst) return decode(image, state: state, options: options.withStopAtFirst());
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
     final buffers = state ?? QrDecoderState();
     final binarized = Binarizer.measure(image, state: buffers);

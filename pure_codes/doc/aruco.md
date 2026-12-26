@@ -32,7 +32,7 @@ A marker has only a number. The program uses the number and the four corners, fo
   can repair in each dictionary: 1, 3 and 6.
 - **AprilTag tables:** all 652 tags come from the source of AprilTag 3. The smallest distances are 11, 9 and 5 cells, as in the
   names of the families.
-- **False reads:** 1 in 562 real photos with QR codes. It is an `aruco4x4`. There was no false AprilTag.
+- **False reads:** 1 in 536 real photos with QR codes. It is an `aruco4x4`. There was no false AprilTag.
 - **Wrong numbers:** 0 in all the simulated photos.
 
 No test uses a photo of a printed marker. The table has the part of simulated photos that the decoder reads, with 12 photos for

@@ -2,8 +2,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/bitmap_image.dart';
 import 'package:pure_qr/src/code_layout.dart';
+import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/info.dart';
+
+/// The width of the quiet zone that the standard needs, in modules.
+const _standardBorder = 4;
 
 /// The part of a QR code that a module belongs to.
 ///
@@ -99,6 +104,17 @@ final class QrSymbol {
     final framed = _modules.border(size: math.max(0, border), v: false);
     return scale > 1 ? framed.scale(factor: scale) : framed;
   }
+
+  /// Returns the code as an image that `QrDecoder` can read, with [scale] pixels for each module.
+  ///
+  /// The quiet zone of [border] modules has the width that the standard needs. For a code with colors, use `QrRaster`.
+  QrImage toImage({int border = _standardBorder, int scale = 8}) =>
+      imageOfBitmap(toBitmap(border: border, scale: scale));
+
+  /// Returns the code as black and white SVG text, with a quiet zone of [border] modules.
+  ///
+  /// One unit of the drawing is one module. For a code with a style, use `QrSvg`.
+  String toSvg({int border = _standardBorder}) => svgOfBitmap(toBitmap(border: border));
 
   bool _isInside(int x, int y) => x >= 0 && y >= 0 && x < size && y < size;
 }

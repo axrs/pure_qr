@@ -1,14 +1,9 @@
-## 2.3.0
-
-- feature: decode faster, and read the same codes
-
-## 2.2.1
-
-- fix: read the brightness on the web as on the other platforms
-
 ## 2.2.0
 
 - feature: generate and read Micro QR and rMQR codes
+- fix: read the brightness on the web as on the other platforms
+- feature: decode faster, and read the same codes
+- feature: give QR codes the same corners, images and SVG as the other codes
 
 ## 2.1.0
 

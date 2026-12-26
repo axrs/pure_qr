@@ -454,7 +454,8 @@ a negative quiet zone, is an `invalidOptions` failure.
 The [`site`](site) folder has a web page that makes styled codes. Pick the content, a ready-made style, the shapes,
 the colors, a logo or a picture, then download the code as SVG or PNG. The page checks each code with
 `QrStyleCheck`. It is pure Dart, compiled to JavaScript, and runs in the browser, so nothing that a person types
-leaves the page. The page also reads codes with the camera of the device, and lists them. Run `task site`, then serve `site/build` with any static web server.
+leaves the page. The page also makes each code of pure_codes, Micro QR and rMQR as SVG or PNG, with the text below a
+barcode, and reads codes with the camera of the device. Run `task site`, then serve `site/build` with any static web server.
 
 ### Wi-Fi, contacts and other content
 
@@ -797,17 +798,17 @@ implemented in the same way.
 | `QrPicture`, `QrCellColors` | A picture that shows through a styled code, and a fill with one color for each module |
 | `QrStyleCheck`, `QrStyleIssue`, `QrStyleWarning` | The problems that make a styled code hard to scan |
 | `QrPng` | A styled code, or a `QrImage`, as a PNG file: `render`, `encode` |
-| `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
+| `QrSymbol`, `QrModuleRole`, `QrBlock` | The encoded code: `toBitmap`, `toImage`, `toSvg`, `isDark`, `roleAt`, `codeWordAt`, `blockAt`, `blocks` |
 | `QrCodec` | `encode` and `decode` as methods, which a test can replace |
 | `QrOpts` | The options of `encodeQR` |
 | `QrPayload`, `QrWifiSecurity` | The text of a Wi-Fi network, a message, a call, an email, a map position, a contact or an event |
 | `Bitmap` | A grid of modules: `get`, `width`, `height`, `scale`, `border`, `toASCII`, and `parse` to read `toString` |
 | `QrImage` | The pixels to decode: `width`, `height`, `data`, `format`, `bytesPerRow`, `pixelStride` |
 | `QrDecoder` | Decodes the codes of an image (`decode`), or the modules of one code (`decodeBitmap`) |
-| `QrDecodeResult` | `text`, `bounds`, `points`, `version`, `size`, `ecc`, `mask`, `moduleSize`, `resultImage` |
+| `QrDecodeResult` | `text`, `corners`, `bounds`, `points`, `version`, `size`, `ecc`, `mask`, `moduleSize`, `resultImage` |
 | `QrDecodeOptions`, `QrResultImageOptions` | Choose which codes to return, and ask for an image of the code |
 | `QrResultImage` | The image of the code, and its `sourceRect` in the source |
-| `encodeMicroQr`, `encodeRmqr`, `CompactQrSymbol` | Encode text to a Micro QR code or an rMQR code: `toBitmap`, `toSvg`, `isDark` |
+| `encodeMicroQr`, `encodeRmqr`, `CompactQrSymbol` | Encode text to a Micro QR code or an rMQR code: `toBitmap`, `toImage`, `toSvg`, `isDark` |
 | `CompactQrDecoder`, `CompactQrResult`, `CompactQrFormat` | Decodes the Micro QR codes and rMQR codes of an image |
 | `QrDecoderState` | Buffers to reuse between decodes |
 | `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `dispose` |

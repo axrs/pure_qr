@@ -41,7 +41,7 @@ scanner.
 
 - **Encoder:** the modules are identical with those of 4 codes from the tests of the independent encoder
   [Zint](https://github.com/zint/zint), for the modes 2, 3, 4 and 5.
-- **False reads:** 0 in 562 real photos with QR codes, and 0 wrong texts in all the simulated photos.
+- **False reads:** 0 in 536 real photos with QR codes, and 0 wrong texts in all the simulated photos.
 
 No test uses a photo of a printed MaxiCode. The table has the part of simulated photos that the decoder read, with 12 photos for
 each value. The codes have the same text with 86 characters and the same area of paper.

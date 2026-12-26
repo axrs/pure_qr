@@ -144,7 +144,7 @@ List<ScanHit> scanFrame(Uint8List rgba, {required int width, required int height
   return [
     if (groups.contains(ScanGroup.qr))
       for (final code in QrDecoder.decode(image).valueOrNull ?? const <QrDecodeResult>[])
-        ScanHit(group: ScanGroup.qr, kind: 'QR code', text: code.text, corners: _outlineOf(code)),
+        ScanHit(group: ScanGroup.qr, kind: 'QR code', text: code.text, corners: code.corners),
     if (groups.contains(ScanGroup.compact))
       for (final code in CompactQrDecoder.decode(image).valueOrNull ?? const <CompactQrResult>[])
         ScanHit(
@@ -173,32 +173,6 @@ Iterable<ScanHit> _othersOf(
       corners: code.corners,
     );
   }
-}
-
-/// Returns the corners of a QR code, from the centers of its three finder patterns, as `QrDecodeResult.bounds` does.
-///
-/// The other point of a result can be the center of an alignment pattern or the fourth corner, so it is not useful here.
-List<({double x, double y})> _outlineOf(QrDecodeResult code) {
-  final QrDecodeResult(:bounds, :points, :size) = code;
-  if (points.length < 4) {
-    return [
-      (x: bounds.minX, y: bounds.minY),
-      (x: bounds.maxX, y: bounds.minY),
-      (x: bounds.maxX, y: bounds.maxY),
-      (x: bounds.minX, y: bounds.maxY),
-    ];
-  }
-  final [topLeft, topRight, _, bottomLeft] = points.take(4).toList();
-  // The center of a finder pattern is 3.5 modules from the edges of the code.
-  double at(double start, double right, double down, {required int column, required int row}) =>
-      start + ((right - start) * (column - 3.5) + (down - start) * (row - 3.5)) / (size - 7);
-  return [
-    for (final (column, row) in [(0, 0), (size, 0), (size, size), (0, size)])
-      (
-        x: at(topLeft.x, topRight.x, bottomLeft.x, column: column, row: row),
-        y: at(topLeft.y, topRight.y, bottomLeft.y, column: column, row: row),
-      ),
-  ];
 }
 
 /// The codes that the camera saw, one for each kind and text.

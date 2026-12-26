@@ -12,7 +12,7 @@ export 'src/compact/compact_symbol.dart';
 export 'src/compact/compact_version.dart' show CompactQrFormat;
 export 'src/compact/encode_compact.dart';
 export 'src/debug.dart' show qrDebugEnabled, qrLog, qrLogVerbose;
-export 'src/decode_options.dart';
+export 'src/decode_options.dart' hide StopAtFirst;
 export 'src/decode_result.dart';
 export 'src/decoder.dart';
 export 'src/decoder_state.dart' show QrDecoderState;

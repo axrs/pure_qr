@@ -1,7 +1,9 @@
 import 'dart:math' as math;
 
 import 'package:pure_qr/src/bitmap.dart';
+import 'package:pure_qr/src/bitmap_image.dart';
 import 'package:pure_qr/src/compact/compact_version.dart';
+import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/info.dart';
 
 /// The width of the quiet zone that the standards need, in modules.
@@ -41,16 +43,10 @@ final class CompactQrSymbol {
     return scale > 1 ? framed.scale(factor: scale) : framed;
   }
 
+  /// Returns the code as an image that `CompactQrDecoder` can read, with [scale] pixels for each module.
+  QrImage toImage({int border = _defaultBorder, int scale = 8}) =>
+      imageOfBitmap(toBitmap(border: border, scale: scale));
+
   /// Returns the code as SVG text, with a quiet zone of [border] modules. One unit of the drawing is one module.
-  String toSvg({int border = _defaultBorder}) {
-    final side = math.max(0, border);
-    final (w, h) = (width + 2 * side, height + 2 * side);
-    final path = [
-      for (var y = 0; y < height; y++)
-        for (var x = 0; x < width; x++)
-          if (isDark(x: x, y: y)) 'M${x + side} ${y + side}h1v1h-1z',
-    ].join();
-    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 $w $h" shape-rendering="crispEdges">'
-        '<path fill="#fff" d="M0 0h${w}v${h}H0z"/><path d="$path"/></svg>';
-  }
+  String toSvg({int border = _defaultBorder}) => svgOfBitmap(toBitmap(border: border));
 }

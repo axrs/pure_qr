@@ -38,7 +38,7 @@ scanner.
   [barcode](https://pub.dev/packages/barcode) 2.2.9 for 23 of the 24 squares. For the size 144, the two packages put the words
   for the error correction in a different order. This decoder reads both. No independent encoder tested the rectangles.
 - **Decoder:** it reads 100 of 100 codes of that package, with 24 sizes.
-- **False reads:** 0 in 562 real photos with QR codes, and 0 wrong texts in all the simulated photos.
+- **False reads:** 0 in 536 real photos with QR codes, and 0 wrong texts in all the simulated photos.
 
 No test uses a photo of a printed Data Matrix. The table has the part of simulated photos that the decoder read, with 12 photos
 for each value. The codes have the same text with 86 characters and the same area of paper as in the

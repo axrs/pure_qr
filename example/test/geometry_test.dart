@@ -12,10 +12,11 @@ void main() {
   for (final (version, text) in [(1, 'box'), (2, 'b' * 24), (7, 'b' * 120)]) {
     test('the corners of a code of version $version are at the edges of its modules', () async {
       final frame = frameWithCode(text);
-      final result = (await decodeFrame(frame, const ScanSettings(useWorker: false))).results.single.qr!;
+      final code = (await decodeFrame(frame, const ScanSettings(useWorker: false))).results.single;
+      final result = code.qr!;
       expect(result.version, version);
 
-      final corners = cornersOf(result);
+      final corners = code.corners;
 
       // The encoder adds a border of 2 modules, and one module is 4 pixels.
       final end = 8.0 + 4 * result.size;

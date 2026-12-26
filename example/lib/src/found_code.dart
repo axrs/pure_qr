@@ -3,7 +3,6 @@ import 'dart:ui';
 import 'package:pure_qr/pure_qr.dart';
 
 import 'code_type.dart';
-import 'geometry.dart';
 
 /// A code of any kind in a frame.
 class FoundCode {
@@ -12,7 +11,12 @@ class FoundCode {
 
   /// Creates a code from the [result] of `QrDecoder` or a `QrWorker`.
   FoundCode.ofQr(QrDecodeResult result)
-    : this(type: CodeType.qr, text: result.text, corners: cornersOf(result), qr: result);
+    : this(
+        type: CodeType.qr,
+        text: result.text,
+        corners: [for (final corner in result.corners) Offset(corner.x, corner.y)],
+        qr: result,
+      );
 
   /// The kind of code.
   final CodeType type;
