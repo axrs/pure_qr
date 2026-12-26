@@ -1,9 +1,5 @@
-import 'package:pure_codes/src/core/bitmap.dart';
 import 'package:pure_codes/src/core/gray_view.dart';
-import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_point.dart';
-import 'package:pure_codes/src/core/measured_image.dart';
-import 'package:pure_codes/src/core/pyramid.dart';
 import 'package:pure_codes/src/core/quad.dart';
 import 'package:pure_codes/src/core/region.dart';
 import 'package:pure_codes/src/core/ring_frame.dart';
@@ -14,6 +10,7 @@ import 'package:pure_codes/src/ring/ring_headers.dart';
 import 'package:pure_codes/src/ring/ring_layout.dart';
 import 'package:pure_codes/src/ring/ring_result.dart';
 import 'package:pure_codes/src/ring/word_reader.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// The smallest side of the region of a code, in pixels.
 const _minCodeSide = 26;
@@ -27,9 +24,6 @@ const _gapDistance = 2;
 /// The score of a header that is almost certainly correct. Pseudorandom modules give up to 0.56.
 const _clearScore = 0.6;
 
-/// One size of the image, in gray and in black and white.
-typedef _View = ({GrayView gray, Bitmap bitmap, int scale});
-
 /// Finds the Ring Codes of one image.
 final class RingScanner {
   /// The corners of the codes that the scanner found, in the pixels of the image.
@@ -38,18 +32,16 @@ final class RingScanner {
   /// Finds the codes one after the other. The scanner looks for the next code only when the caller needs it.
   ///
   /// The scanner uses a smaller copy of the image only if the copy before it has no code.
-  Iterable<RingResult> scan(CodeImage image) sync* {
-    final original = MeasuredImage.of(image);
-    for (final (image: copy, :scale) in pyramidOf(original.gray)) {
-      final measured = scale == 1 ? original : MeasuredImage.of(copy);
-      yield* _scanView((gray: GrayView(copy), bitmap: measured.toBitmap(), scale: scale));
+  Iterable<RingResult> scan(SharedImage image) sync* {
+    for (final view in image.levels) {
+      yield* _scanView(view);
       if (_found.isNotEmpty) return;
     }
   }
 
   /// Reads the codes of one view. If there is no code, the scanner closes the gaps in dark and then in light rings.
-  Iterable<RingResult> _scanView(_View view) sync* {
-    yield* _readRegions(findRegions(view.bitmap, minSide: _minCodeSide, limit: _maxRegions), view);
+  Iterable<RingResult> _scanView(ImageLevel view) sync* {
+    yield* _readRegions(view.regions.largest(minSide: _minCodeSide, limit: _maxRegions), view);
     for (final isDark in const [true, false]) {
       if (_found.isNotEmpty) return;
       final closed = closeGaps(view.bitmap, isDark: isDark, distance: _gapDistance);
@@ -59,7 +51,7 @@ final class RingScanner {
   }
 
   /// Reads the codes whose ring is one of the [regions]. The search for bent sides is slow, so it is the last.
-  Iterable<RingResult> _readRegions(Iterable<Region> regions, _View view) sync* {
+  Iterable<RingResult> _readRegions(Iterable<Region> regions, ImageLevel view) sync* {
     final candidates = [
       for (final region in regions)
         if (quadOf(outlineOf(region)) case final quad?)
@@ -77,7 +69,7 @@ final class RingScanner {
       _found.any((code) => isInQuad(code, (x: point.x * scale, y: point.y * scale)));
 
   /// Returns the code of the first of the [matches] that has a correct text.
-  RingResult? _readFirst(List<HeaderMatch> matches, _View view) {
+  RingResult? _readFirst(List<HeaderMatch> matches, ImageLevel view) {
     for (final match in matches) {
       final content = _readMatch(match, view.gray);
       if (content != null) return _resultOf(match, content, scale: view.scale);

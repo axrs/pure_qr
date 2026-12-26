@@ -30,6 +30,9 @@ Quad? outlineCode(Bitmap bitmap, SolidLines lines, {required bool isDark}) {
   return [for (var i = 1; i <= 4; i++) quad[(nearest + i) % 4]];
 }
 
+/// Some dark cells next to each other in one row.
+typedef _CellRun = ({int row, int first, int last});
+
 /// The area around a code as cells. A cell is dark if one of its pixels has the color of the code.
 final class _Cells {
   _Cells._(this._bitmap, this._isDark, {required this._box, required this._side, required this._reach})
@@ -72,8 +75,13 @@ final class _Cells {
     final colors = Uint8List(_columns * _rows);
     for (var y = _box.top; y <= _box.bottom; y++) {
       final row = (y - _box.top) ~/ _side * _columns;
-      for (var x = _box.left; x <= _box.right; x++) {
-        if (_bitmap.get(x: x, y: y) == _isDark) colors[row + (x - _box.left) ~/ _side] = 1;
+      // Go from run to run, because a run of pixels fills all the cells from its start to its end.
+      for (var x = _box.left; x <= _box.right;) {
+        x += _bitmap.scanRun(x: x, y: y, xEnd: _box.right + 1, v: !_isDark);
+        if (x > _box.right) break;
+        final end = x + _bitmap.scanRun(x: x, y: y, xEnd: _box.right + 1, v: _isDark);
+        colors.fillRange(row + (x - _box.left) ~/ _side, row + (end - 1 - _box.left) ~/ _side + 1, 1);
+        x = end;
       }
     }
     return colors;
@@ -83,11 +91,11 @@ final class _Cells {
   Region? regionFrom(ImagePoint start) {
     final (column, row) = ((start.x - _box.left) ~/ _side, (start.y - _box.top) ~/ _side);
     final seen = Uint8List(_colors.length);
-    final waiting = _darkNear(column, row, seen).toList();
+    final waiting = <_CellRun>[];
+    _addNear((row: row, first: column, last: column), seen, out: waiting);
     if (waiting.isEmpty) return null;
     while (waiting.isNotEmpty) {
-      final cell = waiting.removeLast();
-      waiting.addAll(_darkNear(cell % _columns, cell ~/ _columns, seen));
+      _addNear(waiting.removeLast(), seen, out: waiting);
     }
     return regionIn(
       _bitmap,
@@ -97,16 +105,47 @@ final class _Cells {
     );
   }
 
-  /// Returns the dark cells near a cell that are not in [seen], and adds them to it.
-  List<int> _darkNear(int column, int row, Uint8List seen) {
-    final cells = [
-      for (var y = math.max(0, row - _reach); y <= math.min(_rows - 1, row + _reach); y++)
-        for (var x = math.max(0, column - _reach); x <= math.min(_columns - 1, column + _reach); x++)
-          if (_colors[y * _columns + x] == 1 && seen[y * _columns + x] == 0) y * _columns + x,
-    ];
-    for (final cell in cells) {
-      seen[cell] = 1;
+  /// The first dark cell that is not known yet, from each cell of a row to the right. Each row has one more cell, for its
+  /// end.
+  late final Int32List _next = _firstNext();
+
+  Int32List _firstNext() {
+    final next = Int32List((_columns + 1) * _rows);
+    for (var row = 0; row < _rows; row++) {
+      final start = row * (_columns + 1);
+      next[start + _columns] = start + _columns;
+      for (var column = _columns - 1; column >= 0; column--) {
+        next[start + column] = start + column + 1 - _colors[row * _columns + column];
+      }
     }
-    return cells;
+    return next;
+  }
+
+  /// Adds the dark cells near [run] that are not in [seen] to it and to [out].
+  void _addNear(_CellRun run, Uint8List seen, {required List<_CellRun> out}) {
+    final (:row, :first, :last) = run;
+    final (left, right) = (math.max(0, first - _reach), math.min(_columns - 1, last + _reach));
+    for (var y = math.max(0, row - _reach); y <= math.min(_rows - 1, row + _reach); y++) {
+      final start = y * (_columns + 1);
+      for (var at = _unknownFrom(start + left); at <= start + right; at = _unknownFrom(at)) {
+        // The dark cells next to this cell have the same neighbors, so add all of them as one run.
+        final from = at;
+        while (at <= start + right && _next[at] == at) {
+          seen[at - y] = 1;
+          _next[at] = at + 1;
+          at++;
+        }
+        out.add((row: y, first: from - start, last: at - 1 - start));
+      }
+    }
+  }
+
+  /// Follows the links from the position [at] to a dark cell that is not known, or to the end of the row.
+  int _unknownFrom(int at) {
+    var position = at;
+    while (_next[position] != position) {
+      position = _next[position] = _next[_next[position]];
+    }
+    return position;
   }
 }

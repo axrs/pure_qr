@@ -1,3 +1,7 @@
+## 0.13.0
+
+- feature: scan several times faster, with work that the decoders share
+
 ## 0.12.0
 
 - feature: generate and read stacked GS1 DataBar and Pharmacode

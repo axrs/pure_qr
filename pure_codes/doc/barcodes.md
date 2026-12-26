@@ -145,7 +145,7 @@ The same photos of the later formats:
 - **Stacked GS1 DataBar:** each row must be visible, so damage has a larger effect than on one high row. No text was wrong.
 - **Pharmacode:** the photos had 160 wrong numbers, most of them from a code with a hidden or damaged part: the rest is then a
   shorter number, and there is no check that shows it. The number of a code that is upside down counts as correct here. In 562
-  real photos with no Pharmacode, the decoder found one in 22 of them (4%).
+  real photos with no Pharmacode, the decoder found one in 13 of them (2%).
 
 **GS1 DataBar:** the modules are identical with those of 13 published examples, from the standard ISO/IEC 24724, the GS1 General
 Specifications and the tests of the generator Zint. They do not include a price, or a text with small letters: for these, only
@@ -158,10 +158,8 @@ in 5 of them: a UPC-A on a box, and the same UPC-E on a can in 4 photos. In the 
 code, the text agrees with the printed digits. Nobody counted the barcodes that the decoder did not find. There is no test
 yet with real photos of the other formats. The stacked GS1 DataBar gave no wrong read in these photos.
 
-**Time:** approximately 50 ms for a photo with 0.9 megapixels and a clear code. For the images of BoofCV, which have up to
-12 megapixels, the middle value was 0.6 s and the largest 4.8 s, with 12 images at the same time and 6 formats. Seven
-more formats came after this measurement. With all the 13 formats, the middle value is 1.0 s and the largest 8.6 s. An image with no clear code
-needs the most time. The two stacked formats make a scan of these images with all the formats approximately 30% slower. If you do
-not need them, give the other formats in `formats`.
+**Time:** approximately 24 ms for an image with 1 megapixel and a clear code, with all the formats. For the images of BoofCV,
+which have up to 12 megapixels, the middle value is 0.23 s and the largest 3.6 s, with 6 images at the same time. A photo with
+many edges and no clear code needs the most time, because the decoder then tries to remove blur.
 
 To measure this on your computer, run `task benchmark:barcode`.

@@ -1,6 +1,8 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:pure_codes/src/core/linear_equations.dart';
+import 'package:pure_codes/src/core/median.dart';
 
 /// A measured value `y` at the position `x`.
 typedef Sample = ({double x, double y});
@@ -26,42 +28,77 @@ double valueOf(Curve curve, double x) {
 ///
 /// A sample that is far from the polynomial gets a small weight. Thus damage of up to 40% of a side has little effect.
 /// Returns `null` if there are not sufficient samples.
-Curve? fitCurve(List<Sample> samples, {required int degree}) {
+///
+/// The [start] is the result of [medianLineOf] for the samples, if the caller has it.
+Curve? fitCurve(List<Sample> samples, {required int degree, Curve? start}) {
   if (samples.length < 2 * degree + 4) return null;
-  Curve? curve = _medianLine(samples);
+  Curve? curve = start ?? medianLineOf(samples);
   for (var round = 0; round < _rounds && curve != null; round++) {
-    final current = curve;
-    final errors = [for (final sample in samples) (sample.y - valueOf(current, sample.x)).abs()];
-    final scale = math.max(0.15, 3 * _medianOf(errors));
-    final weights = [for (final error in errors) _weightOf(error / scale)];
-    final equations = LinearEquations(degree + 1);
-    for (final (i, (:x, :y)) in samples.indexed) {
-      equations.add([1, x, if (degree > 1) x * x, if (degree > 2) x * x * x], y, weights[i]);
-    }
-    curve = equations.solve();
+    final next = _improve(curve, samples, degree: degree);
+    if (next != null && _isSame(curve, next)) return next;
+    curve = next;
   }
   return curve;
 }
 
+/// The change of a curve that has no effect, in pixels.
+const _smallChange = 1e-4;
+
+bool _isSame(Curve a, Curve b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if ((a[i] - b[i]).abs() > _smallChange) return false;
+  }
+  return true;
+}
+
+/// Returns the curve for the samples with the weights that their distances from [curve] give.
+Curve? _improve(Curve curve, List<Sample> samples, {required int degree}) {
+  final errors = _errorsOf(curve, samples);
+  final scale = math.max(0.15, 3 * medianOf(.fromList(errors)));
+  // The sums of the powers of the positions, and of the powers multiplied by the values.
+  final powers = Float64List(2 * degree + 1);
+  final products = Float64List(degree + 1);
+  for (var i = 0; i < errors.length; i++) {
+    final (:x, :y) = samples[i];
+    var part = _weightOf(errors[i] / scale);
+    for (var k = 0; k < powers.length; k++, part *= x) {
+      powers[k] += part;
+      if (k <= degree) products[k] += part * y;
+    }
+  }
+  return LinearEquations.ofPowers(powers, products).solve();
+}
+
+Float64List _errorsOf(Curve curve, List<Sample> samples) {
+  final errors = Float64List(samples.length);
+  for (var i = 0; i < errors.length; i++) {
+    final (:x, :y) = samples[i];
+    errors[i] = (y - valueOf(curve, x)).abs();
+  }
+  return errors;
+}
+
 /// Returns the median of the distances between [curve] and the [samples].
-double medianErrorOf(Curve curve, List<Sample> samples) =>
-    _medianOf([for (final sample in samples) (sample.y - valueOf(curve, sample.x)).abs()]);
+double medianErrorOf(Curve curve, List<Sample> samples) => medianOf(_errorsOf(curve, samples));
 
 double _weightOf(double error) {
   final divisor = 1 + error * error;
   return 1 / (divisor * divisor);
 }
 
-double _medianOf(List<double> values) => ([...values]..sort())[values.length ~/ 2];
-
 /// Returns the line with the median of all the slopes. Outliers have almost no effect on it.
-Curve _medianLine(List<Sample> samples) {
-  final slope = _medianOf([
-    for (final (i, a) in samples.indexed)
-      for (var j = i + 1; j < samples.length; j += 3) (samples[j].y - a.y) / (samples[j].x - a.x),
-  ]);
+Curve medianLineOf(List<Sample> samples) {
+  final slopes = <double>[];
+  for (var i = 0; i < samples.length; i++) {
+    final a = samples[i];
+    for (var j = i + 1; j < samples.length; j += 3) {
+      slopes.add((samples[j].y - a.y) / (samples[j].x - a.x));
+    }
+  }
+  final slope = medianOf(.fromList(slopes));
   return [
-    _medianOf([for (final sample in samples) sample.y - slope * sample.x]),
+    medianOf(.fromList([for (final sample in samples) sample.y - slope * sample.x])),
     slope,
   ];
 }

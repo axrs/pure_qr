@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:pure_codes/src/core/gray_view.dart';
 import 'package:pure_codes/src/core/map_fitter.dart';
@@ -140,46 +141,72 @@ bool? _colorOf(int bit) => switch (bit) {
   _ => null,
 };
 
-/// Returns the 144 words of the code on the grid [map]. The [sharpness] removes blur: it is 0 for no change.
-List<int> maxiWordsOn(ModuleMap map, GrayView gray, {required double sharpness}) {
-  final values = _Values({
-    for (final (:row, :column, :x, bit: _) in _modules) (row, column): map.averageAt(gray, x, row.toDouble()),
-  }).sharpened(sharpness);
-  final words = List.filled(144, 0);
-  for (final (:row, :column, x: _, :bit) in _modules) {
-    if (bit >= 0 && values.isDark(row, column)) words[bit ~/ 6] |= 32 >> bit % 6;
+/// The brightness of the modules of a code, with an empty area around the code.
+final class MaxiModules {
+  /// Reads the modules on the grid [map].
+  factory MaxiModules.of(ModuleMap map, GrayView gray) {
+    final values = Float64List(_width * _height)..fillRange(0, _width * _height, double.nan);
+    for (final (:row, :column, :x, bit: _) in _modules) {
+      values[_indexOf(row, column)] = map.averageAt(gray, x, row.toDouble());
+    }
+    return ._(values);
   }
-  return words;
-}
 
-/// The brightness of each module of a code.
-final class _Values {
-  const _Values(this._values);
+  const MaxiModules._(this._values);
 
-  final Map<(int, int), double> _values;
+  static const int _width = kMaxiColumns + 2 * _neighbors;
+  static const int _height = kMaxiRows + 2 * _neighbors;
+
+  /// The rows one after the other. A position with no module is not a number.
+  final Float64List _values;
+
+  static int _indexOf(int row, int column) => (row + _neighbors) * _width + column + _neighbors;
+
+  /// Returns the 144 words of the code. The [sharpness] removes blur: it is 0 for no change.
+  List<int> wordsWith({required double sharpness}) {
+    final values = sharpness == 0 ? this : _sharpened(sharpness);
+    final words = List.filled(144, 0);
+    for (final (:row, :column, x: _, :bit) in _modules) {
+      if (bit >= 0 && values._isDark(_indexOf(row, column))) words[bit ~/ 6] |= 32 >> bit % 6;
+    }
+    return words;
+  }
 
   /// Returns the brightness with a larger difference between each module and the 6 modules around it.
-  _Values sharpened(double sharpness) => _Values({
-    for (final MapEntry(key: (row, column), value: value) in _values.entries)
-      (row, column): value + sharpness * (value - _averageOf(_around(row, column))),
-  });
+  MaxiModules _sharpened(double sharpness) {
+    final sharp = Float64List.fromList(_values);
+    for (final (:row, :column, x: _, bit: _) in _modules) {
+      final index = _indexOf(row, column);
+      sharp[index] += sharpness * (_values[index] - _averageAround(index, isOddRow: row.isOdd));
+    }
+    return ._(sharp);
+  }
 
   /// The rows with an odd number start half a module later, so their neighbors have other columns.
-  List<double> _around(int row, int column) => [
-    ?_values[(row, column - 1)],
-    ?_values[(row, column + 1)],
-    for (final near in const [-1, 1])
-      for (final side in [0, row.isOdd ? 1 : -1]) ?_values[(row + near, column + side)],
-  ];
+  double _averageAround(int index, {required bool isOddRow}) {
+    final side = isOddRow ? 1 : -1;
+    var (sum, count) = (0.0, 0);
+    for (final step in [-1, 1, -_width, side - _width, _width, side + _width]) {
+      final value = _values[index + step];
+      if (value.isNaN) continue;
+      sum += value;
+      count++;
+    }
+    return sum / count;
+  }
 
   /// Compares a module with the modules near it. The light can be different in the parts of the code.
-  bool isDark(int row, int column) {
-    final near = [
-      for (var y = row - _neighbors; y <= row + _neighbors; y++)
-        for (var x = column - _neighbors; x <= column + _neighbors; x++) ?_values[(y, x)],
-    ];
-    return _values[(row, column)]! < (near.reduce(math.min) + near.reduce(math.max)) / 2;
+  bool _isDark(int index) {
+    var (min, max) = (double.infinity, double.negativeInfinity);
+    for (var row = -_neighbors; row <= _neighbors; row++) {
+      final middle = index + row * _width;
+      for (var i = middle - _neighbors; i <= middle + _neighbors; i++) {
+        final value = _values[i];
+        // These are false for a position with no module.
+        if (value < min) min = value;
+        if (value > max) max = value;
+      }
+    }
+    return _values[index] < (min + max) / 2;
   }
 }
-
-double _averageOf(List<double> values) => values.reduce((a, b) => a + b) / values.length;

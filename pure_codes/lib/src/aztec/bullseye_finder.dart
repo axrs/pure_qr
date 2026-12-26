@@ -64,6 +64,8 @@ Iterable<Bullseye> _bullseyesOn(Bitmap bitmap, int y) sync* {
   for (var i = 1; i < starts.length - 1; i++) {
     for (final shape in _shapes) {
       if (i + shape.length >= starts.length) continue;
+      // This test is fast, and it refuses most of the runs.
+      if (!_hasShape(shape, starts, first: i)) continue;
       final lines = starts.sublist(i, i + shape.length + 1);
       // The fourth square is light in a normal code.
       if (_bullseyeOf(lines, bitmap, y, shape: shape, isInverted: firstIsDark == i.isEven) case final found?) {
@@ -76,7 +78,7 @@ Iterable<Bullseye> _bullseyesOn(Bitmap bitmap, int y) sync* {
 /// Returns the center whose lines on the row [y] start at [starts], or `null` if they do not have the [shape].
 Bullseye? _bullseyeOf(List<int> starts, Bitmap bitmap, int y, {required List<int> shape, required bool isInverted}) {
   final side = (starts.last - starts.first) / _shapeWidth;
-  if (side < _minModuleSide || !_hasShape(shape, starts, side: side)) return null;
+  if (side < _minModuleSide) return null;
   int middleOf(int run) => (starts[run] + starts[run + 1]) ~/ 2;
   final (count, x) = (shape.length, middleOf(shape.length ~/ 2));
   if (!_directions.every((step) => _hasShapeAlong(step, bitmap, (x, y), shape: shape, side: side))) return null;
@@ -90,10 +92,12 @@ Bullseye? _bullseyeOf(List<int> starts, Bitmap bitmap, int y, {required List<int
   );
 }
 
-bool _hasShape(List<int> shape, List<int> starts, {required double side}) {
-  for (final (i, width) in shape.indexed) {
-    final difference = (starts[i + 1] - starts[i]) / side - width;
-    if (difference < _minRun - 1 || difference > _maxRun - 1) return false;
+/// Returns `true` if the lines from the line [first] have the lengths of [shape].
+bool _hasShape(List<int> shape, List<int> starts, {int first = 0}) {
+  final side = (starts[first + shape.length] - starts[first]) / _shapeWidth;
+  for (var i = 0; i < shape.length; i++) {
+    final difference = starts[first + i + 1] - starts[first + i] - shape[i] * side;
+    if (difference < (_minRun - 1) * side || difference > (_maxRun - 1) * side) return false;
   }
   return true;
 }
@@ -118,7 +122,7 @@ bool _hasShapeAlong(
   if (before == null || after == null) return false;
   final starts = [for (final distance in before.reversed) 1 - distance, ...after];
   final own = (starts.last - starts.first) / _shapeWidth;
-  return own * 3 > side && _hasShape(shape, starts, side: own);
+  return own * 3 > side && _hasShape(shape, starts);
 }
 
 /// Returns the distances to the first changes of the color, or `null` if there are fewer than `count` changes.

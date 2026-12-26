@@ -59,6 +59,6 @@ for each value. The codes have the same text with 86 characters, almost the same
 | Dirt on 8% of the area | 0% | 58% |
 | **All 684 photos** | **431** | **411** |
 
-A decode of these photos needs 50 to 200 ms for most conditions, and approximately 700 ms for bent paper.
+A decode of these photos needs 10 to 100 ms for most conditions, and approximately 300 ms for bent paper.
 
 To measure this on your computer, run `task benchmark:matrix -- --codes=QR,Aztec --photos=12`.

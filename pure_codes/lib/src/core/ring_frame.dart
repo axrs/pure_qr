@@ -70,10 +70,10 @@ final class RingFrame {
     final flat = project(_transform, (x: u, y: v));
     final curves = _curves;
     if (curves == null) return flat;
-    final top = (1 - v) * _distanceAt(curves, 0, (x: u, y: 0));
-    final right = u * _distanceAt(curves, 1, (x: 1, y: v));
-    final bottom = v * _distanceAt(curves, 2, (x: u, y: 1));
-    final left = (1 - u) * _distanceAt(curves, 3, (x: 0, y: v));
+    final top = (1 - v) * valueOf(curves[0], _positions[0].at(u));
+    final right = u * valueOf(curves[1], _positions[1].at(v));
+    final bottom = v * valueOf(curves[2], _positions[2].at(u));
+    final left = (1 - u) * valueOf(curves[3], _positions[3].at(v));
     final [a, b, c, d] = _outward;
     return (
       x: flat.x + a.x * top + b.x * right + c.x * bottom + d.x * left,
@@ -85,9 +85,45 @@ final class RingFrame {
 
   late final List<ImagePoint> _outward = [for (final side in _sides) side.outward];
 
-  /// Returns the distance between a side and its straight line, at a [point] of the straight line.
-  double _distanceAt(List<Curve> curves, int side, ImagePoint point) =>
-      valueOf(curves[side], _sides[side].positionOf(project(_transform, point)));
+  /// The position on each side for a part of the side in the square. See [_partOf].
+  late final List<_SidePosition> _positions = [for (var i = 0; i < 4; i++) _partOf(_transform, i, _sides[i])];
+}
+
+/// The position on a side, from 0 to 1, as a fraction whose two parts are linear.
+final class _SidePosition {
+  const _SidePosition({
+    required this._factor,
+    required this._constant,
+    required this._divisorFactor,
+    required this._divisorConstant,
+  });
+
+  final double _factor;
+  final double _constant;
+  final double _divisorFactor;
+  final double _divisorConstant;
+
+  @pragma('vm:prefer-inline')
+  double at(double part) => (_factor * part + _constant) / (_divisorFactor * part + _divisorConstant);
+}
+
+/// Returns the position on [side] for the points of the side [index] of the square that [transform] moves to the image.
+_SidePosition _partOf(Perspective transform, int index, _Side side) {
+  final isHorizontal = index.isEven;
+  // The other coordinate is 0 at the top and at the left, and 1 at the right and at the bottom.
+  final fixed = index == 1 || index == 2 ? 1.0 : 0.0;
+  final Perspective(:a, :b, :c, :d, :e, :f, :g, :h, :i) = transform;
+  final (stepX, stepY, step) = isHorizontal ? (a, d, g) : (b, e, h);
+  final (x, y, divisor) = isHorizontal
+      ? (b * fixed + c, e * fixed + f, h * fixed + i)
+      : (a * fixed + c, d * fixed + f, g * fixed + i);
+  final (:along, :offset) = side.position;
+  return _SidePosition(
+    factor: along.x * stepX + along.y * stepY - offset * step,
+    constant: along.x * x + along.y * y - offset * divisor,
+    divisorFactor: step,
+    divisorConstant: divisor,
+  );
 }
 
 /// The largest median distance between the edge and its line, as a part of the side. For noise, it is much larger.
@@ -113,6 +149,9 @@ final class RingEdges {
   /// The frame with bent sides, or `null` if the sides are not smooth or have too much damage.
   late final RingFrame? bent = _bentFrame();
 
+  /// The first line for the samples of each side. It is the same for each degree.
+  late final List<Curve?> _lines = [for (final samples in _samples) samples.length < 2 ? null : medianLineOf(samples)];
+
   RingFrame? _frameOf({required int degree}) {
     final corners = _cornersOf(_outline, degree: degree);
     return corners == null ? null : RingFrame(corners);
@@ -133,7 +172,7 @@ final class RingEdges {
   Quad? _cornersOf(Quad guess, {required int degree}) {
     final curves = <Curve>[];
     for (final (i, samples) in _samples.indexed) {
-      final curve = fitCurve(samples, degree: degree);
+      final curve = fitCurve(samples, degree: degree, start: _lines[i]);
       if (curve == null) return null;
       if (medianErrorOf(curve, samples) > math.max(1, _maxRoughness * _Side.of(_outline, i).length)) return null;
       curves.add(curve);
@@ -186,6 +225,13 @@ final class _Side {
     x: _start.x + (_end.x - _start.x) * position + outward.x * distance,
     y: _start.y + (_end.y - _start.y) * position + outward.y * distance,
   );
+
+  /// The position of a point is its product with `along`, minus `offset`.
+  late final ({ImagePoint along, double offset}) position = () {
+    final square = length * length;
+    final along = (x: (_end.x - _start.x) / square, y: (_end.y - _start.y) / square);
+    return (along: along, offset: along.x * _start.x + along.y * _start.y);
+  }();
 
   double positionOf(ImagePoint point) =>
       ((point.x - _start.x) * (_end.x - _start.x) + (point.y - _start.y) * (_end.y - _start.y)) / (length * length);

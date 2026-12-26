@@ -4,6 +4,7 @@ import 'package:pure_codes/src/aruco/aruco_scanner.dart';
 import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Reads ArUco markers and AprilTags from the pixels of an image.
 abstract final class ArucoDecoder {
@@ -21,7 +22,7 @@ abstract final class ArucoDecoder {
     bool stopAtFirst = false,
   }) {
     if (failureOfImage<List<ArucoResult>>(image) case final failure?) return failure;
-    final markers = ArucoScanner(formats).scan(image);
+    final markers = ArucoScanner(formats).scan(SharedImage(image));
     return CodeSuccess([...stopAtFirst ? markers.take(1) : markers]);
   }
 }

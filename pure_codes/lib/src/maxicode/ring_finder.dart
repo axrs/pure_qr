@@ -1,9 +1,11 @@
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:pure_codes/src/barcode/line_elements.dart';
 import 'package:pure_codes/src/barcode/scan_line.dart';
 import 'package:pure_codes/src/core/gray_view.dart';
 import 'package:pure_codes/src/core/image_point.dart';
+import 'package:pure_codes/src/core/median.dart';
 import 'package:pure_codes/src/maxicode/maxi_code_geometry.dart';
 
 /// The number of elements on a line through the center: 6 bars, 4 spaces, and the light area in the center.
@@ -14,6 +16,9 @@ const _maxDifference = 0.45;
 
 /// The number of directions in which the finder looks for the edges of the rings.
 const _directions = 48;
+
+/// The distance between two directions that the finder examines one after the other.
+const _directionStep = 7;
 
 /// The smallest part of the directions in which all the edges must be visible.
 const _minVisible = 0.6;
@@ -61,8 +66,11 @@ final class RingShape {
   }
 }
 
-/// Returns the points on [line] that can be the center of three rings, with the approximate size of a module.
-Iterable<({ImagePoint point, double module})> findRingCenters(ScanLine line, LineElements elements) sync* {
+/// A point that can be the center of three rings, with the approximate size of a module.
+typedef RingCenter = ({ImagePoint point, double module});
+
+/// Returns the points on [line] that can be the center of three rings.
+Iterable<RingCenter> findRingCenters(ScanLine line, LineElements elements) sync* {
   for (var first = 1; first + _elements < elements.length; first += 2) {
     if (!_isRings(elements, first)) continue;
     final (from, to) = (elements.edges[first + 5], elements.edges[first + 6]);
@@ -94,16 +102,9 @@ RingShape? measureRings(GrayView gray, ImagePoint point, {required double module
   RingShape? shape;
   // The second time, the center is more correct.
   for (var round = 0; round < 2; round++) {
-    final edges = [
-      for (var i = 0; i < _directions; i++) _outerEdge(gray, center, 2 * math.pi * i / _directions, module: module),
-    ];
-    const half = _directions ~/ 2;
-    final middles = [
-      for (var i = 0; i < half; i++)
-        if ((edges[i], edges[i + half]) case (final a?, final b?)) (x: (a.x + b.x) / 2, y: (a.y + b.y) / 2),
-    ];
-    if (middles.length < _minVisible * half) return null;
-    center = (x: _medianOf([for (final p in middles) p.x]), y: _medianOf([for (final p in middles) p.y]));
+    final edges = _edgesAround(gray, center, module: module);
+    if (edges == null) return null;
+    center = _middleOf(edges);
     shape = _shapeOf(center, [...edges.nonNulls]);
     if (shape == null) return null;
   }
@@ -112,7 +113,37 @@ RingShape? measureRings(GrayView gray, ImagePoint point, {required double module
   return ratio > 1 / _maxRatio && ratio < _maxRatio ? shape : null;
 }
 
-double _medianOf(List<double> values) => (values..sort())[values.length ~/ 2];
+/// Returns the middle of the [edges]: the median of the middles between two opposite edges.
+ImagePoint _middleOf(List<ImagePoint?> edges) {
+  const half = _directions ~/ 2;
+  final middles = [
+    for (var i = 0; i < half; i++)
+      if ((edges[i], edges[i + half]) case (final a?, final b?)) (x: (a.x + b.x) / 2, y: (a.y + b.y) / 2),
+  ];
+  return (
+    x: medianOf(.fromList([for (final p in middles) p.x])),
+    y: medianOf(.fromList([for (final p in middles) p.y])),
+  );
+}
+
+/// Returns the outer edge of the rings in each direction.
+///
+/// Returns `null` if the edges are not visible at the two sides of [center] in sufficient directions. Most centers are not
+/// correct, so the function stops as early as possible.
+List<ImagePoint?>? _edgesAround(GrayView gray, ImagePoint center, {required double module}) {
+  const half = _directions ~/ 2;
+  final edges = List<ImagePoint?>.filled(_directions, null);
+  var missing = 0;
+  for (var step = 0; step < half; step++) {
+    // Do not go around the center in order. Directions that are far from each other show an error earlier.
+    final i = step * _directionStep % half;
+    edges[i] = _outerEdge(gray, center, 2 * math.pi * i / _directions, module: module);
+    edges[i + half] = _outerEdge(gray, center, 2 * math.pi * (i + half) / _directions, module: module);
+    if (edges[i] == null || edges[i + half] == null) missing++;
+    if (half - missing < _minVisible * half) return null;
+  }
+  return edges;
+}
 
 /// Returns the outer edge of the largest ring in the direction [angle], or `null` if it is not visible.
 ImagePoint? _outerEdge(GrayView gray, ImagePoint center, double angle, {required double module}) {
@@ -120,13 +151,20 @@ ImagePoint? _outerEdge(GrayView gray, ImagePoint center, double angle, {required
   // A tilt makes the rings thinner in one direction, so the first size is only approximate.
   final reach = 2.2 * kMaxiRings.last * module;
   final step = math.max(0.25, module / 12);
-  final values = [
-    for (var distance = 0.0; distance < reach; distance += step)
-      gray.at(center.x + distance * dx, center.y + distance * dy),
-  ];
-  final near = values.take((module * kMaxiRings.last / 2 / step).ceil().clamp(1, values.length));
-  final (dark, light) = (near.reduce(math.min), near.reduce(math.max));
-  final position = light - dark < _minContrast ? null : _crossingIn(values, (dark + light) / 2);
+  double read(int i) => gray.at(center.x + i * step * dx, center.y + i * step * dy);
+  final values = Float64List((reach / step).ceil());
+  final near = (module * kMaxiRings.last / 2 / step).ceil().clamp(1, values.length);
+  var (dark, light) = (double.infinity, 0.0);
+  for (var i = 0; i < near; i++) {
+    final value = values[i] = read(i);
+    if (value < dark) dark = value;
+    if (value > light) light = value;
+  }
+  if (light - dark < _minContrast) return null;
+  for (var i = near; i < values.length; i++) {
+    values[i] = read(i);
+  }
+  final position = _crossingIn(values, (dark + light) / 2);
   if (position == null) return null;
   return (x: center.x + position * step * dx, y: center.y + position * step * dy);
 }
@@ -134,7 +172,7 @@ ImagePoint? _outerEdge(GrayView gray, ImagePoint center, double angle, {required
 /// Returns the position at which the [values] cross [middle] for the last edge of the rings.
 ///
 /// Returns `null` if the other edges are not at the correct distances.
-double? _crossingIn(List<double> values, double middle) {
+double? _crossingIn(Float64List values, double middle) {
   final edges = <double>[];
   for (var i = 1; i < values.length && edges.length < kMaxiRings.length; i++) {
     if (values[i] < middle == values[i - 1] < middle) continue;

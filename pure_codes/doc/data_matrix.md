@@ -64,6 +64,6 @@ for each value. The codes have the same text with 86 characters and the same are
 | Dark table with no border | 100% |
 | **All 684 photos** | **380** |
 
-A decode of these photos needs 40 to 290 ms.
+A decode of these photos needs 10 to 150 ms.
 
 To measure this on your computer, run `task benchmark:matrix -- --codes=DataMatrix --photos=12`.

@@ -3,6 +3,15 @@ import 'dart:typed_data';
 
 import 'package:pure_codes/src/core/image.dart';
 
+/// Returns [image] in grayscale with no padding. If it has this form, the result has the same data.
+CodeImage grayOf(CodeImage image) {
+  final CodeImage(:width, :height) = image;
+  if (image.format == .grayscale && image.pixelStride == 1 && image.bytesPerRow == width) return image;
+  final data = Uint8List(width * height);
+  writeBrightness(image, out: data);
+  return CodeImage(width: width, height: height, data: data, format: .grayscale);
+}
+
 /// Writes the brightness of each pixel of [image] to [out], with no padding between the rows.
 ///
 /// The brightness is `(red + 2 * green + blue) / 4`.

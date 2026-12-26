@@ -3,6 +3,7 @@ import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
 import 'package:pure_codes/src/ring/ring_result.dart';
 import 'package:pure_codes/src/ring/ring_scanner.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Reads Ring Codes from the pixels of an image.
 abstract final class RingDecoder {
@@ -14,7 +15,7 @@ abstract final class RingDecoder {
   /// [CodeFailureReason.imageTooSmall] if the image is too small.
   static CodeResult<List<RingResult>> decode(CodeImage image, {bool stopAtFirst = false}) {
     if (failureOfImage<List<RingResult>>(image) case final failure?) return failure;
-    final results = RingScanner().scan(image);
+    final results = RingScanner().scan(SharedImage(image));
     return CodeSuccess([...stopAtFirst ? results.take(1) : results]);
   }
 }

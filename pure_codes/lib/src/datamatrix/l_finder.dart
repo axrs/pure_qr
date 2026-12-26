@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:pure_codes/src/core/bitmap.dart';
 import 'package:pure_codes/src/core/image_point.dart';
+import 'package:pure_codes/src/core/median.dart';
 import 'package:pure_codes/src/core/quad.dart';
 
 /// The two solid lines of a Data Matrix: the end of the left line, the corner, and the end of the bottom line.
@@ -61,7 +62,7 @@ double? _widthOf(Bitmap bitmap, ImagePoint start, ImagePoint end, {required bool
     if (width != null) widths.add(width);
   }
   if (widths.length < _minSolid * _samples) return null;
-  final width = (widths..sort())[widths.length ~/ 4];
+  final width = valueAtRank(.fromList(widths), widths.length ~/ 4);
   return width >= _minModuleSide && length >= _minLength * width && length <= _maxLength * width ? width : null;
 }
 

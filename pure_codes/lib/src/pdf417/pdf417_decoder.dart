@@ -3,6 +3,7 @@ import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
 import 'package:pure_codes/src/pdf417/pdf417_result.dart';
 import 'package:pure_codes/src/pdf417/pdf417_scanner.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Reads PDF417 codes from the pixels of an image.
 abstract final class Pdf417Decoder {
@@ -13,7 +14,7 @@ abstract final class Pdf417Decoder {
   /// [CodeFailureReason.imageTooSmall] if the image is too small.
   static CodeResult<List<Pdf417Result>> decode(CodeImage image, {bool stopAtFirst = false}) {
     if (failureOfImage<List<Pdf417Result>>(image) case final failure?) return failure;
-    final codes = Pdf417Scanner().scan(image);
+    final codes = Pdf417Scanner().scan(SharedImage(image));
     return CodeSuccess([...stopAtFirst ? codes.take(1) : codes]);
   }
 }

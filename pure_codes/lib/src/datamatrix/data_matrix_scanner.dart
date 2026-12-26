@@ -1,10 +1,5 @@
-import 'package:pure_codes/src/core/bitmap.dart';
 import 'package:pure_codes/src/core/gray_view.dart';
-import 'package:pure_codes/src/core/image.dart';
-import 'package:pure_codes/src/core/measured_image.dart';
-import 'package:pure_codes/src/core/pyramid.dart';
 import 'package:pure_codes/src/core/quad.dart';
-import 'package:pure_codes/src/core/region.dart';
 import 'package:pure_codes/src/datamatrix/code_outliner.dart';
 import 'package:pure_codes/src/datamatrix/data_matrix_grid.dart';
 import 'package:pure_codes/src/datamatrix/data_matrix_result.dart';
@@ -13,15 +8,13 @@ import 'package:pure_codes/src/datamatrix/data_matrix_text_decoder.dart';
 import 'package:pure_codes/src/datamatrix/data_matrix_words.dart';
 import 'package:pure_codes/src/datamatrix/dotted_lines.dart';
 import 'package:pure_codes/src/datamatrix/l_finder.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// The smallest side of the region of a code, in pixels.
 const _minCodeSide = 10;
 
 /// The largest number of regions that the scanner examines in one form of the image.
 const _maxRegions = 400;
-
-/// One size of the image, in gray and in black and white.
-typedef _View = ({GrayView gray, Bitmap bitmap, int scale});
 
 /// Finds the Data Matrix codes of one image.
 final class DataMatrixScanner {
@@ -31,12 +24,10 @@ final class DataMatrixScanner {
   /// Finds the codes one after the other. The scanner looks for the next code only when the caller needs it.
   ///
   /// The scanner uses a smaller copy of the image only if the copy before it has no code.
-  Iterable<DataMatrixResult> scan(CodeImage image) sync* {
-    final original = MeasuredImage.of(image);
-    for (final (image: copy, :scale) in pyramidOf(original.gray)) {
-      final measured = scale == 1 ? original : MeasuredImage.of(copy);
-      final view = (gray: GrayView(copy), bitmap: measured.toBitmap(), scale: scale);
-      for (final region in findRegions(view.bitmap, minSide: _minCodeSide, limit: _maxRegions)) {
+  Iterable<DataMatrixResult> scan(SharedImage image) sync* {
+    for (final view in image.levels) {
+      final scale = view.scale;
+      for (final region in view.regions.largest(minSide: _minCodeSide, limit: _maxRegions)) {
         final outline = outlineOf(region);
         final middle = middleOf(outline);
         if (_found.any((code) => isInQuad(code, (x: middle.x * scale, y: middle.y * scale)))) continue;
@@ -46,7 +37,7 @@ final class DataMatrixScanner {
     }
   }
 
-  DataMatrixResult? _readRegion(Quad outline, _View view, {required bool isDark}) {
+  DataMatrixResult? _readRegion(Quad outline, ImageLevel view, {required bool isDark}) {
     for (final lines in findSolidLines(view.bitmap, outline, isDark: isDark)) {
       // Most shapes with two solid lines have no dotted lines. This test is fast, and the outline is slow.
       final dotted = findDottedCorners(lines, view.gray);
@@ -61,7 +52,7 @@ final class DataMatrixScanner {
   }
 
   /// Reads the code with [corners], and then the same code as in a mirror.
-  DataMatrixResult? _readQuad(Quad corners, _View view, {required bool isInverted}) {
+  DataMatrixResult? _readQuad(Quad corners, ImageLevel view, {required bool isInverted}) {
     // The solid lines of a mirrored code are also on the left and at the bottom.
     final mirrored = [corners[2], corners[1], corners[0], corners[3]];
     for (final quad in [corners, mirrored]) {
@@ -77,7 +68,7 @@ final class DataMatrixScanner {
   DataMatrixResult _resultOf(
     DataMatrixGrid grid,
     _Content content,
-    _View view, {
+    ImageLevel view, {
     required bool isInverted,
   }) {
     final corners = [for (final (:x, :y) in grid.map.corners) (x: x * view.scale, y: y * view.scale)];

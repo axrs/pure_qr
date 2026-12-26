@@ -45,19 +45,37 @@ HeaderMatch? _matchGrid(ModuleGrid grid, GrayView gray) {
   final sampler = _HeaderSampler(grid, gray);
   if (!sampler.hasRings) return null;
   final modules = sampler.colors;
-  final total = modules.fold(0.0, (sum, value) => sum + value.abs());
-  final signs = _signsOf(grid.size);
-  var (best, bestSum) = (0, 0.0);
+  // The largest sum that the modules from each position can give.
+  final rest = Float64List(kHeaderLength + 1);
+  for (var j = kHeaderLength - 1; j >= 0; j--) {
+    rest[j] = rest[j + 1] + modules[j].abs();
+  }
+  final total = rest.first;
+  final (:best, :sum) = _bestHeader(modules, rest, _signsOf(grid.size));
+  if (best < 0) return null;
+  return (grid: grid.turned(best ~/ kParityLevels), parityLevel: best % kParityLevels, score: sum / total);
+}
+
+/// Returns the header that agrees the most with the [modules], or a negative position if no header agrees.
+///
+/// The function stops the sum of a header when the modules in the [rest] cannot make it sufficient.
+({int best, double sum}) _bestHeader(Float32List modules, Float64List rest, Int8List signs) {
+  var (best, bestSum) = (-1, _minScore * rest.first);
   for (var i = 0; i < kOrientations * kParityLevels; i++) {
     var sum = 0.0;
-    for (var j = 0; j < kHeaderLength; j++) {
-      sum += modules[j] * signs[i * kHeaderLength + j];
+    var j = 0;
+    while (j < kHeaderLength && sum + rest[j] >= bestSum) {
+      for (final end = j + _headerStep; j < end; j++) {
+        sum += modules[j] * signs[i * kHeaderLength + j];
+      }
     }
-    if (sum > bestSum) (best, bestSum) = (i, sum);
+    if (j == kHeaderLength && sum >= bestSum) (best, bestSum) = (i, sum);
   }
-  if (bestSum < _minScore * total) return null;
-  return (grid: grid.turned(best ~/ kParityLevels), parityLevel: best % kParityLevels, score: bestSum / total);
+  return (best: best, sum: bestSum);
 }
+
+/// The number of modules of a header that the reader adds between two tests.
+const _headerStep = 8;
 
 /// The smallest difference between the brightness of the two rings.
 const _minContrast = 4;
@@ -98,6 +116,8 @@ final class _HeaderSampler {
     final middles = Float32List(kHeaderLength);
     var (correct, sum) = (0, 0.0);
     for (var i = 0; i < kHeaderLength; i += step) {
+      // Most sizes are wrong, so stop when the other positions cannot make the rings sufficient.
+      if (correct * step + kHeaderLength - i < _minRingShare * kHeaderLength) return _noRings;
       final (dark, light) = (_read(i, 2), _read(i, 1));
       if (light - dark > _minContrast) correct++;
       sum += light - dark;
@@ -107,6 +127,8 @@ final class _HeaderSampler {
     return (hasRings: hasRings, contrast: sum * step / kHeaderLength, middles: middles);
   }
 }
+
+final _Rings _noRings = (hasRings: false, contrast: 0.0, middles: Float32List(0));
 
 /// The two rings near the header. The `middles` are the brightness between dark and light, for each position.
 typedef _Rings = ({bool hasRings, double contrast, Float32List middles});

@@ -86,8 +86,8 @@ No reader gave a wrong text. `RingDecoder` also found no code in the 268 photos 
 
 - The photos are **simulated**. There is no test yet with printed codes and a real camera.
 - **Bent paper is not better.** For a bend of 30° with the URL, the QR decoder read 100%, and the Ring decoder 94%.
-- **It is slower for easy photos:** 10 to 25 ms, and the QR decoder 0.5 to 10 ms. A photo with 12 megapixels and no code
-  needs approximately 1 to 5 s.
+- **It is slower for easy photos:** 5 to 35 ms, and the QR decoder 0.5 to 10 ms. A photo with 12 megapixels and no code
+  needs approximately 1 to 3 s.
 - This new design has not had the years of use that a QR code has.
 
 To measure this on your computer, run `task benchmark:matrix -- --codes=QR,Ring`, or add `--text=random --photos=18`.

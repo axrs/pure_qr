@@ -4,6 +4,7 @@ import 'package:pure_codes/src/barcode/barcode_scanner.dart';
 import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Reads barcodes from the pixels of an image.
 abstract final class BarcodeDecoder {
@@ -23,7 +24,8 @@ abstract final class BarcodeDecoder {
     bool stopAtFirst = false,
   }) {
     if (failureOfImage<List<BarcodeResult>>(image) case final failure?) return failure;
-    final results = BarcodeScanner(formats ?? BarcodeFormat.defaults).scan(image, stopAtFirst: stopAtFirst);
+    final results = BarcodeScanner(formats ?? BarcodeFormat.defaults)
+        .scan(SharedImage(image), stopAtFirst: stopAtFirst);
     return CodeSuccess(stopAtFirst ? results.take(1).toList() : results);
   }
 }

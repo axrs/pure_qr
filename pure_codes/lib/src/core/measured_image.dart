@@ -22,13 +22,12 @@ final class MeasuredImage {
     required this._colorSpread,
   });
 
-  /// Measures [image].
+  /// Measures [image], which must be grayscale with no padding. See [grayOf].
   ///
-  /// Make sure that the image has the data for its size, and the side [kMinImageSide] or more.
-  factory MeasuredImage.of(CodeImage image) {
+  /// Make sure that the image has the side [kMinImageSide] or more. The [colorSpread] is that of the source.
+  factory MeasuredImage.of(CodeImage image, {double colorSpread = 0}) {
     final grid = BlockGrid(width: image.width, height: image.height);
-    final brightness = Uint8List(image.width * image.height);
-    writeBrightness(image, out: brightness);
+    final brightness = image.data;
     final blocks = Uint32List(grid.length);
     final packed = packPixels(grid, brightness);
     measureBlocks(grid, brightness, packed, out: blocks);
@@ -37,7 +36,7 @@ final class MeasuredImage {
       brightness: brightness,
       packed: packed,
       blocks: blocks,
-      colorSpread: measureColorSpread(image),
+      colorSpread: colorSpread,
     );
   }
 
@@ -46,9 +45,6 @@ final class MeasuredImage {
   final PackedPixels _packed;
   final Uint32List _blocks;
   final double _colorSpread;
-
-  /// The brightness as a grayscale image.
-  CodeImage get gray => .new(width: _grid.width, height: _grid.height, data: _brightness, format: .grayscale);
 
   /// Returns a bitmap in which `true` is a dark pixel.
   Bitmap toBitmap({Sensitivity sensitivity = .normal}) {

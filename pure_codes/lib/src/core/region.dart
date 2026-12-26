@@ -51,21 +51,50 @@ extension on PixelBox {
   int get longSide => math.max(right - left, bottom - top + 1);
 }
 
-/// Returns the regions of [bitmap] that can be the ring of a code, with the largest first.
-///
-/// A region has a side of [minSide] pixels or more, and it is not much longer than it is wide. The result has a maximum
-/// of [limit] regions.
-List<Region> findRegions(Bitmap bitmap, {required int minSide, required int limit}) {
-  final runs = _Runs.of(bitmap);
-  final roots = _connect(runs);
-  final boxes = _boxesOf(runs, roots).entries.where((entry) => _canBeRing(entry.value, minSide)).toList()
-    ..sort((a, b) => b.value.longSide.compareTo(a.value.longSide));
-  final regions = {
-    for (final MapEntry(key: root, value: box) in boxes.take(limit))
-      root: Region(isDark: runs.isDark(root), top: box.top, bottom: box.bottom),
-  };
-  runs.forEach((run, y, start, end) => regions[roots[run]]?._add(y, start: start, end: end));
-  return regions.values.toList();
+/// Returns the regions of [bitmap] that can be the ring of a code. See [RegionMap.largest].
+List<Region> findRegions(Bitmap bitmap, {required int minSide, required int limit}) =>
+    RegionMap(bitmap).largest(minSide: minSide, limit: limit);
+
+/// The smallest side of a region in a [RegionMap], in pixels.
+const _minRegionSide = 10;
+
+/// All the regions of a bitmap that can be a code or the ring of a code.
+final class RegionMap {
+  /// Finds the regions of [bitmap].
+  factory RegionMap(Bitmap bitmap) {
+    final runs = _Runs.of(bitmap);
+    final roots = _connect(runs);
+    final boxes = _boxesOf(runs, roots).entries.where((entry) => _canBeRing(entry.value, _minRegionSide)).toList()
+      ..sort((a, b) => b.value.longSide.compareTo(a.value.longSide));
+    return ._(runs, roots, boxes);
+  }
+
+  RegionMap._(this._runs, this._roots, this._boxes);
+
+  final _Runs _runs;
+  final Int32List _roots;
+
+  /// The root and the box of each region, with the largest first.
+  final List<MapEntry<int, PixelBox>> _boxes;
+
+  /// The regions that a scanner used, by their root.
+  final Map<int, Region> _regions = {};
+
+  /// Returns the regions with a side of [minSide] pixels or more that are not much longer than they are wide.
+  ///
+  /// The largest is the first, and there is a maximum of [limit] regions. The smallest value of [minSide] is 10.
+  List<Region> largest({required int minSide, required int limit}) {
+    final boxes = _boxes.where((entry) => _canBeRing(entry.value, minSide)).take(limit).toList();
+    final missing = {
+      for (final MapEntry(key: root, value: box) in boxes)
+        if (!_regions.containsKey(root)) root: Region(isDark: _runs.isDark(root), top: box.top, bottom: box.bottom),
+    };
+    if (missing.isNotEmpty) {
+      _runs.forEach((run, y, start, end) => missing[_roots[run]]?._add(y, start: start, end: end));
+      _regions.addAll(missing);
+    }
+    return [for (final MapEntry(key: root) in boxes) ?_regions[root]];
+  }
 }
 
 /// The largest ratio of the sides of a region. A code that the camera sees from the side is not square.
@@ -245,11 +274,19 @@ Region? regionIn(Bitmap bitmap, PixelBox box, {required bool isDark, required bo
   final region = Region(isDark: isDark, top: box.top, bottom: box.bottom);
   var isEmpty = true;
   for (var y = box.top; y <= box.bottom; y++) {
-    for (var x = box.left; x <= box.right; x++) {
-      if (bitmap.get(x: x, y: y) != isDark || !isPart(x, y)) continue;
-      region._add(y, start: x, end: x + 1);
-      isEmpty = false;
+    // A region has only the first and the last pixel of each row, so do not examine the pixels between them.
+    bool isIn(int x) => bitmap.get(x: x, y: y) == isDark && isPart(x, y);
+    var first = box.left;
+    while (first <= box.right && !isIn(first)) {
+      first++;
     }
+    if (first > box.right) continue;
+    var last = box.right;
+    while (!isIn(last)) {
+      last--;
+    }
+    region._add(y, start: first, end: last + 1);
+    isEmpty = false;
   }
   return isEmpty ? null : region._withoutEmptyRows();
 }

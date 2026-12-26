@@ -13,9 +13,9 @@ final class LineElements {
   ///
   /// An edge is in the middle of the brightness between a dark and a light extreme. Thus blur, which makes the thin
   /// elements gray, almost does not move the edges. The [contrast] is the smallest difference between two extremes, as
-  /// a part of the full range of the line.
-  factory LineElements.find(Float64List values, {required double contrast}) {
-    final extremes = _extremesOf(values, math.max(_minContrast, _rangeOf(values) * contrast));
+  /// a part of the full [range] of the line, which is that of [rangeOf].
+  factory LineElements.find(Float64List values, {required double contrast, double? range}) {
+    final extremes = _extremesOf(values, math.max(_minContrast, (range ?? rangeOf(values)) * contrast));
     return .new(
       .fromList([
         0,
@@ -46,7 +46,7 @@ final class LineElements {
 }
 
 /// Returns the difference between the largest and the smallest of the [values].
-double _rangeOf(Float64List values) {
+double rangeOf(Float64List values) {
   // This loop is much faster than `reduce`, and it runs for each pixel of each line.
   var (min, max) = (values[0], values[0]);
   for (var i = 1; i < values.length; i++) {
@@ -62,22 +62,48 @@ double _rangeOf(Float64List values) {
 /// The difference between two extremes is [contrast] or more. If the line starts with a bar, the position of the first
 /// light extreme is the start of the line.
 List<int> _extremesOf(Float64List values, double contrast) {
-  final extremes = <int>[];
-  var (lowest, highest) = (0, 0);
-  // The kind of the next extreme. It is not known before the first large difference.
-  bool? isLight;
-  for (var i = 1; i < values.length; i++) {
-    if (values[i] < values[lowest]) lowest = i;
-    if (values[i] > values[highest]) highest = i;
-    if (isLight != false && values[highest] - values[i] >= contrast) {
-      extremes.add(highest);
-      (isLight, lowest, highest) = (false, i, i);
-    } else if (isLight != true && values[i] - values[lowest] >= contrast) {
-      extremes.addAll([if (isLight == null) 0, lowest]);
-      (isLight, lowest, highest) = (true, i, i);
-    }
+  final change = _firstChange(values, contrast);
+  if (change == null) return [];
+  var isLight = values[change.to] > values[change.from];
+  final extremes = [if (isLight) 0, change.from];
+  for (var start = change.to; start < values.length; isLight = !isLight) {
+    final (:at, :end) = isLight ? _lightFrom(start, values, contrast) : _darkFrom(start, values, contrast);
+    extremes.add(at);
+    start = end;
   }
-  return [...extremes, if (isLight != null) isLight ? highest : lowest];
+  return extremes;
+}
+
+/// Returns the first two positions with a difference of [contrast] or more, or `null` if there are none.
+({int from, int to})? _firstChange(Float64List values, double contrast) {
+  var (lowest, highest, min, max) = (0, 0, values[0], values[0]);
+  for (var i = 1; i < values.length; i++) {
+    final value = values[i];
+    if (value < min) (lowest, min) = (i, value);
+    if (value > max) (highest, max) = (i, value);
+    if (max - min >= contrast) return (from: math.min(lowest, highest), to: i);
+  }
+  return null;
+}
+
+/// Returns the lightest position from [start], and the first position after it that is darker by [contrast].
+///
+/// A light extreme and a dark extreme come one after the other. Two functions are faster than one with a condition.
+({int at, int end}) _lightFrom(int start, Float64List values, double contrast) {
+  var (at, extreme, end) = (start, values[start], start + 1);
+  for (; end < values.length && values[end] > extreme - contrast; end++) {
+    if (values[end] > extreme) (at, extreme) = (end, values[end]);
+  }
+  return (at: at, end: end);
+}
+
+/// Does the same as [_lightFrom] for the darkest position.
+({int at, int end}) _darkFrom(int start, Float64List values, double contrast) {
+  var (at, extreme, end) = (start, values[start], start + 1);
+  for (; end < values.length && values[end] < extreme + contrast; end++) {
+    if (values[end] < extreme) (at, extreme) = (end, values[end]);
+  }
+  return (at: at, end: end);
 }
 
 /// Returns the position between the extremes [a] and [b] where the brightness is halfway.

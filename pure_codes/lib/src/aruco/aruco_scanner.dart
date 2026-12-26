@@ -1,14 +1,10 @@
 import 'package:pure_codes/src/aruco/aruco_format.dart';
 import 'package:pure_codes/src/aruco/aruco_result.dart';
 import 'package:pure_codes/src/aruco/marker_reader.dart';
-import 'package:pure_codes/src/core/gray_view.dart';
-import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_point.dart';
-import 'package:pure_codes/src/core/measured_image.dart';
-import 'package:pure_codes/src/core/pyramid.dart';
 import 'package:pure_codes/src/core/quad.dart';
-import 'package:pure_codes/src/core/region.dart';
 import 'package:pure_codes/src/core/ring_frame.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// The smallest side of the region of a marker, in pixels.
 const _minMarkerSide = 10;
@@ -30,13 +26,10 @@ final class ArucoScanner {
   /// Finds the markers one after the other. The scanner looks for the next marker only when the caller needs it.
   ///
   /// The scanner uses a smaller copy of the image only if the copy before it has no marker.
-  Iterable<ArucoResult> scan(CodeImage image) sync* {
+  Iterable<ArucoResult> scan(SharedImage image) sync* {
     if (formats.isEmpty) return;
-    final original = MeasuredImage.of(image);
-    for (final (image: copy, :scale) in pyramidOf(original.gray)) {
-      final measured = scale == 1 ? original : MeasuredImage.of(copy);
-      final (bitmap, gray) = (measured.toBitmap(), GrayView(copy));
-      for (final region in findRegions(bitmap, minSide: _minMarkerSide, limit: _maxRegions)) {
+    for (final ImageLevel(:gray, :bitmap, :regions, :scale) in image.levels) {
+      for (final region in regions.largest(minSide: _minMarkerSide, limit: _maxRegions)) {
         if (!region.isDark) continue;
         final quad = quadOf(outlineOf(region));
         if (quad == null || _isInMarker(middleOf(quad), scale: scale)) continue;

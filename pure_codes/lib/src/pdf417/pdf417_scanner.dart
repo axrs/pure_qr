@@ -1,9 +1,5 @@
-import 'package:pure_codes/src/barcode/line_elements.dart';
-import 'package:pure_codes/src/barcode/scan_line.dart';
 import 'package:pure_codes/src/core/gray_view.dart';
-import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_point.dart';
-import 'package:pure_codes/src/core/measured_image.dart';
 import 'package:pure_codes/src/core/module_map.dart';
 import 'package:pure_codes/src/core/quad.dart';
 import 'package:pure_codes/src/pdf417/bar_tracker.dart';
@@ -13,9 +9,7 @@ import 'package:pure_codes/src/pdf417/pdf417_reader.dart';
 import 'package:pure_codes/src/pdf417/pdf417_result.dart';
 import 'package:pure_codes/src/pdf417/pdf417_text_decoder.dart';
 import 'package:pure_codes/src/pdf417/prime_field.dart';
-
-/// The contrasts for [LineElements.find]. The first is for noise, and the second is for thin bars with blur.
-const _contrasts = [0.3, 0.12];
+import 'package:pure_codes/src/shared_image.dart';
 
 /// The blur to remove from the lines, in modules.
 const _blurs = [0.0, 0.6, 0.75];
@@ -32,12 +26,12 @@ final class Pdf417Scanner {
   final List<({Quad quad, int attempts})> _areas = [];
 
   /// Finds the codes one after the other. The scanner looks for the next code only when the caller needs it.
-  Iterable<Pdf417Result> scan(CodeImage image) sync* {
-    final gray = GrayView(MeasuredImage.of(image).gray);
-    for (final line in scanLinesOf(gray.width, gray.height)) {
-      final values = line.read(gray);
-      for (final contrast in _contrasts) {
-        final guards = findGuards(line, .find(values, contrast: contrast)).toList();
+  Iterable<Pdf417Result> scan(SharedImage image) sync* {
+    final ImageLevel(:gray, :lines, :stripes) = image.original;
+    for (final scanned in lines) {
+      if (!stripes.canHaveStripes(scanned.line)) continue;
+      for (final elements in scanned.elements) {
+        final guards = findGuards(scanned.line, elements).toList();
         for (final guard in guards) {
           if (_readBetween(guard, gray) case final result?) yield result;
         }

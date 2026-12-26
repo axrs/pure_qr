@@ -18,12 +18,18 @@ const _frequencies = 48;
 /// each frequency as strong as it was before the blur. It does not do this for a frequency that is weaker than the noise.
 Float64List deblur(Float64List values, {required double sigma}) {
   final kernel = _kernelOf(sigma);
-  final last = values.length - 1;
+  final reach = kernel.length - 1;
+  // With copies of the first and the last value at the ends, the loop needs no conditions.
+  final wide = Float64List(values.length + 2 * reach)
+    ..fillRange(0, reach, values.first)
+    ..setRange(reach, reach + values.length, values)
+    ..fillRange(reach + values.length, values.length + 2 * reach, values.last);
   final sharp = Float64List(values.length);
-  for (var i = 0; i <= last; i++) {
-    var sum = kernel[0] * values[i];
-    for (var k = 1; k < kernel.length; k++) {
-      sum += kernel[k] * (values[i < k ? 0 : i - k] + values[i + k > last ? last : i + k]);
+  for (var i = 0; i < sharp.length; i++) {
+    final middle = i + reach;
+    var sum = kernel[0] * wide[middle];
+    for (var k = 1; k <= reach; k++) {
+      sum += kernel[k] * (wide[middle - k] + wide[middle + k]);
     }
     sharp[i] = sum;
   }

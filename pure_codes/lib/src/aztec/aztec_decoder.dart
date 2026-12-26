@@ -3,6 +3,7 @@ import 'package:pure_codes/src/aztec/aztec_scanner.dart';
 import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Reads Aztec codes from the pixels of an image.
 abstract final class AztecDecoder {
@@ -13,7 +14,7 @@ abstract final class AztecDecoder {
   /// [CodeFailureReason.imageTooSmall] if the image is too small.
   static CodeResult<List<AztecResult>> decode(CodeImage image, {bool stopAtFirst = false}) {
     if (failureOfImage<List<AztecResult>>(image) case final failure?) return failure;
-    final codes = AztecScanner().scan(image);
+    final codes = AztecScanner().scan(SharedImage(image));
     return CodeSuccess([...stopAtFirst ? codes.take(1) : codes]);
   }
 }

@@ -24,8 +24,8 @@ scanner.
 - It does not read the mode 6, which is for the configuration of a scanner, or join the parts of a text that is in more than
   one code.
 - If the outer part has too much damage, the decoder gives no result, also if the carrier is correct.
-- A photo of a monitor can have thousands of patterns that are almost rings. The slowest of the real photos needed 8 seconds,
-  with 12 decoders at the same time.
+- A photo of a monitor can have thousands of patterns that are almost rings. The slowest of the real photos needed 2.6
+  seconds, with 6 decoders at the same time.
 
 ## How the decoder works
 
@@ -48,8 +48,8 @@ each value. The codes have the same text with 86 characters and the same area of
 
 | Condition | MaxiCode | Data Matrix | Aztec |
 |---|---:|---:|---:|
-| Side of 65 pixels | 83% | 100% | 25% |
-| Side of 55 pixels | 100% | 75% | 0% |
+| Side of 65 pixels | 100% | 100% | 25% |
+| Side of 55 pixels | 92% | 75% | 0% |
 | Blur with a sigma of 3 pixels | 100% | 100% | 100% |
 | Blur with a sigma of 4 pixels | 0% | 0% | 0% |
 | Noise with a sigma of 110 | 100% | 42% | 42% |
@@ -58,14 +58,14 @@ each value. The codes have the same text with 86 characters and the same area of
 | Bend of 60° | 0% | 0% | 0% |
 | White sticker with 30% of the side | 83% | 100% | 83% |
 | White sticker with 50% of the side | 8% | 8% | 50% |
-| Corner with 50% of the side missing | 67% | 50% | 100% |
+| Corner with 50% of the side missing | 75% | 50% | 100% |
 | 3 scratches | 92% | 50% | 75% |
-| 5 scratches | 0% | 0% | 25% |
+| 5 scratches | 8% | 0% | 25% |
 | Dirt on 4% of the area | 83% | 58% | 75% |
 | Dirt on 8% of the area | 0% | 0% | 58% |
 | Dark table with no border | 100% | 100% | 100% |
-| **All 684 photos** | **427** | **380** | **411** |
+| **All 684 photos** | **430** | **380** | **411** |
 
-A decode of a photo that the decoder can read needs 70 to 780 ms. If it cannot read a code, it can need 2.4 seconds.
+A decode of a photo that the decoder can read needs 30 to 130 ms for most conditions. If it cannot read a code, it can need 0.6 seconds.
 
 To measure this on your computer, run `task benchmark:matrix -- --codes=MaxiCode --photos=12`.

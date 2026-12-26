@@ -12,6 +12,7 @@ import 'package:pure_codes/src/maxicode/maxi_code_scanner.dart';
 import 'package:pure_codes/src/pdf417/pdf417_scanner.dart';
 import 'package:pure_codes/src/ring/ring_scanner.dart';
 import 'package:pure_codes/src/scanned_code.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Reads codes of different kinds from the pixels of an image.
 abstract final class CodeDecoder {
@@ -38,15 +39,22 @@ abstract final class CodeDecoder {
     return CodeSuccess([...stopAtFirst ? codes.take(1) : codes]);
   }
 
-  /// Finds the codes, one kind after the other. The next search runs only when the caller needs more codes.
+  /// Finds the codes. The next search runs only when the caller needs more codes.
+  ///
+  /// All the searches use the same [SharedImage], so each form of the image is made only one time. The fast searches are
+  /// first. Thus the slow ones do not run if the caller needs only one code, and a fast search finds it.
   static Iterable<ScannedCode> _scan(CodeImage image, Set<CodeFormat> formats, {required bool stopAtFirst}) sync* {
-    yield* BarcodeScanner(formats.whereType<BarcodeFormat>().toSet()).scan(image, stopAtFirst: stopAtFirst);
-    if (formats.contains(CodeFormat.aztec)) yield* AztecScanner().scan(image);
-    if (formats.contains(CodeFormat.dataMatrix)) yield* DataMatrixScanner().scan(image);
-    if (formats.contains(CodeFormat.pdf417)) yield* Pdf417Scanner().scan(image);
-    if (formats.contains(CodeFormat.maxiCode)) yield* MaxiCodeScanner().scan(image);
+    final shared = SharedImage(image);
+    final barcodes = BarcodeScanner(formats.whereType<BarcodeFormat>().toSet());
+    final clear = barcodes.scanClear(shared, stopAtFirst: stopAtFirst);
+    yield* clear;
+    if (formats.contains(CodeFormat.aztec)) yield* AztecScanner().scan(shared);
+    if (formats.contains(CodeFormat.maxiCode)) yield* MaxiCodeScanner().scan(shared);
+    if (formats.contains(CodeFormat.pdf417)) yield* Pdf417Scanner().scan(shared);
     final markers = formats.whereType<ArucoFormat>().toSet();
-    if (markers.isNotEmpty) yield* ArucoScanner(markers).scan(image);
-    if (formats.contains(CodeFormat.ring)) yield* RingScanner().scan(image);
+    if (markers.isNotEmpty) yield* ArucoScanner(markers).scan(shared);
+    if (formats.contains(CodeFormat.dataMatrix)) yield* DataMatrixScanner().scan(shared);
+    if (clear.isEmpty) yield* barcodes.scanBlurred(shared, stopAtFirst: stopAtFirst);
+    if (formats.contains(CodeFormat.ring)) yield* RingScanner().scan(shared);
   }
 }

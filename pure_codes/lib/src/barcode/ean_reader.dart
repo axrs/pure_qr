@@ -100,7 +100,7 @@ List<int>? _digits(
   final digits = <int>[];
   for (var i = first; digits.length < count; i += _digitElements) {
     final growth = matcher.elements.spanOf(i, _digitElements) / _digitModules / module - 1;
-    final (:index, :cost) = matcher.best(patterns, i, modules: _digitModules);
+    final (:index, :cost) = matcher.best(patterns, i, modules: _digitModules, limit: 2 * _maxCost);
     if (math.max(growth.abs() / _maxGrowth, cost / _maxCost) > 1) return null;
     digits.add(index);
   }

@@ -3,9 +3,8 @@ import 'package:pure_codes/src/barcode/barcode_format.dart';
 
 /// A kind of code that `CodeDecoder` can look for.
 ///
-/// Look only for the kinds that you need. This removes a cause of wrong reads. A scan is also much faster without the Ring
-/// Code, or without all the barcodes. The barcodes share one search, so a scan with fewer of them needs almost the same
-/// time.
+/// Look only for the kinds that you need. This removes a cause of wrong reads, and the scan is faster. The Ring Code needs
+/// the most time. The barcodes share one search, so a scan with fewer of them needs almost the same time.
 abstract interface class CodeFormat implements Enum {
   /// See [BarcodeFormat.code128].
   static const CodeFormat code128 = BarcodeFormat.code128;

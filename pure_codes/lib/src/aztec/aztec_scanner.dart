@@ -5,25 +5,19 @@ import 'package:pure_codes/src/aztec/aztec_text_decoder.dart';
 import 'package:pure_codes/src/aztec/bullseye_finder.dart';
 import 'package:pure_codes/src/aztec/grid_grower.dart';
 import 'package:pure_codes/src/aztec/mode_reader.dart';
-import 'package:pure_codes/src/core/bitmap.dart';
 import 'package:pure_codes/src/core/gray_view.dart';
-import 'package:pure_codes/src/core/image.dart';
-import 'package:pure_codes/src/core/measured_image.dart';
-import 'package:pure_codes/src/core/pyramid.dart';
 import 'package:pure_codes/src/core/quad.dart';
 import 'package:pure_codes/src/core/region.dart';
 import 'package:pure_codes/src/core/ring_frame.dart';
 import 'package:pure_codes/src/core/sharpen.dart';
 import 'package:pure_codes/src/core/soft_modules.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// The largest number of centers that the scanner examines in one form of the image.
 const _maxCenters = 60;
 
 /// The largest side of the squares of a center, in comparison with the side of a module on a row.
 const _maxSquare = 14;
-
-/// One size of the image, in gray and in black and white.
-typedef _View = ({GrayView gray, Bitmap bitmap, int scale});
 
 /// Finds the Aztec codes of one image.
 final class AztecScanner {
@@ -33,11 +27,9 @@ final class AztecScanner {
   /// Finds the codes one after the other. The scanner looks for the next code only when the caller needs it.
   ///
   /// The scanner uses a smaller copy of the image only if the copy before it has no code.
-  Iterable<AztecResult> scan(CodeImage image) sync* {
-    final original = MeasuredImage.of(image);
-    for (final (image: copy, :scale) in pyramidOf(original.gray)) {
-      final measured = scale == 1 ? original : MeasuredImage.of(copy);
-      final view = (gray: GrayView(copy), bitmap: measured.toBitmap(), scale: scale);
+  Iterable<AztecResult> scan(SharedImage image) sync* {
+    for (final view in image.levels) {
+      final scale = view.scale;
       for (final center in findBullseyes(view.bitmap).take(_maxCenters)) {
         final point = (x: center.x.toDouble() * scale, y: center.y.toDouble() * scale);
         if (_found.any((code) => isInQuad(code, point))) continue;
@@ -47,7 +39,7 @@ final class AztecScanner {
     }
   }
 
-  AztecResult? _readCode(Bullseye center, _View view) {
+  AztecResult? _readCode(Bullseye center, ImageLevel view) {
     for (final grid in _gridsOf(center, view)) {
       final mode = readMode(grid, view.gray, isInverted: center.isInverted);
       if (mode == null) continue;
@@ -84,7 +76,7 @@ final class AztecScanner {
 }
 
 /// Returns the grids from two squares of the center. The larger square is better, but its edge can have damage.
-Iterable<AztecGrid> _gridsOf(Bullseye center, _View view) sync* {
+Iterable<AztecGrid> _gridsOf(Bullseye center, ImageLevel view) sync* {
   for (final (x, reach) in [(center.ring, 3.5), (center.innerRing, 2.5)]) {
     final region = regionAt(view.bitmap, x: x, y: center.y, maxSide: (_maxSquare * center.moduleSide).ceil());
     if (region == null) continue;

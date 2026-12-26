@@ -61,7 +61,7 @@ List<int>? _valuesFrom(ElementMatcher matcher, int first, {required int startVal
     if (_isStop(matcher, i, size: size)) return values;
     final next = elements.spanOf(i, _elements);
     if ((next / size - 1).abs() > _maxGrowth) return null;
-    final (:index, :cost) = matcher.best(kCode128Widths, i, modules: _modules);
+    final (:index, :cost) = matcher.best(kCode128Widths, i, modules: _modules, limit: 2 * _maxCost);
     if (cost > _maxCost || index >= kCode128StartA) return null;
     values.add(index);
     size = next;
@@ -76,7 +76,7 @@ bool _isStop(ElementMatcher matcher, int first, {required double size}) {
   final end = first + kCode128Stop.length;
   if (end == elements.length || elements.widthOf(end) < _minQuiet * module) return false;
   final cost = matcher.costOf(kCode128Stop, first, modules: 13);
-  return cost <= _maxCost && cost < matcher.best(kCode128Widths, first, modules: _modules).cost;
+  return cost <= _maxCost && cost < matcher.best(kCode128Widths, first, modules: _modules, limit: 2 * _maxCost).cost;
 }
 
 /// Returns the text of the [values], without the check symbol.

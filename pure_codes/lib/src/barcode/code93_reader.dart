@@ -48,7 +48,7 @@ List<int>? _valuesFrom(ElementMatcher matcher, int first, {required double size}
   for (var i = first; i + _elements + 1 < elements.length; i += _elements) {
     final next = elements.spanOf(i, _elements);
     if ((next / before - 1).abs() > _maxGrowth) return null;
-    final (:index, :cost) = matcher.best(kCode93Widths, i, modules: kCode93Modules);
+    final (:index, :cost) = matcher.best(kCode93Widths, i, modules: kCode93Modules, limit: 2 * _maxCost);
     if (matcher.costOf(kCode93Guard, i, modules: kCode93Modules) < cost) {
       final quiet = elements.widthOf(i + _elements + 1);
       return _isGuard(matcher, i) && quiet >= _minQuiet * next / kCode93Modules ? values : null;

@@ -20,6 +20,7 @@ final class ElementMatcher {
   ///
   /// If each difference is [limit] or more, the cost is [limit] and the index has no meaning. A small limit makes the search
   /// in a long list much faster.
+  /// Give a limit that is more than the largest cost that you accept.
   ({int index, double cost}) best(
     List<List<int>> patterns,
     int first, {

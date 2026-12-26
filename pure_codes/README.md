@@ -38,17 +38,23 @@ The decoder does not give a code of a disabled kind. The time for a simulated im
 
 | `formats` | Image of an EAN-13 | Image with no code |
 |---|---:|---:|
-| All | 623 ms | 772 ms |
-| `CodeFormat.barcodes` | 66 ms | 185 ms |
-| `{.ean13}` | 45 ms | 145 ms |
-| `{.aztec}` | 119 ms | 128 ms |
-| `{.dataMatrix}` | 57 ms | 61 ms |
-| `{.pdf417}` | 54 ms | 69 ms |
-| `{.maxiCode}` | 83 ms | 86 ms |
-| `CodeFormat.aprilTags` | 43 ms | 50 ms |
-| `CodeFormat.arucoMarkers` | 42 ms | 46 ms |
-| `{.ring}` | 198 ms | 190 ms |
+| All | 171 ms | 36 ms |
+| `CodeFormat.barcodes` | 24 ms | 4 ms |
+| `{.ean13}` | 13 ms | 4 ms |
+| `{.aztec}` | 39 ms | 4 ms |
+| `{.dataMatrix}` | 46 ms | 5 ms |
+| `{.pdf417}` | 14 ms | 3 ms |
+| `{.maxiCode}` | 16 ms | 18 ms |
+| `CodeFormat.aprilTags` | 24 ms | 4 ms |
+| `CodeFormat.arucoMarkers` | 24 ms | 4 ms |
+| `{.ring}` | 67 ms | 11 ms |
+| `{.ean13, .dataMatrix}` | 60 ms | 9 ms |
 
+A photo with much detail needs more time than these images. For the 562 photos of BoofCV, which have up to 12 megapixels, a
+scan for all the kinds needs 1.2 s on average, with 8 photos at the same time.
+
+- The decoders share the work that they have in common: the gray image, its smaller copies, the dark areas and the lines. The
+  fast searches are first. With `stopAtFirst`, the slow ones do not run if a fast one finds a code.
 - The barcodes share one search, and the ArUco markers and AprilTags also. To disable only some of a family does not save much time, but it
   prevents wrong reads.
 - `allExcept` includes the kinds that a later version adds. To prevent this, give the kinds that you need.

@@ -1,5 +1,4 @@
 import 'dart:math' as math;
-import 'dart:typed_data';
 
 import 'package:pure_codes/src/barcode/barcode_format.dart';
 import 'package:pure_codes/src/barcode/barcode_result.dart';
@@ -17,10 +16,8 @@ import 'package:pure_codes/src/barcode/line_hit.dart';
 import 'package:pure_codes/src/barcode/line_reading.dart';
 import 'package:pure_codes/src/barcode/pharmacode.dart';
 import 'package:pure_codes/src/barcode/scan_line.dart';
-import 'package:pure_codes/src/core/brightness.dart';
-import 'package:pure_codes/src/core/gray_view.dart';
-import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_point.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Returns the number of lines that must give the same text. A check digit alone does not find all the errors.
 int _minLinesOf(BarcodeFormat format) => switch (format) {
@@ -41,8 +38,8 @@ const _stackedFormats = {BarcodeFormat.dataBarStacked, BarcodeFormat.dataBarExpa
 /// The formats that have no check on one line.
 const _weakFormats = {..._stackedFormats, BarcodeFormat.pharmacode};
 
-/// The contrasts for [LineElements.find]. The first is for noise, and the second is for thin bars with blur.
-const _contrasts = [0.3, 0.12];
+/// The contrast for [LineElements.find] on a line with blur.
+const _slowContrast = 0.12;
 
 /// The blur to remove from a line that the scanner cannot read as it is, in modules, and the contrast after that.
 const _blurs = [0.55, 0.7, 0.85];
@@ -54,7 +51,7 @@ const _slowWidth = 5;
 /// The smallest code is a Code 128 with one character. It has 25 elements, with a space before it.
 const _minElements = 26;
 
-typedef _HitsOn = Iterable<LineHit> Function(ScanLine line, GrayView gray);
+typedef _HitsOn = Iterable<LineHit> Function(ScannedLine line, ImageLevel level);
 
 /// Finds the barcodes of an image with lines in many directions.
 final class BarcodeScanner {
@@ -88,23 +85,27 @@ final class BarcodeScanner {
   final Set<BarcodeFormat> _eanFormats;
 
   /// Returns the codes in [image].
-  List<BarcodeResult> scan(CodeImage image, {required bool stopAtFirst}) {
-    if (formats.isEmpty) return const [];
-    final CodeImage(:width, :height) = image;
-    final data = Uint8List(width * height);
-    writeBrightness(image, out: data);
-    final gray = GrayView(.new(width: width, height: height, data: data, format: .grayscale));
-    final clear = _scanLines(gray, _hitsOn, stopAtFirst: stopAtFirst);
+  List<BarcodeResult> scan(SharedImage image, {required bool stopAtFirst}) {
+    final clear = scanClear(image, stopAtFirst: stopAtFirst);
     // To remove the blur needs much time, so do it only for an image in which no code is clear.
-    return clear.isEmpty ? _scanLines(gray, _hitsOnBlurred, stopAtFirst: stopAtFirst) : clear;
+    return clear.isEmpty ? scanBlurred(image, stopAtFirst: stopAtFirst) : clear;
   }
 
+  /// Returns the codes that the scanner can read with no change to the lines. This is the fast part of [scan].
+  List<BarcodeResult> scanClear(SharedImage image, {required bool stopAtFirst}) =>
+      formats.isEmpty ? const [] : _scanLines(image.original, _hitsOn, stopAtFirst: stopAtFirst);
+
+  /// Returns the codes that the scanner can read after it removes the blur. This is the slow part of [scan].
+  List<BarcodeResult> scanBlurred(SharedImage image, {required bool stopAtFirst}) =>
+      formats.isEmpty ? const [] : _scanLines(image.original, _hitsOnBlurred, stopAtFirst: stopAtFirst);
+
   /// Returns the codes, if [hitsOn] finds the codes on a line.
-  List<BarcodeResult> _scanLines(GrayView gray, _HitsOn hitsOn, {required bool stopAtFirst}) {
+  List<BarcodeResult> _scanLines(ImageLevel level, _HitsOn hitsOn, {required bool stopAtFirst}) {
     final groups = <List<LineHit>>[];
-    final spacing = spacingOf(gray.width, gray.height);
-    for (final line in scanLinesOf(gray.width, gray.height)) {
-      for (final hit in hitsOn(line, gray)) {
+    final spacing = level.spacing;
+    for (final line in level.lines) {
+      if (!level.stripes.canHaveStripes(line.line)) continue;
+      for (final hit in hitsOn(line, level)) {
         _addTo(groups, hit.format == .pharmacode ? orderedPharmacode(hit) : hit, spacing: spacing);
       }
       if (stopAtFirst && groups.any(_isCertain)) break;
@@ -139,16 +140,17 @@ final class BarcodeScanner {
       }.contains(group.first.format) &&
       formats.contains(group.first.format);
 
-  Iterable<LineHit> _hitsOn(ScanLine line, GrayView gray) {
-    final values = line.read(gray);
-    return _firstCertain([
-      for (final contrast in _contrasts) () => _readElements(.find(values, contrast: contrast), line),
-    ]);
-  }
+  Iterable<LineHit> _hitsOn(ScannedLine scanned, ImageLevel level) => _firstCertain([
+    for (final elements in scanned.elements) () => _readElements(elements, scanned.line),
+  ]);
 
-  Iterable<LineHit> _hitsOnBlurred(ScanLine line, GrayView gray) {
-    final values = line.read(gray, width: _slowWidth);
-    final elements = LineElements.find(values, contrast: _contrasts.last);
+  Iterable<LineHit> _hitsOnBlurred(ScannedLine scanned, ImageLevel level) => [
+    for (final part in level.stripes.stripesOn(scanned.line, scanned.elements.last)) ..._hitsOnPart(part, level),
+  ];
+
+  List<LineHit> _hitsOnPart(ScanLine line, ImageLevel level) {
+    final values = line.read(level.gray, width: _slowWidth);
+    final elements = LineElements.find(values, contrast: _slowContrast);
     // Many lines of an image have some edges, so do this slow work only for a line that can have a full code or row.
     if (elements.length < _minSlowElements) return const [];
     return _firstCertain([

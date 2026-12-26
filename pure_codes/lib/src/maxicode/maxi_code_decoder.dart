@@ -3,6 +3,7 @@ import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
 import 'package:pure_codes/src/maxicode/maxi_code_result.dart';
 import 'package:pure_codes/src/maxicode/maxi_code_scanner.dart';
+import 'package:pure_codes/src/shared_image.dart';
 
 /// Reads MaxiCodes from the pixels of an image.
 abstract final class MaxiCodeDecoder {
@@ -13,7 +14,7 @@ abstract final class MaxiCodeDecoder {
   /// [CodeFailureReason.imageTooSmall] if the image is too small.
   static CodeResult<List<MaxiCodeResult>> decode(CodeImage image, {bool stopAtFirst = false}) {
     if (failureOfImage<List<MaxiCodeResult>>(image) case final failure?) return failure;
-    final codes = MaxiCodeScanner().scan(image);
+    final codes = MaxiCodeScanner().scan(SharedImage(image));
     return CodeSuccess([...stopAtFirst ? codes.take(1) : codes]);
   }
 }
