@@ -2,6 +2,8 @@ import 'package:pure_codes/src/barcode/barcode_format.dart';
 import 'package:pure_codes/src/barcode/barcode_symbol.dart';
 import 'package:pure_codes/src/barcode/code128_encoder.dart';
 import 'package:pure_codes/src/barcode/code93_encoder.dart';
+import 'package:pure_codes/src/barcode/data_bar_expanded.dart';
+import 'package:pure_codes/src/barcode/data_bar_omni.dart';
 import 'package:pure_codes/src/barcode/ean_encoder.dart';
 import 'package:pure_codes/src/barcode/two_width_encoder.dart';
 import 'package:pure_codes/src/core/result.dart';
@@ -13,7 +15,7 @@ import 'package:pure_codes/src/core/result.dart';
 ///
 /// The other formats:
 ///
-/// - ITF-14 has 13 digits and a check digit, as the EAN formats.
+/// - ITF-14 and GS1 DataBar have 13 digits and a check digit, as the EAN formats.
 /// - An Interleaved 2 of 5 with an odd number of digits gets a 0 before the first one.
 /// - A Codabar without the letters A to D at its ends gets an A at the two ends.
 ///
@@ -27,6 +29,8 @@ CodeResult<BarcodeSymbol> encodeBarcode({required String text, required BarcodeF
   .code39 => _symbolOf(.code39, text, code39WidthsOf),
   .code93 => _symbolOf(.code93, text, code93WidthsOf),
   .codabar => _symbolOf(.codabar, codabarTextOf(text), codabarWidthsOf),
+  .dataBar => _symbolOf(.dataBar, eanDigitsOf(text, .itf14), dataBarWidthsOf),
+  .dataBarExpanded => _symbolOf(.dataBarExpanded, text, expandedWidthsOf),
 };
 
 /// Returns the code for [text], or a failure if the text is `null` or has no widths.

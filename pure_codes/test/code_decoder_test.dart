@@ -61,6 +61,8 @@ void main() {
       .itf14: _barcode('15400141288763', .itf14),
       .itf: _barcode('0123456789', .itf),
       .codabar: _barcode('A40156B', .codabar),
+      .dataBar: _barcode('20012345678909', .dataBar),
+      .dataBarExpanded: _barcode('01900123456789083103001750', .dataBarExpanded),
       .ring: encodeRing(text: 'ring text').valueOrNull!.toImage(),
       .aztec: encodeAztec(text: 'aztec text').valueOrNull!.toImage(),
       .dataMatrix: encodeDataMatrix(text: 'matrix text').valueOrNull!.toImage(),

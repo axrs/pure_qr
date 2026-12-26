@@ -5,7 +5,7 @@ the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the 
 
 | Code | Generate | Read | Status |
 |---|---|---|---|
-| [Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E, Code 39, Code 93, ITF-14, Interleaved 2 of 5, Codabar](doc/barcodes.md) | `encodeBarcode` | `BarcodeDecoder` | Standard barcodes |
+| [Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E, Code 39, Code 93, ITF-14, Interleaved 2 of 5, Codabar, GS1 DataBar, GS1 DataBar Expanded](doc/barcodes.md) | `encodeBarcode` | `BarcodeDecoder` | Standard barcodes |
 | [Aztec](doc/aztec.md) | `encodeAztec` | `AztecDecoder` | Standard 2D code |
 | [Data Matrix](doc/data_matrix.md) | `encodeDataMatrix` | `DataMatrixDecoder` | Standard 2D code, also for GS1 data |
 | [PDF417](doc/pdf417.md) | `encodePdf417` | `Pdf417Decoder` | Standard stacked code |
@@ -37,14 +37,14 @@ The decoder does not give a code of a disabled kind. The time for a simulated im
 
 | `formats` | Image of an EAN-13 | Image with no code |
 |---|---:|---:|
-| All | 533 ms | 664 ms |
-| `CodeFormat.barcodes` | 63 ms | 178 ms |
-| `{.ean13}` | 45 ms | 152 ms |
-| `{.aztec}` | 116 ms | 133 ms |
-| `{.dataMatrix}` | 60 ms | 66 ms |
-| `{.pdf417}` | 60 ms | 73 ms |
-| `CodeFormat.arucoMarkers` | 41 ms | 44 ms |
-| `{.ring}` | 202 ms | 193 ms |
+| All | 548 ms | 697 ms |
+| `CodeFormat.barcodes` | 66 ms | 186 ms |
+| `{.ean13}` | 45 ms | 145 ms |
+| `{.aztec}` | 122 ms | 134 ms |
+| `{.dataMatrix}` | 57 ms | 61 ms |
+| `{.pdf417}` | 56 ms | 70 ms |
+| `CodeFormat.arucoMarkers` | 41 ms | 43 ms |
+| `{.ring}` | 201 ms | 194 ms |
 
 - The barcodes share one search, and the ArUco markers also. To disable only some of a family does not save much time, but it
   prevents wrong reads.
@@ -55,7 +55,7 @@ The decoder does not give a code of a disabled kind. The time for a simulated im
 
 ## Barcodes
 
-<img src="doc/images/code128.svg" width="320" alt="A Code 128"> <img src="doc/images/ean13.svg" width="190" alt="An EAN-13">
+<img src="doc/images/code128.svg" width="320" alt="A Code 128"> <img src="doc/images/ean13.svg" width="190" alt="An EAN-13"> <img src="doc/images/databar.svg" width="160" alt="A GS1 DataBar">
 
 ```dart
 import 'package:pure_codes/pure_codes.dart';

@@ -38,7 +38,15 @@ enum BarcodeFormat implements CodeFormat {
   itf(quietZone: 10),
 
   /// Codabar: digits and the characters `-$:/.+` between two letters from A to D. Libraries and blood banks use it.
-  codabar(quietZone: 10);
+  codabar(quietZone: 10),
+
+  /// GS1 DataBar Omnidirectional: the 14 digits of a GTIN, for example on fruit. The last digit is the check digit.
+  dataBar(quietZone: 1),
+
+  /// GS1 DataBar Expanded: a text with application identifiers, for example a product with its weight or its date.
+  ///
+  /// The text has the same form as for [gs1128].
+  dataBarExpanded(quietZone: 1);
 
   const BarcodeFormat({required this.quietZone});
 

@@ -16,6 +16,8 @@ const Map<String, (String, BarcodeFormat)> _barcodes = {
   'Code 93': ('Part 4711/b', .code93),
   'ITF-14': ('15400141288763', .itf14),
   'Codabar': ('A40156B', .codabar),
+  'DataBar': ('20012345678909', .dataBar),
+  'DataBarExp': ('01900123456789083103001750', .dataBarExpanded),
 };
 
 final _allCodes = [..._barcodes.keys, 'PDF417'];

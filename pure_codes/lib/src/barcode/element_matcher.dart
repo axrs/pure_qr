@@ -16,8 +16,14 @@ final class ElementMatcher {
   /// Returns the position in [patterns] of the character that is most similar to the elements from [first].
   ///
   /// Each pattern has the same number of [modules]. The cost is the sum of the squares of the differences, in modules.
-  ({int index, double cost}) best(List<List<int>> patterns, int first, {required int modules}) {
-    final widths = _widthsFrom(first, count: patterns.first.length, modules: modules);
+  /// If [isReversed] is `true`, the patterns start at the last element.
+  ({int index, double cost}) best(
+    List<List<int>> patterns,
+    int first, {
+    required int modules,
+    bool isReversed = false,
+  }) {
+    final widths = _widthsFrom(first, count: patterns.first.length, modules: modules, isReversed: isReversed);
     var (index, cost) = (0, double.infinity);
     for (var i = 0; i < patterns.length; i++) {
       final other = _compare(widths, patterns[i], limit: cost);
@@ -27,19 +33,19 @@ final class ElementMatcher {
   }
 
   /// Returns how different the elements from [first] are from [pattern], which has a number of [modules].
-  double costOf(List<int> pattern, int first, {required int modules}) => _compare(
-    _widthsFrom(first, count: pattern.length, modules: modules),
+  double costOf(List<int> pattern, int first, {required int modules, bool isReversed = false}) => _compare(
+    _widthsFrom(first, count: pattern.length, modules: modules, isReversed: isReversed),
     pattern,
     limit: double.infinity,
   );
 
   /// Returns the widths of [count] elements in modules, with no ink gain.
-  Float64List _widthsFrom(int first, {required int count, required int modules}) {
+  Float64List _widthsFrom(int first, {required int count, required int modules, required bool isReversed}) {
     final scale = modules / elements.spanOf(first, count);
     final widths = Float64List(count);
     for (var i = 0; i < count; i++) {
       final isBar = (first + i).isOdd;
-      widths[i] = elements.widthOf(first + i) * scale - (isBar ? gain : -gain);
+      widths[isReversed ? count - 1 - i : i] = elements.widthOf(first + i) * scale - (isBar ? gain : -gain);
     }
     return widths;
   }

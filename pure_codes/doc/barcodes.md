@@ -15,8 +15,10 @@
 | `itf14` | 14 digits | Boxes with products |
 | `itf` | An even number of digits | Stock and older systems |
 | `codabar` | Digits and `-$:/.+` between two letters A to D | Libraries, blood banks and parcels |
+| `dataBar` | 14 digits | Fruit, vegetables and small products |
+| `dataBarExpanded` | Letters, digits and marks, with GS1 application identifiers | Products with a weight, a date or a batch |
 
-- **Check digit:** the last digit of the EAN, UPC and ITF-14 formats. `encodeBarcode` adds it if the text does not have it, and
+- **Check digit:** the last digit of the EAN, UPC, ITF-14 and GS1 DataBar formats. `encodeBarcode` adds it if the text does not have it, and
   fails if it is wrong.
 - **GS1-128:** write the application identifiers with no brackets, for example `0109506000134352` and then `21AB12`. Put the
   character `\u001D` after an element with a variable length, if another element follows it. The package does not examine the
@@ -26,6 +28,10 @@
 - **Interleaved 2 of 5:** a number with an odd number of digits gets a 0 before the first one. An `itf` with 14 digits and a
   correct check digit is an `itf14` for the decoder, if `formats` has it.
 - **Codabar:** the letters at the ends are a part of the text. Without them, the encoder adds an A at the two ends.
+- **GS1 DataBar Expanded:** write the text as for a GS1-128. The encoder uses the short forms of the standard for a product with
+  a weight, a date or a price. A code has space for 74 digits or approximately 41 letters.
+- **GS1 DataBar** needs no quiet zone, and a height of 33 modules. `toImage(height: 13)` gives the smaller form that is known as
+  GS1 DataBar Truncated.
 - **UPC-A and EAN-13:** a UPC-A has the same bars as an EAN-13 that starts with 0. The decoder gives a UPC-A, or an EAN-13
   if `formats` does not have `upcA`.
 
@@ -52,6 +58,8 @@ parcel?.toSvg(label: '(01)09506000134352(10)ABC'); // a different text
 
 ## Limits
 
+- The decoder and the encoder do not have the GS1 DataBar Stacked, which has two rows and is **frequent on fruit**, the Expanded
+  Stacked, or the GS1 DataBar Limited.
 - The decoder does not read light bars on a dark background, the small codes with 2 or 5 digits next to an EAN, or a Code 128
   with the functions FNC2, FNC3 or FNC4.
 - The decoder does not read a Codabar with less than 3 characters between its letters, or an `itf` with less than 6 digits.
@@ -71,35 +79,39 @@ parcel?.toSvg(label: '(01)09506000134352(10)ABC'); // a different text
 3. It compares the widths of the bars and spaces with those of the characters. The bars at the start of a code show how much
    wider the ink made them.
 4. The check digit or the check symbol must be correct, and two lines or more must give the same text. A format without a check
-   digit needs three lines.
+   digit needs three lines, and also the `dataBar`, because its check is weak.
 5. If no code is clear, it does this again with less noise and with the blur removed.
 
 ## Results
 
 The part of the simulated photos that `BarcodeDecoder` reads. Each value is for 12 photos with a random turn. The bars are 3
 pixels for each module, if the table does not give a different size. The Code 128 has 18 characters, the
-Code 39 and the Code 93 have 9 and 11, and the Codabar has 5 between its letters.
+Code 39 and the Code 93 have 9 and 11, and the Codabar has 5 between its letters. The DataBar Expanded has a product and a weight.
 
-| Condition | Code 128 | EAN-13 | Code 39 | Code 93 | ITF-14 | Codabar |
-|---|---:|---:|---:|---:|---:|---:|
-| 1.25 pixels for each module | 100% | 100% | 100% | 58% | 100% | 100% |
-| 1 pixel for each module | 50% | 67% | 42% | 42% | 67% | 92% |
-| Blur with a sigma of 0.6 modules | 100% | 100% | 100% | 100% | 100% | 100% |
-| Blur with a sigma of 0.8 modules | 0% | 0% | 0% | 0% | 0% | 0% |
-| Noise with a sigma of 30 | 100% | 100% | 100% | 100% | 100% | 100% |
-| Noise with a sigma of 45 | 83% | 100% | 100% | 100% | 100% | 100% |
-| Tilt of 65° | 100% | 100% | 100% | 83% | 100% | 100% |
-| Tilt of 72° | 50% | 58% | 42% | 50% | 67% | 67% |
-| Bend of 60° | 100% | 100% | 100% | 100% | 100% | 100% |
-| Bend of 90° | 100% | 25% | 83% | 100% | 75% | 50% |
-| Sticker with 30% of the width | 92% | 100% | 92% | 100% | 100% | 92% |
-| Sticker with 50% of the width | 42% | 42% | 25% | 42% | 42% | 33% |
-| 2 scratches | 83% | 92% | 83% | 75% | 100% | 100% |
-| 4 scratches | 8% | 92% | 0% | 25% | 83% | 100% |
+| Condition | Code 128 | EAN-13 | Code 39 | Code 93 | ITF-14 | Codabar | DataBar | DataBar Expanded |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1.25 pixels for each module | 100% | 100% | 100% | 58% | 100% | 100% | 100% | 100% |
+| 1 pixel for each module | 50% | 67% | 42% | 42% | 67% | 92% | 75% | 50% |
+| Blur with a sigma of 0.6 modules | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Blur with a sigma of 0.8 modules | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| Noise with a sigma of 30 | 100% | 100% | 100% | 100% | 100% | 100% | 100% | 100% |
+| Noise with a sigma of 45 | 83% | 100% | 100% | 100% | 100% | 100% | 100% | 92% |
+| Tilt of 65° | 100% | 100% | 100% | 83% | 100% | 100% | 100% | 100% |
+| Tilt of 72° | 50% | 58% | 42% | 50% | 67% | 67% | 42% | 50% |
+| Bend of 60° | 100% | 100% | 100% | 100% | 100% | 100% | 67% | 100% |
+| Bend of 90° | 100% | 25% | 83% | 100% | 75% | 50% | 0% | 8% |
+| Sticker with 30% of the width | 92% | 100% | 92% | 100% | 100% | 92% | 92% | 92% |
+| Sticker with 50% of the width | 42% | 42% | 25% | 42% | 42% | 33% | 33% | 42% |
+| 2 scratches | 83% | 92% | 83% | 75% | 100% | 100% | 100% | 100% |
+| 4 scratches | 8% | 92% | 0% | 25% | 83% | 100% | 83% | 58% |
 
-In all the 2808 photos, 3 texts were wrong. All three were an ITF-14 with a half that was not visible, and the decoder read the
-other half as a short Interleaved 2 of 5. **If you do not need `itf`, do not put it in `formats`.** All the other formats, also
-the ITF-14, gave no wrong text.
+In all the 3744 photos, 5 texts were wrong. Three of them were an ITF-14 with a half that was not visible, and the decoder read the
+other half as a short Interleaved 2 of 5. **If you do not need `itf`, do not put it in `formats`.** The other
+two were a UPC-E that the decoder found in a DataBar Expanded with a bend of 90°. No other format gave a wrong text.
+
+**GS1 DataBar:** the modules are identical with those of 13 published examples, from the standard ISO/IEC 24724, the GS1 General
+Specifications and the tests of the generator Zint. They do not include a price, or a text with small letters: for these, only
+this encoder and this decoder agree with each other.
 
 **Real photos:** the 562 images of BoofCV are for QR codes, but some of them also show a product. The decoder found a barcode
 in 5 of them: a UPC-A on a box, and the same UPC-E on a can in 4 photos. In the two photos that a person examined, one of each
@@ -107,8 +119,8 @@ code, the text agrees with the printed digits. Nobody counted the barcodes that 
 yet with real photos of the other formats.
 
 **Time:** approximately 50 ms for a photo with 0.9 megapixels and a clear code. For the images of BoofCV, which have up to
-12 megapixels, the middle value was 0.6 s and the largest 4.8 s, with 12 images at the same time and 6 formats. With all
-the 11 formats, an image needs up to 11% more time, or 40% more if it has much noise and no clear code. An image with no clear code
+12 megapixels, the middle value was 0.6 s and the largest 4.8 s, with 12 images at the same time and 6 formats. Seven
+more formats came after this measurement. With all the 13 formats, the middle value is 1.0 s and the largest 8.6 s. An image with no clear code
 needs the most time.
 
 To measure this on your computer, run `task benchmark:barcode`.

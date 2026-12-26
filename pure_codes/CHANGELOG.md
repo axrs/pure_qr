@@ -1,3 +1,7 @@
+## 0.9.0
+
+- feature: generate and read GS1 DataBar and GS1 DataBar Expanded
+
 ## 0.8.0
 
 - feature: generate and read PDF417 codes

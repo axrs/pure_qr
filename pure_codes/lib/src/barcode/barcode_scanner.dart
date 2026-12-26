@@ -6,6 +6,7 @@ import 'package:pure_codes/src/barcode/barcode_result.dart';
 import 'package:pure_codes/src/barcode/code128_reader.dart';
 import 'package:pure_codes/src/barcode/code39_reader.dart';
 import 'package:pure_codes/src/barcode/code93_reader.dart';
+import 'package:pure_codes/src/barcode/data_bar_reader.dart';
 import 'package:pure_codes/src/barcode/deblur.dart';
 import 'package:pure_codes/src/barcode/ean_reader.dart';
 import 'package:pure_codes/src/barcode/itf_reader.dart';
@@ -21,6 +22,8 @@ import 'package:pure_codes/src/core/image_point.dart';
 int _minLinesOf(BarcodeFormat format) => switch (format) {
   // These formats have no check digit.
   .code39 || .codabar || .itf => 3,
+  // The check of this format has only 79 values.
+  .dataBar => 3,
   _ => 2,
 };
 
@@ -48,6 +51,7 @@ final class BarcodeScanner {
   BarcodeScanner(this.formats)
     : _hasCode128 = formats.contains(BarcodeFormat.code128) || formats.contains(BarcodeFormat.gs1128),
       _hasItf = formats.contains(BarcodeFormat.itf) || formats.contains(BarcodeFormat.itf14),
+      _hasDataBar = formats.contains(BarcodeFormat.dataBar) || formats.contains(BarcodeFormat.dataBarExpanded),
       _eanFormats = {
         // A UPC-A is an EAN-13. For a UPC-E, the scanner must know that the bars are not a part of an EAN-13.
         if (formats.any(const {BarcodeFormat.ean13, BarcodeFormat.upcA, BarcodeFormat.upcE}.contains)) .ean13,
@@ -59,6 +63,7 @@ final class BarcodeScanner {
 
   final bool _hasCode128;
   final bool _hasItf;
+  final bool _hasDataBar;
 
   /// The kinds that [readEan] looks for.
   final Set<BarcodeFormat> _eanFormats;
@@ -148,12 +153,18 @@ final class BarcodeScanner {
     for (var first = 1; first + _minElements <= elements.length; first += 2) {
       // A code starts with a thin bar or with a thin space.
       final thin = math.min(elements.widthOf(first), elements.widthOf(first + 1));
-      if (elements.widthOf(first - 1) < 3 * thin) continue;
-      final reading = _readingAt(elements, first);
+      final isStart = elements.widthOf(first - 1) >= 3 * thin;
+      final reading = (isStart ? _readingAt(elements, first) : null) ?? _dataBarAt(elements, first);
       if (reading == null) continue;
       yield _withFormat(reading);
       first += reading.count - 1;
     }
+  }
+
+  LineReading? _dataBarAt(LineElements elements, int first) {
+    if (!_hasDataBar || !canBeDataBar(elements, first)) return null;
+    return (formats.contains(BarcodeFormat.dataBar) ? readDataBar(elements, first) : null) ??
+        (formats.contains(BarcodeFormat.dataBarExpanded) ? readDataBarExpanded(elements, first) : null);
   }
 
   LineReading? _readingAt(LineElements elements, int first) =>
