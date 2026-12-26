@@ -33,6 +33,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `example/` | A Flutter app for Android that reads codes from the camera. It has its own `pubspec.yaml` and tests |
 | `pure_codes/` | The package pure_codes: the codes that are not QR codes: the barcodes, the Aztec code, the Data Matrix, the MaxiCode, the PDF417, the ArUco markers, the AprilTags and the Ring Code. It has its own `pubspec.yaml`, tests and [documents](pure_codes/README.md) |
 | `site/` | A web page that makes styled codes and reads codes with the camera in the browser, in pure Dart with `package:web`. It has its own `pubspec.yaml` and tests |
+| `groove/` | An experiment: a web app that makes, prints and scans the Groove Code, a code in the shape of a record. It uses neither package. It has its own `pubspec.yaml`, tests and [document](groove/README.md) |
 | `test/vectors/`, `yomu/` | Git submodules with test fixtures. They belong to other projects |
 
 The package started as a port of [Paul Miller's qr](https://github.com/paulmillr/qr) (generation and core decoding) and [Yomu](https://github.com/rebaz94/yomu) (detection). When behaviour is unclear, compare with them and with the QR standard, ISO/IEC 18004.
@@ -68,6 +69,7 @@ task lint                            # DCM, only when the user asks for it; neve
 task example                         # the format, analysis and tests of the example app; needs Flutter, never on CI
 task codes                           # the checks and tests of the package pure_codes; CI runs it too
 task site                            # the format, analysis, tests and build of the web page in site
+task groove                          # the format, analysis, tests and build of the web app in groove; needs Node
 ```
 
 Run `task check` before you stop at a commit point, and also `task codes` if you change `pure_codes`, or a script in `tool` that it uses. CI calls the same tasks.
