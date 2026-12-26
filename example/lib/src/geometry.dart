@@ -8,20 +8,18 @@ const _finderToEdge = 3.5;
 
 /// Returns the four corners of the code of [result] in the frame: top left, top right, bottom right, bottom left.
 ///
-/// The points of a result are the centers of the finder patterns and the fourth corner. The function moves each point
-/// out by 3.5 modules along the two sides of the code, so the box turns with the code.
+/// The function uses only the centers of the three finder patterns, as `QrDecodeResult.bounds` does. The other point of
+/// a result can be the center of an alignment pattern or the fourth corner, and the result does not tell which.
 List<Offset> cornersOf(QrDecodeResult result) {
   final points = [for (final point in result.points) Offset(point.x, point.y)];
   if (points.length < 4) return _boundsCorners(result.bounds);
-  final across = _unit(points[1] - points[0]);
-  final down = _unit(points[3] - points[0]);
-  final out = result.moduleSize * _finderToEdge;
-  return [
-    points[0] - (across + down) * out,
-    points[1] + (across - down) * out,
-    points[2] + (across + down) * out,
-    points[3] + (down - across) * out,
-  ];
+  final distance = result.size - 2 * _finderToEdge;
+  final across = (points[1] - points[0]) / distance;
+  final down = (points[3] - points[0]) / distance;
+  final topLeft = points[0] - (across + down) * _finderToEdge;
+  final right = across * result.size.toDouble();
+  final bottom = down * result.size.toDouble();
+  return [topLeft, topLeft + right, topLeft + right + bottom, topLeft + bottom];
 }
 
 List<Offset> _boundsCorners(QrBounds bounds) => [
@@ -30,8 +28,6 @@ List<Offset> _boundsCorners(QrBounds bounds) => [
   Offset(bounds.maxX, bounds.maxY),
   Offset(bounds.minX, bounds.maxY),
 ];
-
-Offset _unit(Offset vector) => vector.distance == 0 ? Offset.zero : vector / vector.distance;
 
 /// Moves points of a camera frame to the preview, which shows the frame upright.
 class FrameToPreview {

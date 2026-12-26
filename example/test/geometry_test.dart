@@ -8,21 +8,23 @@ import 'package:pure_qr_example/src/settings.dart';
 import 'helpers.dart';
 
 void main() {
-  test('the corners of a code are at the edges of its modules', () async {
-    // A code of version 1 has 21 modules. The encoder adds a border of 2 modules, and one module is 4 pixels.
-    final frame = frameWithCode('box');
-    final result = (await decodeFrame(frame, const ScanSettings(useWorker: false))).results.single;
+  // A code of version 2 or more has an alignment pattern near its last corner, and a code of version 1 does not.
+  for (final (version, text) in [(1, 'box'), (2, 'b' * 24), (7, 'b' * 120)]) {
+    test('the corners of a code of version $version are at the edges of its modules', () async {
+      final frame = frameWithCode(text);
+      final result = (await decodeFrame(frame, const ScanSettings(useWorker: false))).results.single.qr!;
+      expect(result.version, version);
 
-    final corners = cornersOf(result.qr!);
+      final corners = cornersOf(result);
 
-    const near = 3.0;
-    expect(corners[0].dx, closeTo(8, near));
-    expect(corners[0].dy, closeTo(8, near));
-    expect(corners[1].dx, closeTo(92, near));
-    expect(corners[2].dx, closeTo(92, near));
-    expect(corners[2].dy, closeTo(92, near));
-    expect(corners[3].dy, closeTo(92, near));
-  });
+      // The encoder adds a border of 2 modules, and one module is 4 pixels.
+      final end = 8.0 + 4 * result.size;
+      for (final (index, corner) in [const Offset(8, 8), Offset(end, 8), Offset(end, end), Offset(8, end)].indexed) {
+        expect(corners[index].dx, closeTo(corner.dx, 3));
+        expect(corners[index].dy, closeTo(corner.dy, 3));
+      }
+    });
+  }
 
   test('a frame of the sensor turns by 90 degrees to the preview', () {
     const transform = FrameToPreview(frameSize: Size(1280, 720), rotation: 90, previewSize: Size(360, 640));
