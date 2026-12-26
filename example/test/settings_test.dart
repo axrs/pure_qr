@@ -1,6 +1,7 @@
 import 'package:camera/camera.dart' show ResolutionPreset;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pure_qr/pure_qr.dart';
+import 'package:pure_qr_example/src/code_type.dart';
 import 'package:pure_qr_example/src/settings.dart';
 
 void main() {
@@ -28,6 +29,20 @@ void main() {
       const ScanSettings(stopAtFirst: true, useWorker: false, resolution: ResolutionPreset.veryHigh).label,
       'First code · main isolate · 1080p',
     );
+  });
+
+  test('the label starts with the kinds of code if they are not only the QR code', () {
+    expect(const ScanSettings(types: {CodeType.ean13}).label, 'EAN-13 · All codes · unique · worker · 720p');
+    expect(const ScanSettings(types: {CodeType.qr, CodeType.ean13}).typesLabel, '2 kinds');
+    expect(const ScanSettings(types: {}).typesLabel, 'No kinds');
+  });
+
+  test('the order of the kinds has no effect', () {
+    const settings = ScanSettings(types: {CodeType.qr, CodeType.ean13});
+    const other = ScanSettings(types: {CodeType.ean13, CodeType.qr});
+    expect(settings, other);
+    expect(settings.hashCode, other.hashCode);
+    expect(settings, isNot(const ScanSettings()));
   });
 
   test('the shortest gap between two decodes follows the limit of frames', () {

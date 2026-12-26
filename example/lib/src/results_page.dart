@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'captured.dart';
+import 'code_type.dart';
 import 'detail_page.dart';
 import 'format.dart';
 import 'overlay.dart';
@@ -90,7 +91,7 @@ class _ResultsPageState extends State<ResultsPage> {
     if (_query.isNotEmpty && !code.text.toLowerCase().contains(_query)) return false;
     return switch (_filter) {
       _Filter.all => true,
-      _Filter.inView => widget.controller.inView.any((result) => result.text == code.text),
+      _Filter.inView => widget.controller.inView.any((result) => result.key == code.key),
       _Filter.links => code.kind == CodeKind.link,
       _Filter.wifi => code.kind == CodeKind.wifi,
       _Filter.text => code.kind == CodeKind.text,
@@ -115,19 +116,26 @@ class _CodeTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final result = code.latest;
-    final image = result.resultImage;
-    final isInView = controller.inView.any((other) => other.text == code.text);
+    final result = code.latest.qr;
+    final image = result?.resultImage;
+    final isInView = controller.inView.any((other) => other.key == code.key);
     return ListTile(
       leading: ClipRRect(
         borderRadius: BorderRadius.circular(8),
         child: image == null
-            ? const SizedBox.square(dimension: 48, child: Icon(Icons.qr_code_2))
+            ? SizedBox.square(
+                dimension: 48,
+                child: Icon(code.type.group == CodeGroup.barcode ? Icons.barcode_reader : Icons.qr_code_2),
+              )
             : ResultImageView(image: image, size: 48),
       ),
       title: Text(code.text, maxLines: 1, overflow: TextOverflow.ellipsis),
       subtitle: Text(
-        'v${result.version} · ${eccLetter(result.ecc)} · mask ${result.mask} · ${formatMs(code.decodeMs)}',
+        [
+          code.type.label,
+          if (result != null) 'v${result.version} · ${eccLetter(result.ecc)} · mask ${result.mask}',
+          formatMs(code.decodeMs),
+        ].join(' · '),
       ),
       trailing: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -142,7 +150,7 @@ class _CodeTile extends StatelessWidget {
       ),
       onTap: () => Navigator.of(context).push(
         MaterialPageRoute<void>(
-          builder: (_) => DetailPage(controller: controller, text: code.text),
+          builder: (_) => DetailPage(controller: controller, codeKey: code.key),
         ),
       ),
     );

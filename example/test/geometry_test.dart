@@ -13,7 +13,7 @@ void main() {
     final frame = frameWithCode('box');
     final result = (await decodeFrame(frame, const ScanSettings(useWorker: false))).results.single;
 
-    final corners = cornersOf(result);
+    final corners = cornersOf(result.qr!);
 
     const near = 3.0;
     expect(corners[0].dx, closeTo(8, near));

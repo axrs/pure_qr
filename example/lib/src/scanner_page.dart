@@ -6,6 +6,7 @@ import 'create_page.dart';
 import 'detail_page.dart';
 import 'format.dart';
 import 'overlay.dart';
+import 'plain_code_page.dart';
 import 'results_page.dart';
 import 'scan_controller.dart';
 import 'settings_sheet.dart';
@@ -140,10 +141,16 @@ class _TopBar extends StatelessWidget {
                     icon: Icon(controller.isFlashOn ? Icons.flash_on : Icons.flash_off),
                   ),
                   IconButton(
-                    tooltip: 'Create a code',
+                    tooltip: 'Create a styled QR code',
                     color: Colors.white,
                     onPressed: () => _open(context, const CreatePage()),
                     icon: const Icon(Icons.qr_code_2),
+                  ),
+                  IconButton(
+                    tooltip: 'Create any kind of code',
+                    color: Colors.white,
+                    onPressed: () => _open(context, PlainCodePage(controller: controller)),
+                    icon: const Icon(Icons.barcode_reader),
                   ),
                   IconButton(
                     tooltip: 'Statistics',
@@ -219,6 +226,13 @@ class _QuickToggles extends StatelessWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
+          ActionChip(
+            avatar: const Icon(Icons.center_focus_strong, size: 18),
+            label: Text('Looks for: ${settings.typesLabel}'),
+            onPressed: () => showSettingsSheet(context, controller),
+            backgroundColor: _panelColor,
+            visualDensity: VisualDensity.compact,
+          ),
           DecoratedBox(
             decoration: BoxDecoration(color: _panelColor, borderRadius: BorderRadius.circular(20)),
             child: SegmentedButton<bool>(
@@ -301,15 +315,15 @@ class _CapturedPanel extends StatelessWidget {
               if (codes.isEmpty)
                 const Padding(
                   padding: EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  child: Text('Point the camera at one or more QR codes.'),
+                  child: Text('Point the camera at one or more codes. Tap "Looks for" to select their kinds.'),
                 ),
               for (final code in codes.take(2))
                 ListTile(
                   dense: true,
                   leading: Icon(Icons.circle, size: 10, color: _isInView(code) ? newCodeColor : Colors.grey),
                   title: Text(code.text, maxLines: 1, overflow: TextOverflow.ellipsis),
-                  subtitle: Text('Version ${code.latest.version} · ${ageOf(code.lastSeen, now)}'),
-                  onTap: () => _open(context, DetailPage(controller: controller, text: code.text)),
+                  subtitle: Text('${code.type.label} · ${ageOf(code.lastSeen, now)}'),
+                  onTap: () => _open(context, DetailPage(controller: controller, codeKey: code.key)),
                 ),
             ],
           ),
@@ -318,7 +332,7 @@ class _CapturedPanel extends StatelessWidget {
     );
   }
 
-  bool _isInView(CapturedCode code) => controller.inView.any((result) => result.text == code.text);
+  bool _isInView(CapturedCode code) => controller.inView.any((result) => result.key == code.key);
 }
 
 void _open(BuildContext context, Widget page) =>

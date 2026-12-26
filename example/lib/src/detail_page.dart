@@ -7,38 +7,41 @@ import 'scan_controller.dart';
 
 /// The detail of one captured code: its image, its text and each field of the result.
 class DetailPage extends StatelessWidget {
-  /// Creates the detail of the code with [text].
-  const DetailPage({required this.controller, required this.text, super.key});
+  /// Creates the detail of the code with the key [codeKey].
+  const DetailPage({required this.controller, required this.codeKey, super.key});
 
   /// The controller of the camera and the decoder.
   final ScanController controller;
 
-  /// The text of the code.
-  final String text;
+  /// The value of `CapturedCode.key`.
+  final String codeKey;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final code = controller.captured[text];
+      final code = controller.captured[codeKey];
       if (code == null) {
         return Scaffold(
           appBar: AppBar(),
           body: const Center(child: Text('The list was cleared.')),
         );
       }
-      final result = code.latest;
-      final image = result.resultImage;
-      final corners = result.points.map((point) => '(${point.x.round()},${point.y.round()})').join(' ');
+      final result = code.latest.qr;
+      final image = result?.resultImage;
+      final corners = code.latest.corners.map((point) => '(${point.dx.round()},${point.dy.round()})').join(' ');
       final fields = [
-        ('Version', '${result.version} · ${result.size}×${result.size}'),
-        ('Error correction', eccLetter(result.ecc)),
-        ('Mask', '${result.mask}'),
-        ('Module size', '${result.moduleSize.toStringAsFixed(1)} px'),
+        ('Kind', code.type.label),
+        if (result != null) ...[
+          ('Version', '${result.version} · ${result.size}×${result.size}'),
+          ('Error correction', eccLetter(result.ecc)),
+          ('Mask', '${result.mask}'),
+          ('Module size', '${result.moduleSize.toStringAsFixed(1)} px'),
+        ],
         ('Decode time', formatMs(code.decodeMs)),
         ('Reads', '${code.reads}'),
         ('First seen', clockOf(code.firstSeen)),
-        ('Points', corners),
+        ('Corners', corners),
       ];
       return Scaffold(
         appBar: AppBar(title: const Text('Code detail')),
@@ -55,9 +58,11 @@ class DetailPage extends StatelessWidget {
             ),
             const SizedBox(height: 8),
             Text(
-              image == null
-                  ? 'No image. Choose an image mode in the settings.'
-                  : 'The ${image.mode.name} image of the last read. Change the mode in the settings.',
+              switch (image) {
+                _ when result == null => 'Only a QR code has an image.',
+                null => 'No image. Choose an image mode in the settings.',
+                _ => 'The ${image.mode.name} image of the last read. Change the mode in the settings.',
+              },
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -70,10 +75,10 @@ class DetailPage extends StatelessWidget {
                   children: [
                     Text('Text', style: Theme.of(context).textTheme.labelMedium),
                     const SizedBox(height: 4),
-                    SelectableText(result.text, style: Theme.of(context).textTheme.bodyLarge),
+                    SelectableText(code.text, style: Theme.of(context).textTheme.bodyLarge),
                     const SizedBox(height: 12),
                     FilledButton.tonalIcon(
-                      onPressed: () => _copy(context, result.text),
+                      onPressed: () => _copy(context, code.text),
                       icon: const Icon(Icons.copy),
                       label: const Text('Copy'),
                     ),

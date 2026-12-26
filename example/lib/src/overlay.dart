@@ -1,7 +1,8 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:pure_qr/pure_qr.dart';
 
 import 'captured.dart';
+import 'code_type.dart';
+import 'found_code.dart';
 import 'geometry.dart';
 
 /// The color of the box of a code that the app read for the first time a short time ago.
@@ -28,7 +29,7 @@ class CodeOverlayPainter extends CustomPainter {
   });
 
   /// The codes of the last frame.
-  final List<QrDecodeResult> results;
+  final List<FoundCode> results;
 
   /// The codes that the app read, to know which codes are new.
   final CaptureStore captured;
@@ -47,12 +48,15 @@ class CodeOverlayPainter extends CustomPainter {
     if (frameSize.isEmpty) return;
     final transform = FrameToPreview(frameSize: frameSize, rotation: rotation, previewSize: size);
     for (final result in results) {
-      final corners = [for (final corner in cornersOf(result)) transform.map(corner)];
-      final code = captured[result.text];
+      final corners = [for (final corner in result.corners) transform.map(corner)];
+      final code = captured[result.key];
       final isNew = code == null || now.difference(code.firstSeen) < _newFor;
       final color = isNew ? newCodeColor : seenCodeColor;
       _paintBox(canvas, corners, color);
-      _paintLabel(canvas, corners, color, isNew ? _short(result.text) : '${_short(result.text)} · seen ×${code.reads}');
+      // Most codes are QR codes, so the label names only the other kinds.
+      final kind = result.type == CodeType.qr ? '' : '${result.type.label} · ';
+      final text = '$kind${_short(result.text)}';
+      _paintLabel(canvas, corners, color, isNew ? text : '$text · seen ×${code.reads}');
     }
   }
 

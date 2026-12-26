@@ -32,7 +32,7 @@ void main() {
     final (:results, copy: _, :decode) = await decodeFrame(frame, const ScanSettings(useWorker: false));
 
     expect(results.map((result) => result.text), ['https://pub.dev/packages/pure_qr']);
-    expect(results.single.resultImage?.mode, QrResultImageMode.normalized);
+    expect(results.single.qr?.resultImage?.mode, QrResultImageMode.normalized);
     expect(decode, greaterThan(Duration.zero));
   });
 

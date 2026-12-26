@@ -1,12 +1,12 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr_example/src/captured.dart';
 import 'package:pure_qr_example/src/engine.dart';
+import 'package:pure_qr_example/src/found_code.dart';
 import 'package:pure_qr_example/src/settings.dart';
 
 import 'helpers.dart';
 
-Future<QrDecodeResult> resultOf(String text) async =>
+Future<FoundCode> resultOf(String text) async =>
     (await decodeFrame(frameWithCode(text), const ScanSettings(useWorker: false))).results.single;
 
 void main() {
@@ -22,10 +22,10 @@ void main() {
 
     expect(store.length, 2);
     expect(store.codes.first.text, 'first');
-    expect(store['first']?.reads, 2);
-    expect(store['first']?.firstSeen, start);
-    expect(store['first']?.decodeMs, 20);
-    expect(store['second']?.reads, 1);
+    expect(store[first.key]?.reads, 2);
+    expect(store[first.key]?.firstSeen, start);
+    expect(store[first.key]?.decodeMs, 20);
+    expect(store[second.key]?.reads, 1);
   });
 
   test('a clear removes the codes', () async {

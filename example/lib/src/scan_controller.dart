@@ -7,12 +7,13 @@ import 'package:pure_qr/pure_qr.dart';
 
 import 'captured.dart';
 import 'engine.dart';
+import 'found_code.dart';
 import 'frame.dart';
 import 'settings.dart';
 import 'stats.dart';
 import 'timing.dart';
 
-/// Runs the camera, decodes its frames with pure_qr, and keeps the codes and the statistics.
+/// Runs the camera, decodes its frames with pure_qr and pure_codes, and keeps the codes and the statistics.
 class ScanController extends ChangeNotifier {
   /// The codes that the app read.
   final CaptureStore captured = CaptureStore();
@@ -24,7 +25,7 @@ class ScanController extends ChangeNotifier {
   CameraController? _camera;
   int _rotation = 90;
   QrWorker? _worker;
-  List<QrDecodeResult> _inView = const [];
+  List<FoundCode> _inView = const [];
   Size _frameSize = Size.zero;
   String? _error;
   bool _isBusy = false;
@@ -44,7 +45,7 @@ class ScanController extends ChangeNotifier {
   int get rotation => _rotation;
 
   /// The codes of the last decoded frame.
-  List<QrDecodeResult> get inView => _inView;
+  List<FoundCode> get inView => _inView;
 
   /// The size of the last decoded frame.
   Size get frameSize => _frameSize;

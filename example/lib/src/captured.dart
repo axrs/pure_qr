@@ -1,4 +1,5 @@
-import 'package:pure_qr/pure_qr.dart';
+import 'code_type.dart';
+import 'found_code.dart';
 
 /// A code that the app read one or more times.
 class CapturedCode {
@@ -11,8 +12,8 @@ class CapturedCode {
     required this.decodeMs,
   });
 
-  /// The last result for the text of this code.
-  final QrDecodeResult latest;
+  /// The last read of this code.
+  final FoundCode latest;
 
   /// The number of frames in which the app read the code.
   final int reads;
@@ -28,6 +29,12 @@ class CapturedCode {
 
   /// The text of the code.
   String get text => latest.text;
+
+  /// The kind of code.
+  CodeType get type => latest.type;
+
+  /// The value that finds this code in the [CaptureStore].
+  String get key => latest.key;
 
   /// The kind of text.
   CodeKind get kind => kindOf(text);
@@ -53,7 +60,7 @@ CodeKind kindOf(String text) {
   return CodeKind.text;
 }
 
-/// The codes that the app read, one for each text.
+/// The codes that the app read, one for each kind of code and text.
 class CaptureStore {
   final Map<String, CapturedCode> _codes = {};
 
@@ -63,15 +70,15 @@ class CaptureStore {
   /// The number of codes.
   int get length => _codes.length;
 
-  /// Returns the code with [text], or `null`.
-  CapturedCode? operator [](String text) => _codes[text];
+  /// Returns the code with the [FoundCode.key] [key], or `null`.
+  CapturedCode? operator [](String key) => _codes[key];
 
   /// Adds the [results] of one frame, which the app read at the time [at].
-  void addAll(List<QrDecodeResult> results, {required DateTime at, required double decodeMs}) {
-    for (final text in {for (final result in results) result.text}) {
-      final result = results.lastWhere((result) => result.text == text);
-      final old = _codes[text];
-      _codes[text] = CapturedCode(
+  void addAll(List<FoundCode> results, {required DateTime at, required double decodeMs}) {
+    for (final key in {for (final result in results) result.key}) {
+      final result = results.lastWhere((result) => result.key == key);
+      final old = _codes[key];
+      _codes[key] = CapturedCode(
         latest: result,
         reads: (old?.reads ?? 0) + 1,
         firstSeen: old?.firstSeen ?? at,

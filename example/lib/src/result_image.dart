@@ -28,13 +28,16 @@ Uint8List rgbaOf(QrResultImage image) {
 /// Shows the image of a result. The pixels stay sharp when the view is larger than the image.
 class ResultImageView extends StatefulWidget {
   /// Creates a view of [image].
-  const ResultImageView({required this.image, this.size = 176, super.key});
+  const ResultImageView({required this.image, this.size = 176, this.filterQuality = FilterQuality.none, super.key});
 
   /// The image of the result.
   final QrResultImage image;
 
-  /// The width and the height of the view.
-  final double size;
+  /// The width and the height of the view, or `null` for the area that the parent gives.
+  final double? size;
+
+  /// The quality when the view is smaller or larger than the image.
+  final FilterQuality filterQuality;
 
   @override
   State<ResultImageView> createState() => _ResultImageViewState();
@@ -73,10 +76,11 @@ class _ResultImageViewState extends State<ResultImageView> {
   }
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-    dimension: widget.size,
+  Widget build(BuildContext context) => SizedBox(
+    width: widget.size,
+    height: widget.size,
     child: _image == null
         ? const ColoredBox(color: Colors.white)
-        : RawImage(image: _image, fit: BoxFit.contain, filterQuality: FilterQuality.none),
+        : RawImage(image: _image, fit: BoxFit.contain, filterQuality: widget.filterQuality),
   );
 }

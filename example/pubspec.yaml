@@ -1,5 +1,5 @@
 name: pure_qr_example
-description: "An Android app that shows the features of pure_qr."
+description: "An Android app that shows the features of pure_qr and pure_codes."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -36,6 +36,8 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   camera: ^0.12.2
+  pure_codes:
+    path: ../pure_codes
   pure_qr:
     path: ..
 

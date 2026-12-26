@@ -2,6 +2,7 @@ import 'package:camera/camera.dart' show ResolutionPreset;
 import 'package:material_ui/material_ui.dart';
 import 'package:pure_qr/pure_qr.dart';
 
+import 'code_type.dart';
 import 'format.dart';
 import 'scan_controller.dart';
 import 'settings.dart';
@@ -45,6 +46,11 @@ class _SettingsList extends StatelessWidget {
           ],
         ),
         Text('Changes apply to the next frame. The statistics start again.', style: hint),
+        const _Heading('Kinds of code'),
+        _Kinds(
+          settings: settings,
+          onChanged: (types) => update(settings.copyWith(types: types)),
+        ),
         const _Heading('Decode'),
         SegmentedButton<bool>(
           segments: const [
@@ -134,6 +140,58 @@ class _SettingsList extends StatelessWidget {
   }
 }
 
+/// The kinds of code that the app looks for, in groups.
+class _Kinds extends StatelessWidget {
+  const _Kinds({required this.settings, required this.onChanged});
+
+  final ScanSettings settings;
+  final ValueChanged<Set<CodeType>> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      for (final group in CodeGroup.values) _tileOf(group),
+      Text(
+        'Select only the kinds that you need. All of them need much more time for each frame. A Pharmacode has no '
+        'check, so other printed lines can look like one.',
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
+  );
+
+  Widget _tileOf(CodeGroup group) {
+    final selected = settings.types;
+    final types = CodeType.of(group);
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      shape: const Border(),
+      title: Text(group.label),
+      subtitle: Text('${types.where(selected.contains).length} of ${types.length}'),
+      childrenPadding: const EdgeInsets.only(bottom: 12),
+      leading: Checkbox(
+        semanticLabel: 'All ${group.label}',
+        value: types.every(selected.contains),
+        onChanged: (isOn) => onChanged(isOn ?? false ? {...selected, ...types} : selected.difference(types.toSet())),
+      ),
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final type in types)
+              FilterChip(
+                label: Text(type.label),
+                selected: selected.contains(type),
+                onSelected: (isOn) => onChanged(isOn ? {...selected, type} : selected.difference({type})),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 /// Gives the rate that the measured decode time of the resolution allows, or [defaultFramesPerSecond] if the app did
 /// not measure it.
 int _suggestedRate(ScanController controller) {
@@ -168,7 +226,7 @@ class _DecodeTimes extends StatelessWidget {
         ),
         const SizedBox(height: 4),
         Text(
-          'The median of 5 decodes of one code in a test frame, with the decode settings above. Max is 12 MP. '
+          'The median of 5 decodes of one QR code in a test frame, with the decode settings above. Max is 12 MP. '
           'With the worker, the app can decode about this number of frames each second.',
           style: Theme.of(context).textTheme.bodySmall,
         ),

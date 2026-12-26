@@ -1,5 +1,8 @@
 import 'package:camera/camera.dart';
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:pure_qr/pure_qr.dart';
+
+import 'code_type.dart';
 
 /// The largest width or height of a result image, in pixels.
 const _maxResultImageSize = 256;
@@ -13,9 +16,10 @@ const defaultFramesPerSecond = 15;
 
 /// The settings that a user can change while the camera runs.
 class ScanSettings {
-  /// Creates settings. The defaults read all the codes in a frame, one time for each text, in a worker isolate, as
+  /// Creates settings. The defaults read all the QR codes in a frame, one time for each text, in a worker isolate, as
   /// fast as the phone can.
   const ScanSettings({
+    this.types = const {CodeType.qr},
     this.uniqueOnly = true,
     this.stopAtFirst = false,
     this.useWorker = true,
@@ -23,6 +27,9 @@ class ScanSettings {
     this.maxFramesPerSecond = autoFramesPerSecond,
     this.imageMode = QrResultImageMode.normalized,
   });
+
+  /// The kinds of code that the app looks for. More kinds need more time for each frame.
+  final Set<CodeType> types;
 
   /// The value of [QrDecodeOptions.uniqueOnly].
   final bool uniqueOnly;
@@ -62,16 +69,26 @@ class ScanSettings {
       ? Duration.zero
       : Duration(microseconds: Duration.microsecondsPerSecond ~/ maxFramesPerSecond);
 
-  /// A short text that names the settings, for example "All codes · unique · worker · 720p".
+  /// A short text that names the settings, for example "All codes · unique · worker · 720p". If the app looks
+  /// for other kinds than the QR code, the text starts with them.
   String get label => [
+    if (!setEquals(types, const {CodeType.qr})) typesLabel,
     stopAtFirst ? 'First code' : 'All codes',
     if (!stopAtFirst && uniqueOnly) 'unique',
     useWorker ? 'worker' : 'main isolate',
     resolutionLabels[resolution] ?? resolution.name,
   ].join(' · ');
 
+  /// The kinds of code as a short text, for example "EAN-13" or "5 kinds".
+  String get typesLabel => switch (types.length) {
+    0 => 'No kinds',
+    1 => types.single.label,
+    final count => '$count kinds',
+  };
+
   /// Returns a copy with the values that are not `null`.
   ScanSettings copyWith({
+    Set<CodeType>? types,
     bool? uniqueOnly,
     bool? stopAtFirst,
     bool? useWorker,
@@ -79,6 +96,7 @@ class ScanSettings {
     int? maxFramesPerSecond,
     QrResultImageMode? imageMode,
   }) => ScanSettings(
+    types: types ?? this.types,
     uniqueOnly: uniqueOnly ?? this.uniqueOnly,
     stopAtFirst: stopAtFirst ?? this.stopAtFirst,
     useWorker: useWorker ?? this.useWorker,
@@ -90,6 +108,7 @@ class ScanSettings {
   @override
   bool operator ==(Object other) =>
       other is ScanSettings &&
+      setEquals(other.types, types) &&
       other.uniqueOnly == uniqueOnly &&
       other.stopAtFirst == stopAtFirst &&
       other.useWorker == useWorker &&
@@ -98,7 +117,15 @@ class ScanSettings {
       other.imageMode == imageMode;
 
   @override
-  int get hashCode => Object.hash(uniqueOnly, stopAtFirst, useWorker, resolution, maxFramesPerSecond, imageMode);
+  int get hashCode => Object.hash(
+    Object.hashAllUnordered(types),
+    uniqueOnly,
+    stopAtFirst,
+    useWorker,
+    resolution,
+    maxFramesPerSecond,
+    imageMode,
+  );
 }
 
 /// The resolutions that the settings offer, with their names.
