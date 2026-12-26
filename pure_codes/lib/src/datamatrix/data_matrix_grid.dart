@@ -68,12 +68,13 @@ DataMatrixGrid fitGrid(DataMatrixGrid grid, GrayView gray, {required bool isInve
     for (var y = 0; y < size.rows - 1; y++)
       for (var x = 0; x < size.columns - 1; x++)
         if ((y * size.columns + x) % step == 0 || size.patternAt(x, y) != null)
-          for (final isDown in const [false, true])
+          for (final (dx, dy) in const [(1, 0), (0, 1)])
             (
               x: x + 0.5,
               y: y + 0.5,
-              isDown: isDown,
-              sign: sign * signOfColors(size.patternAt(x, y), size.patternAt(isDown ? x : x + 1, isDown ? y + 1 : y)),
+              dx: dx.toDouble(),
+              dy: dy.toDouble(),
+              sign: sign * signOfColors(size.patternAt(x, y), size.patternAt(x + dx, y + dy)),
             ),
   ];
   return (size: size, map: fitMap(grid.map, gray, pairs));

@@ -36,14 +36,13 @@ List<ModulePair> _pairsOf(AztecLayout layout, double reach, {required bool isInv
   return [
     for (final (i, (x, y)) in modules.indexed)
       if (i % step == 0 || layout.patternAt(x, y) != null)
-        for (final isDown in const [false, true])
+        for (final (dx, dy) in const [(1, 0), (0, 1)])
           (
             x: x.toDouble(),
             y: y.toDouble(),
-            isDown: isDown,
-            sign:
-                signOfColors(layout.patternAt(x, y), isDown ? layout.patternAt(x, y + 1) : layout.patternAt(x + 1, y)) *
-                (isInverted ? -1 : 1),
+            dx: dx.toDouble(),
+            dy: dy.toDouble(),
+            sign: signOfColors(layout.patternAt(x, y), layout.patternAt(x + dx, y + dy)) * (isInverted ? -1 : 1),
           ),
   ];
 }

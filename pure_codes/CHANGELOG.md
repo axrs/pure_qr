@@ -1,3 +1,7 @@
+## 0.11.0
+
+- feature: generate and read MaxiCode
+
 ## 0.10.0
 
 - feature: generate and read AprilTags

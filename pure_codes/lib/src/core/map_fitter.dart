@@ -18,10 +18,11 @@ const _tension = 0.05;
 /// The importance of two modules whose colors are known, in comparison with two modules of the data.
 const _knownWeight = 3.0;
 
-/// Two modules, the second one to the right of the first one or below it. The position is the center of the first one.
+/// Two modules that are next to each other. The position is the center of the first one, and the second one is at the
+/// distance (`dx`, `dy`) from it.
 ///
 /// The `sign` is 1 if the first module is darker, and -1 if it is lighter. It is 0 if the colors are equal or not known.
-typedef ModulePair = ({double x, double y, bool isDown, int sign});
+typedef ModulePair = ({double x, double y, double dx, double dy, int sign});
 
 /// Returns the sign of a pair whose modules have the colors [first] and [second], with `true` for dark.
 int signOfColors(bool? first, bool? second) {
@@ -58,9 +59,9 @@ ModuleMap _move(ModuleMap map, int way, {required double distance}) {
 
 double _scoreOf(ModuleMap map, GrayView gray, List<ModulePair> pairs) {
   var sum = 0.0;
-  for (final (:x, :y, :isDown, :sign) in pairs) {
+  for (final (:x, :y, :dx, :dy, :sign) in pairs) {
     final first = map.brightnessAt(gray, x, y);
-    final second = isDown ? map.brightnessAt(gray, x, y + 1) : map.brightnessAt(gray, x + 1, y);
+    final second = map.brightnessAt(gray, x + dx, y + dy);
     final difference = second - first;
     sum += sign == 0 ? difference.abs() : _knownWeight * sign * difference;
   }

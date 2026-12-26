@@ -8,6 +8,7 @@ import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_check.dart';
 import 'package:pure_codes/src/core/result.dart';
 import 'package:pure_codes/src/datamatrix/data_matrix_scanner.dart';
+import 'package:pure_codes/src/maxicode/maxi_code_scanner.dart';
 import 'package:pure_codes/src/pdf417/pdf417_scanner.dart';
 import 'package:pure_codes/src/ring/ring_scanner.dart';
 import 'package:pure_codes/src/scanned_code.dart';
@@ -43,6 +44,7 @@ abstract final class CodeDecoder {
     if (formats.contains(CodeFormat.aztec)) yield* AztecScanner().scan(image);
     if (formats.contains(CodeFormat.dataMatrix)) yield* DataMatrixScanner().scan(image);
     if (formats.contains(CodeFormat.pdf417)) yield* Pdf417Scanner().scan(image);
+    if (formats.contains(CodeFormat.maxiCode)) yield* MaxiCodeScanner().scan(image);
     final markers = formats.whereType<ArucoFormat>().toSet();
     if (markers.isNotEmpty) yield* ArucoScanner(markers).scan(image);
     if (formats.contains(CodeFormat.ring)) yield* RingScanner().scan(image);

@@ -133,12 +133,21 @@ final Map<String, _Kind> _kinds = {
     encode: (text, ecc) => (encodeDataMatrix(text: text).valueOrNull?.toBitmap(), text),
     decode: (image) => DataMatrixDecoder.decode(image, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
   ),
+  'MaxiCode': (
+    encode: (text, ecc) => (_maxiCodeOf(text), text),
+    decode: (image) => MaxiCodeDecoder.decode(image, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
+  ),
   for (final format in ArucoFormat.values)
     format.name: (
       encode: (_, _) => (encodeAruco(id: 7, format: format).valueOrNull?.toBitmap(), '7'),
       decode: (image) =>
           ArucoDecoder.decode(image, formats: {format}, stopAtFirst: true).valueOrNull?.firstOrNull?.text,
     ),
+};
+
+Bitmap? _maxiCodeOf(String text) => switch (encodeMaxiCode(text: text).valueOrNull) {
+  final code? => squareLabelOf(code.toBitmap()),
+  null => null,
 };
 
 /// The part of an Aztec code for the error correction that is almost the same as in a QR code, as a percentage.

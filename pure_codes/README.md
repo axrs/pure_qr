@@ -9,6 +9,7 @@ the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the 
 | [Aztec](doc/aztec.md) | `encodeAztec` | `AztecDecoder` | Standard 2D code |
 | [Data Matrix](doc/data_matrix.md) | `encodeDataMatrix` | `DataMatrixDecoder` | Standard 2D code, also for GS1 data |
 | [PDF417](doc/pdf417.md) | `encodePdf417` | `Pdf417Decoder` | Standard stacked code |
+| [MaxiCode](doc/maxi_code.md) | `encodeMaxiCode` | `MaxiCodeDecoder` | Standard 2D code on parcels |
 | [ArUco 4x4, 5x5 and 6x6, AprilTag 36h11, 25h9 and 16h5](doc/aruco.md) | `encodeAruco` | `ArucoDecoder` | Markers for robots and augmented reality |
 | [Ring Code](doc/ring_code.md) | `encodeRing` | `RingDecoder` | Experimental: the format can still change |
 
@@ -37,21 +38,22 @@ The decoder does not give a code of a disabled kind. The time for a simulated im
 
 | `formats` | Image of an EAN-13 | Image with no code |
 |---|---:|---:|
-| All | 543 ms | 689 ms |
-| `CodeFormat.barcodes` | 68 ms | 188 ms |
-| `{.ean13}` | 46 ms | 146 ms |
-| `{.aztec}` | 120 ms | 131 ms |
+| All | 623 ms | 772 ms |
+| `CodeFormat.barcodes` | 66 ms | 185 ms |
+| `{.ean13}` | 45 ms | 145 ms |
+| `{.aztec}` | 119 ms | 128 ms |
 | `{.dataMatrix}` | 57 ms | 61 ms |
-| `{.pdf417}` | 56 ms | 69 ms |
-| `CodeFormat.aprilTags` | 41 ms | 43 ms |
-| `CodeFormat.arucoMarkers` | 41 ms | 43 ms |
-| `{.ring}` | 197 ms | 189 ms |
+| `{.pdf417}` | 54 ms | 69 ms |
+| `{.maxiCode}` | 83 ms | 86 ms |
+| `CodeFormat.aprilTags` | 43 ms | 50 ms |
+| `CodeFormat.arucoMarkers` | 42 ms | 46 ms |
+| `{.ring}` | 198 ms | 190 ms |
 
 - The barcodes share one search, and the ArUco markers and AprilTags also. To disable only some of a family does not save much time, but it
   prevents wrong reads.
 - `allExcept` includes the kinds that a later version adds. To prevent this, give the kinds that you need.
 - For one family of codes, `BarcodeDecoder`, `AztecDecoder`, `DataMatrixDecoder`, `Pdf417Decoder`,
-  `ArucoDecoder` and `RingDecoder` give more details in their results.
+  `MaxiCodeDecoder`, `ArucoDecoder` and `RingDecoder` give more details in their results.
 - This package does not read QR codes. Use pure_qr for them.
 
 ## Barcodes
@@ -142,6 +144,29 @@ void main() {
 
 See [the options, the limits and the results](doc/pdf417.md).
 
+## MaxiCode
+
+<img src="doc/images/maxi_code.svg" width="160" alt="A MaxiCode">
+
+```dart
+import 'package:pure_codes/pure_codes.dart';
+
+void main() {
+  // The carrier is optional: the postal code, the country and the service of a parcel.
+  const carrier = MaxiCodeCarrier(postalCode: '152382802', country: 840, service: 1);
+  final code = encodeMaxiCode(text: 'PARCEL 1 OF 2', carrier: carrier).valueOrNull;
+  if (code == null) return;
+  print(code.toSvg());
+
+  final results = MaxiCodeDecoder.decode(code.toImage()).valueOrNull ?? const <MaxiCodeResult>[];
+  for (final result in results) {
+    print('${result.text} for ${result.carrier?.postalCode} at ${result.corners}');
+  }
+}
+```
+
+See [the options, the limits and the results](doc/maxi_code.md).
+
 ## ArUco markers and AprilTags
 
 <img src="doc/images/aruco.svg" width="112" alt="An ArUco marker">
@@ -197,6 +222,7 @@ void main() {
 | `lib/src/aztec/` | The Aztec code |
 | `lib/src/barcode/` | The barcodes |
 | `lib/src/datamatrix/` | The Data Matrix |
+| `lib/src/maxicode/` | The MaxiCode, with the table of its modules |
 | `lib/src/pdf417/` | The PDF417, with the table of its patterns |
 | `lib/src/ring/` | The Ring Code |
 

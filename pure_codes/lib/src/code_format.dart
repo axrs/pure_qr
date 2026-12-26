@@ -58,6 +58,9 @@ abstract interface class CodeFormat implements Enum {
   /// See [MatrixFormat.pdf417].
   static const CodeFormat pdf417 = MatrixFormat.pdf417;
 
+  /// See [MatrixFormat.maxiCode].
+  static const CodeFormat maxiCode = MatrixFormat.maxiCode;
+
   /// See [ArucoFormat.aruco4x4].
   static const CodeFormat aruco4x4 = ArucoFormat.aruco4x4;
 
@@ -105,4 +108,7 @@ enum MatrixFormat implements CodeFormat {
 
   /// The PDF417, from the standard ISO/IEC 15438.
   pdf417,
+
+  /// The MaxiCode, from the standard ISO/IEC 16023.
+  maxiCode,
 }
