@@ -38,4 +38,5 @@ export 'src/style_check.dart';
 export 'src/style_presets.dart';
 export 'src/svg.dart';
 export 'src/symbol.dart' hide symbolOf;
+export 'src/video_decoder.dart';
 export 'src/worker.dart';

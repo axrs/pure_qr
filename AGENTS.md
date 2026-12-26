@@ -16,8 +16,8 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/qr_payload.dart` | `QrPayload`: the text of Wi-Fi, message, call, email, map, contact and event codes |
 | `lib/src/encoder.dart`, `segment.dart`, `painter.dart`, `penalty.dart` | Text to code words, code words to modules, and the score of a mask |
 | `lib/src/template.dart`, `code_layout.dart`, `masks.dart` | The function patterns, the order of the data modules, and the masks, for the encoder and the decoder |
-| `lib/src/decoder.dart` | `QrDecoder`: the outline of a decode. The next rows are its steps, in order |
-| `lib/src/frame_scanner.dart`, `variants.dart`, `pyramid.dart`, `tone.dart`, `enlarger.dart`, `trio_search.dart`, `timing_check.dart`, `corner_estimator.dart` | The search of `decodeMulti` for all the codes, in smaller, negative and smooth forms of the image |
+| `lib/src/decoder.dart`, `video_decoder.dart`, `image_decoder.dart` | `QrDecoder` for images, `QrVideoDecoder` for the frames of a video, and the outline of a decode, which they share. The next rows are its steps, in order |
+| `lib/src/frame_scanner.dart`, `variants.dart`, `pyramid.dart`, `tone.dart`, `enlarger.dart`, `trio_search.dart`, `finder_check.dart`, `timing_check.dart`, `corner_estimator.dart`, `video_tiles.dart` | The search of `decodeMulti` for all the codes, in smaller, negative and smooth forms of the image |
 | `lib/src/bent_sampler.dart`, `bent_grid.dart`, `grid_fitter.dart`, `equalizer.dart`, `known_modules.dart`, `pair_search.dart` | The slow passes of `decodeMulti`: codes on paper that is not flat, codes that are not sharp, and codes with only two finder patterns |
 | `lib/src/code_reader.dart` | The modules of one code to a result |
 | `lib/src/binarizer.dart`, `brightness.dart`, `measured_image.dart`, `block_grid.dart`, `block_measurer.dart`, `threshold.dart`, `despeckle.dart` | Pixels to a black and white `Bitmap` |
@@ -58,7 +58,7 @@ task test -- test/src/gf_test.dart   # the tests of one file
 task coverage                        # the tests, with coverage/lcov.info
 task benchmark:detection             # the codes that the decoder reads in photos; add "-- lots" for one category
 task benchmark:many                  # the time of QrDecoder.decode on images with many codes
-task benchmark:video                 # the time of QrDecoder.decode on camera frames, for the frame rates of the README
+task benchmark:video                 # the time of QrDecoder.decode and QrVideoDecoder.decode on camera frames, for the README
 task benchmark:barcode               # the barcodes and PDF417 codes that the decoders of pure_codes read in simulated photos
 task benchmark:matrix                # the QR, Micro QR, rMQR, Ring, Aztec, Data Matrix and MaxiCode codes, ArUco markers and AprilTags that the decoders read in simulated photos with damage
 task benchmark                       # the benchmarks; run nothing else at the same time

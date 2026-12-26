@@ -28,7 +28,7 @@ Add the package:
 
 ```yaml
 dependencies:
-  pure_qr: ^2.2.0
+  pure_qr: ^2.3.0
 ```
 
 Then encode a text, draw it in a style, and read it again:
@@ -80,6 +80,7 @@ Next:
 - **Make and read the compact codes** [Micro QR and rMQR](#micro-qr-and-rmqr), for a small or a narrow area.
 - **Get the image of a code** that was read: cropped, normalized or as modules.
 - **Decode in the background** with `QrWorker`, which skips old camera frames.
+- **Decode video** with `QrVideoDecoder`, at up to 60 frames/s for 1080p on a fast computer.
 
 | Platform | Generate and read | `QrWorker` |
 |---|:---:|:---:|
@@ -95,7 +96,7 @@ Pure QR needs Dart 3.14.2 or later.
 
 ```yaml
 dependencies:
-  pure_qr: ^2.2.0
+  pure_qr: ^2.3.0
 ```
 
 ## Generate a code
@@ -568,7 +569,7 @@ Future<void> startScanning(CameraController controller, QrWorker worker) async {
       bytesPerRow: plane.bytesPerRow,
     );
 
-    switch (await worker.decode(image)) {
+    switch (await worker.decodeFrame(image)) {
       case QrSuccess(value: final codes):
         for (final code in codes) {
           print('Found: ${code.text}');
@@ -585,6 +586,25 @@ Future<void> startScanning(CameraController controller, QrWorker worker) async {
 
 Always give `bytesPerRow`, because many cameras add padding to each row. `ImageFormat.rgba` also reads BGRA: the
 brightness gives the same weight to red and blue.
+
+`decodeFrame` is for video, and `decode` is for single images:
+
+- **`decode`** does all the searches on each image. A 1080p frame with no code needs approximately 90 ms.
+- **`decodeFrame`** does the usual search on each frame, and divides the slow searches between the frames. A 1080p frame
+  needs approximately 9 ms. Very small codes, pale codes, and codes in a shadow, on a bottle or with a covered corner are
+  in the result of only some frames, so keep the codes of the last frames in your app. In 96 photos with the size of
+  1080p, 5 frames read 125 of the 133 codes that `decode` read.
+
+With no worker, for example on the web, `QrVideoDecoder` does the same. Use one decoder for one video:
+
+```dart
+final video = QrVideoDecoder();
+
+QrResult<List<QrDecodeResult>> readVideoFrame(QrImage frame) => video.decode(frame);
+```
+
+The `frameBudget` of `QrVideoDecoder` is the time for one frame. When it is over, the slow searches stop. The default is
+16 ms, and a frame can need a few milliseconds more.
 
 Create one worker and use it for all the frames:
 
@@ -618,18 +638,18 @@ which is usually 30 frames/s. A lower, fixed rate only saves battery and heat. D
 
 These are the decode times of one frame, as the median of 9 decodes with AOT, on two devices:
 
-- **Desktop:** a computer with an AMD Ryzen 9 5950X.
+- **Desktop:** a computer with an AMD Ryzen 9 5950X. Other programs also used it, so the times can be too long.
 - **Pixel 9a:** a phone, in a release build of a Flutter app, on the main isolate. These times are from version 2.0.0,
   before the decoder became faster.
 
-| Video | Frame | One code, `stopAtFirst`: desktop | Pixel 9a | One code, all codes: desktop | Pixel 9a | No code in view: desktop | Pixel 9a |
-|---|---|---:|---:|---:|---:|---:|---:|
-| 480p | 720×480 | 0.6 ms | 1.4 ms | 12 ms | 25 ms | 21 ms | 40 ms |
-| 720p | 1280×720 | 1.4 ms | 4.0 ms | 45 ms | 97 ms | 69 ms | 126 ms |
-| 1080p | 1920×1080 | 3.0 ms | 8.4 ms | 111 ms | 227 ms | 212 ms | 421 ms |
-| 12 MP | 4000×3000 | 18 ms | 53 ms | 1,127 ms | 2,201 ms | 1,194 ms | 2,313 ms |
+| Video | Frame | `decodeFrame`, no code: desktop | One code, `stopAtFirst`: desktop | Pixel 9a | One code, all codes: desktop | Pixel 9a | No code in view: desktop | Pixel 9a |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 480p | 720×480 | 2.9 ms | 0.5 ms | 1.4 ms | 12 ms | 25 ms | 12 ms | 40 ms |
+| 720p | 1280×720 | 4.9 ms | 1.3 ms | 4.0 ms | 32 ms | 97 ms | 35 ms | 126 ms |
+| 1080p | 1920×1080 | 8.6 ms | 3.0 ms | 8.4 ms | 80 ms | 227 ms | 94 ms | 421 ms |
+| 12 MP | 4000×3000 | 60 ms | 29 ms | 53 ms | 637 ms | 2,201 ms | 601 ms | 2,313 ms |
 
-- **A frame with no code is the slowest**, because the decoder searches all of it before it returns an empty list.
+- **With `decode`, a frame with no code is slow**, because the decoder searches all of it before it returns an empty list.
   `stopAtFirst` makes a decode fast only when a code is in view.
 - **The Pixel 9a was about 1.3 to 1.7 times slower** than the desktop with the same version. Older and cheaper phones can be much slower.
   The settings of the example app have a "Measure" button, which shows the decode time and the possible frame rate for
@@ -812,7 +832,8 @@ implemented in the same way.
 | `encodeMicroQr`, `encodeRmqr`, `CompactQrSymbol` | Encode text to a Micro QR code or an rMQR code: `toBitmap`, `toImage`, `toSvg`, `isDark` |
 | `CompactQrDecoder`, `CompactQrResult`, `CompactQrFormat` | Decodes the Micro QR codes and rMQR codes of an image |
 | `QrDecoderState` | Buffers to reuse between decodes |
-| `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `dispose` |
+| `QrVideoDecoder` | Decodes the frames of a video in much less time for each frame: `decode`, `frameBudget` |
+| `QrWorker` | Decodes in a background isolate: `spawn`, `decode`, `decodeFrame`, `dispose` |
 | `QrResult`, `QrSuccess`, `QrFailure`, `QrFailureReason` | The result of an operation that can fail |
 
 ## How it works
@@ -994,7 +1015,7 @@ task images     # Draw the images of the styles in the README again
 task benchmark  # Run the benchmarks of pure_qr
 task benchmark:detection  # Count the codes that QrDecoder.decode reads in photos
 task benchmark:many       # Time QrDecoder.decode on images with hundreds or thousands of codes
-task benchmark:video      # Time QrDecoder.decode on camera frames from 480p to 12 MP
+task benchmark:video      # Time QrDecoder.decode and QrVideoDecoder.decode on camera frames from 480p to 12 MP
 task example    # Check the Android example app (needs Flutter)
 task codes      # Check the package pure_codes, in the folder pure_codes
 task site       # Check the web page in site, and build it to site/build

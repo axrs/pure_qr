@@ -50,4 +50,8 @@ class Pattern {
 extension PatternScale on Pattern {
   /// Returns this pattern in an image that is [factor] times larger.
   Pattern scaledBy(double factor) => .new(x: x * factor, y: y * factor, moduleSize: moduleSize * factor, count: count);
+
+  /// Returns this pattern in an image that has [columns] more pixels on the left and [rows] more pixels at the top.
+  Pattern movedBy(int columns, int rows) =>
+      columns == 0 && rows == 0 ? this : .new(x: x + columns, y: y + rows, moduleSize: moduleSize, count: count);
 }

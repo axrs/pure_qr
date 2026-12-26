@@ -171,7 +171,7 @@ tasks:
       - build/many_codes_benchmark.exe
 
   benchmark:video:
-    desc: Measure QrDecoder.decode on camera frames from 480p to 12 MP. Run no other task at the same time.
+    desc: Measure QrDecoder.decode and QrVideoDecoder.decode on camera frames from 480p to 12 MP. Run no other task at the same time.
     cmds:
       - dart compile exe -o build/video_benchmark.exe benchmark/video_benchmark.dart
       - build/video_benchmark.exe

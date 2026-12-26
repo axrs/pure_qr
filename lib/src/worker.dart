@@ -44,9 +44,20 @@ class QrWorker {
   ///
   /// The result is also a [QrFailure] if a newer request replaces this request, if the worker stops, or if the isolate
   /// has an unexpected problem.
-  Future<QrResult<List<QrDecodeResult>>> decode(QrImage image, {QrDecodeOptions options = const QrDecodeOptions()}) {
+  Future<QrResult<List<QrDecodeResult>>> decode(QrImage image, {QrDecodeOptions options = const QrDecodeOptions()}) =>
+      _add(_Request(image: image, options: options, isFrame: false));
+
+  /// Decodes the QR codes in the next [frame] of a video in the isolate. The result is the result of
+  /// `QrVideoDecoder.decode`. Use one worker for one video.
+  ///
+  /// The result can also be one of the failures of [decode].
+  Future<QrResult<List<QrDecodeResult>>> decodeFrame(
+    QrImage frame, {
+    QrDecodeOptions options = const QrDecodeOptions(),
+  }) => _add(_Request(image: frame, options: options, isFrame: true));
+
+  Future<QrResult<List<QrDecodeResult>>> _add(_Request request) {
     if (_disposed.isCompleted) return Future.value(_disposedFailure);
-    final request = _Request(image: image, options: options);
     if (_requests.length > 1) {
       _requests.removeLast().result.complete(const QrFailure(.superseded, 'a newer image replaced this image'));
     }
@@ -59,6 +70,7 @@ class QrWorker {
     _sendPort.send(<String, Object?>{
       'image': writeImage(request.image),
       'options': writeOptions(request.options),
+      'isFrame': request.isFrame,
     });
   }
 
@@ -92,10 +104,13 @@ const _disposedFailure = QrFailure<List<QrDecodeResult>>(.workerDisposed, 'the w
 
 /// A decode that an app asked for.
 final class _Request {
-  _Request({required this.image, required this.options});
+  _Request({required this.image, required this.options, required this.isFrame});
 
   final QrImage image;
   final QrDecodeOptions options;
+
+  /// `true` if the image is the next frame of a video.
+  final bool isFrame;
 
   final Completer<QrResult<List<QrDecodeResult>>> result = Completer();
 }
