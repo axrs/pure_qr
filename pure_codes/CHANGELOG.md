@@ -1,3 +1,7 @@
+## 0.7.0
+
+- feature: generate and read Code 39, Code 93, ITF-14 and Codabar
+
 ## 0.6.0
 
 - feature: write the text or the number of a barcode below its bars

@@ -5,7 +5,7 @@ the codes that are not QR codes. For QR codes, use [pure_qr](../README.md): the 
 
 | Code | Generate | Read | Status |
 |---|---|---|---|
-| [Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E](doc/barcodes.md) | `encodeBarcode` | `BarcodeDecoder` | Standard barcodes |
+| [Code 128, GS1-128, EAN-13, EAN-8, UPC-A, UPC-E, Code 39, Code 93, ITF-14, Interleaved 2 of 5, Codabar](doc/barcodes.md) | `encodeBarcode` | `BarcodeDecoder` | Standard barcodes |
 | [Aztec](doc/aztec.md) | `encodeAztec` | `AztecDecoder` | Standard 2D code |
 | [Data Matrix](doc/data_matrix.md) | `encodeDataMatrix` | `DataMatrixDecoder` | Standard 2D code, also for GS1 data |
 | [ArUco 4x4, 5x5 and 6x6](doc/aruco.md) | `encodeAruco` | `ArucoDecoder` | Markers for augmented reality, numbers 0 to 49 |
@@ -169,7 +169,7 @@ void main() {
 | `lib/src/core/` | The parts that each code can use: the image, the result, the bitmap, the threshold, the search for squares, the perspective and Reed-Solomon |
 | `lib/src/aruco/` | The ArUco markers, with the tables of the dictionaries |
 | `lib/src/aztec/` | The Aztec code |
-| `lib/src/barcode/` | The barcodes: Code 128, EAN and UPC |
+| `lib/src/barcode/` | The barcodes |
 | `lib/src/datamatrix/` | The Data Matrix |
 | `lib/src/ring/` | The Ring Code |
 

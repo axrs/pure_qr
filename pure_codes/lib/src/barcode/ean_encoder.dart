@@ -7,6 +7,7 @@ const _upcEEnd = [1, 1, 1, 1, 1, 1];
 
 /// The number of digits of each format, with the check digit.
 int _lengthOf(BarcodeFormat format) => switch (format) {
+  .itf14 => 14,
   .ean13 => 13,
   .upcA => 12,
   _ => 8,

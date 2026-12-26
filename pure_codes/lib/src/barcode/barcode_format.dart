@@ -21,7 +21,24 @@ enum BarcodeFormat implements CodeFormat {
   upcA(quietZone: 11),
 
   /// UPC-E: 8 digits, a short form of some UPC-A codes. The first digit is 0 or 1, and the last is the check digit.
-  upcE(quietZone: 9);
+  upcE(quietZone: 9),
+
+  /// Code 39: a text with digits, capitals, the space and the characters `-.$/+%`.
+  code39(quietZone: 10),
+
+  /// Code 93: a text with the characters of ASCII, smaller than a Code 39.
+  code93(quietZone: 10),
+
+  /// ITF-14: 14 digits for a box with products. The last digit is the check digit.
+  itf14(quietZone: 10),
+
+  /// Interleaved 2 of 5: an even number of digits, with no check digit.
+  ///
+  /// A line through only a part of the bars can give a shorter number. Use a format with a check digit if you can.
+  itf(quietZone: 10),
+
+  /// Codabar: digits and the characters `-$:/.+` between two letters from A to D. Libraries and blood banks use it.
+  codabar(quietZone: 10);
 
   const BarcodeFormat({required this.quietZone});
 

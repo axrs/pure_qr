@@ -25,6 +25,21 @@ abstract interface class CodeFormat implements Enum {
   /// See [BarcodeFormat.upcE].
   static const CodeFormat upcE = BarcodeFormat.upcE;
 
+  /// See [BarcodeFormat.code39].
+  static const CodeFormat code39 = BarcodeFormat.code39;
+
+  /// See [BarcodeFormat.code93].
+  static const CodeFormat code93 = BarcodeFormat.code93;
+
+  /// See [BarcodeFormat.itf14].
+  static const CodeFormat itf14 = BarcodeFormat.itf14;
+
+  /// See [BarcodeFormat.itf].
+  static const CodeFormat itf = BarcodeFormat.itf;
+
+  /// See [BarcodeFormat.codabar].
+  static const CodeFormat codabar = BarcodeFormat.codabar;
+
   /// See [MatrixFormat.ring].
   static const CodeFormat ring = MatrixFormat.ring;
 

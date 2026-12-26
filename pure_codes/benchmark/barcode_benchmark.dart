@@ -12,6 +12,10 @@ import 'scene.dart';
 const Map<String, (String, BarcodeFormat)> _codes = {
   'Code 128': ('1Z999AA10123456784', .code128),
   'EAN-13': ('4006381333931', .ean13),
+  'Code 39': ('PART-4711', .code39),
+  'Code 93': ('Part 4711/b', .code93),
+  'ITF-14': ('15400141288763', .itf14),
+  'Codabar': ('A40156B', .codabar),
 };
 
 typedef _SceneOf = Scene Function(double level, double modules, math.Random random);

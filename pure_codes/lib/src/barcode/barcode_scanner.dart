@@ -4,8 +4,11 @@ import 'dart:typed_data';
 import 'package:pure_codes/src/barcode/barcode_format.dart';
 import 'package:pure_codes/src/barcode/barcode_result.dart';
 import 'package:pure_codes/src/barcode/code128_reader.dart';
+import 'package:pure_codes/src/barcode/code39_reader.dart';
+import 'package:pure_codes/src/barcode/code93_reader.dart';
 import 'package:pure_codes/src/barcode/deblur.dart';
 import 'package:pure_codes/src/barcode/ean_reader.dart';
+import 'package:pure_codes/src/barcode/itf_reader.dart';
 import 'package:pure_codes/src/barcode/line_elements.dart';
 import 'package:pure_codes/src/barcode/line_reading.dart';
 import 'package:pure_codes/src/barcode/scan_line.dart';
@@ -14,8 +17,12 @@ import 'package:pure_codes/src/core/gray_view.dart';
 import 'package:pure_codes/src/core/image.dart';
 import 'package:pure_codes/src/core/image_point.dart';
 
-/// The number of lines that must give the same text. A check digit alone does not find all the errors.
-const _minLines = 2;
+/// Returns the number of lines that must give the same text. A check digit alone does not find all the errors.
+int _minLinesOf(BarcodeFormat format) => switch (format) {
+  // These formats have no check digit.
+  .code39 || .codabar || .itf => 3,
+  _ => 2,
+};
 
 /// The contrasts for [LineElements.find]. The first is for noise, and the second is for thin bars with blur.
 const _contrasts = [0.3, 0.12];
@@ -40,6 +47,7 @@ final class BarcodeScanner {
   /// Creates a scanner for the [formats].
   BarcodeScanner(this.formats)
     : _hasCode128 = formats.contains(BarcodeFormat.code128) || formats.contains(BarcodeFormat.gs1128),
+      _hasItf = formats.contains(BarcodeFormat.itf) || formats.contains(BarcodeFormat.itf14),
       _eanFormats = {
         // A UPC-A is an EAN-13. For a UPC-E, the scanner must know that the bars are not a part of an EAN-13.
         if (formats.any(const {BarcodeFormat.ean13, BarcodeFormat.upcA, BarcodeFormat.upcE}.contains)) .ean13,
@@ -50,6 +58,7 @@ final class BarcodeScanner {
   final Set<BarcodeFormat> formats;
 
   final bool _hasCode128;
+  final bool _hasItf;
 
   /// The kinds that [readEan] looks for.
   final Set<BarcodeFormat> _eanFormats;
@@ -76,7 +85,7 @@ final class BarcodeScanner {
       }
       if (stopAtFirst && groups.any(_isCertain)) break;
     }
-    final read = groups.where((group) => group.length >= _minLines).toList();
+    final read = groups.where((group) => group.length >= _minLinesOf(group.first.format)).toList();
     return [
       for (final group in read)
         if (formats.contains(group.first.format) && !read.any((other) => _isPartOf(group.first, other.first)))
@@ -86,7 +95,9 @@ final class BarcodeScanner {
 
   /// Returns `true` if the other lines cannot show that [group] is only a part of a different code.
   bool _isCertain(List<_Hit> group) =>
-      group.length >= _minLines && group.first.format != .upcE && formats.contains(group.first.format);
+      group.length >= _minLinesOf(group.first.format) &&
+      !const {BarcodeFormat.upcE, BarcodeFormat.itf}.contains(group.first.format) &&
+      formats.contains(group.first.format);
 
   Iterable<_Hit> _hitsOn(ScanLine line, GrayView gray) {
     final values = line.read(gray);
@@ -135,31 +146,54 @@ final class BarcodeScanner {
 
   Iterable<LineReading> _readingsOf(LineElements elements) sync* {
     for (var first = 1; first + _minElements <= elements.length; first += 2) {
-      if (elements.widthOf(first - 1) < 3 * elements.widthOf(first + 1)) continue;
-      final reading =
-          (_hasCode128 ? readCode128(elements, first) : null) ?? readEan(elements, first, formats: _eanFormats);
+      // A code starts with a thin bar or with a thin space.
+      final thin = math.min(elements.widthOf(first), elements.widthOf(first + 1));
+      if (elements.widthOf(first - 1) < 3 * thin) continue;
+      final reading = _readingAt(elements, first);
       if (reading == null) continue;
       yield _withFormat(reading);
       first += reading.count - 1;
     }
   }
 
-  /// Returns an EAN-13 that starts with 0 as a UPC-A, if the caller asked for that format.
+  LineReading? _readingAt(LineElements elements, int first) =>
+      // The first space of a Code 128, an EAN and a UPC has one module.
+      (elements.widthOf(first - 1) < 3 * elements.widthOf(first + 1)
+          ? null
+          : (_hasCode128 ? readCode128(elements, first) : null) ?? readEan(elements, first, formats: _eanFormats)) ??
+      (formats.contains(BarcodeFormat.code93) ? readCode93(elements, first) : null) ??
+      (formats.contains(BarcodeFormat.code39) ? readCode39(elements, first) : null) ??
+      (formats.contains(BarcodeFormat.codabar) ? readCodabar(elements, first) : null) ??
+      (_hasItf ? readItf(elements, first) : null);
+
+  /// Returns the reading with the format that the caller asked for, if two formats have the same bars.
+  ///
+  /// An EAN-13 that starts with 0 is also a UPC-A. An ITF-14 is also an Interleaved 2 of 5.
   LineReading _withFormat(LineReading reading) {
     final (:format, :text, :first, :count) = reading;
     if (format == .ean13 && text.startsWith('0') && formats.contains(BarcodeFormat.upcA)) {
       return (format: .upcA, text: text.substring(1), first: first, count: count);
     }
+    if (format == .itf14 && !formats.contains(BarcodeFormat.itf14)) {
+      return (format: .itf, text: text, first: first, count: count);
+    }
     return reading;
   }
 }
 
-/// Returns `true` if [hit] is a UPC-E that is only the left half of the EAN-13 [other].
+/// Returns `true` if [hit] is only the first part of the code [other].
 ///
-/// A line that is not parallel to the code can go out of it after the guard in the middle. The bars before that position
-/// are the same as those of a UPC-E.
-bool _isPartOf(_Hit hit, _Hit other) =>
-    hit.format == .upcE && other.format == .ean13 && hit.text.substring(1, 7) == other.text.substring(1, 7);
+/// A line that is not parallel to the code can go out of it before the last bar. After the guard in the middle of an
+/// EAN-13, the bars before that position are the same as those of a UPC-E. In an Interleaved 2 of 5, some digits look like
+/// the end of the code.
+bool _isPartOf(_Hit hit, _Hit other) => switch (hit.format) {
+  .upcE => other.format == .ean13 && hit.text.substring(1, 7) == other.text.substring(1, 7),
+  .itf =>
+    (other.format == .itf || other.format == .itf14) &&
+        other.text.length > hit.text.length &&
+        other.text.startsWith(hit.text),
+  _ => false,
+};
 
 /// Adds [hit] to the group of the same code, or to a new group.
 ///

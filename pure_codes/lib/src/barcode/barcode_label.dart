@@ -79,7 +79,7 @@ BarcodeLabel? digitLabelOf(String digits, BarcodeFormat format) {
     .ean8 => _ean8,
     .upcA => _upcA,
     .upcE => _upcE,
-    .code128 || .gs1128 => null,
+    _ => null,
   };
   if (layout == null) return null;
   final (:groups, :start, :end, :middle) = layout;

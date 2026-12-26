@@ -56,6 +56,11 @@ void main() {
       .ean8: _barcode('96385074', .ean8),
       .upcA: _barcode('036000291452', .upcA),
       .upcE: _barcode('01234565', .upcE),
+      .code39: _barcode('PART-4711', .code39),
+      .code93: _barcode('Part 4711', .code93),
+      .itf14: _barcode('15400141288763', .itf14),
+      .itf: _barcode('0123456789', .itf),
+      .codabar: _barcode('A40156B', .codabar),
       .ring: encodeRing(text: 'ring text').valueOrNull!.toImage(),
       .aztec: encodeAztec(text: 'aztec text').valueOrNull!.toImage(),
       .dataMatrix: encodeDataMatrix(text: 'matrix text').valueOrNull!.toImage(),
@@ -65,9 +70,10 @@ void main() {
     expect(images.keys, unorderedEquals(CodeFormat.all));
     for (final MapEntry(key: format, value: image) in images.entries) {
       expect(_read(image, {format}).keys, [format]);
-      // The bars of a UPC-A are also those of an EAN-13.
+      // The bars of a UPC-A are also those of an EAN-13, and an ITF-14 is an Interleaved 2 of 5.
       final others = _read(image, CodeFormat.allExcept({format})).keys;
-      expect(others, format == CodeFormat.upcA ? [CodeFormat.ean13] : isEmpty, reason: '$format');
+      final same = {CodeFormat.upcA: CodeFormat.ean13, CodeFormat.itf14: CodeFormat.itf}[format];
+      expect(others, [?same], reason: '$format');
     }
   });
 
