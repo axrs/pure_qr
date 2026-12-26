@@ -31,10 +31,13 @@ class QrDecoder {
   }) {
     if (_failureOf(image, options) case final failure?) return failure;
     qrLog(() => 'QrDecoder.decode(size: ${image.width}x${image.height})');
+    final buffers = state ?? QrDecoderState();
+    final binarized = Binarizer.measure(image, state: buffers);
     if (options.stopAtFirst) {
-      if (_decodeProminent(image, state: state, options: options) case final result?) return QrSuccess([result]);
+      final result = _decodeProminent(image, binarized.bitmap, state: buffers, options: options);
+      if (result != null) return QrSuccess([result]);
     }
-    final results = FrameScanner(image, options: options, state: state ?? QrDecoderState()).scan();
+    final results = FrameScanner(image, binarized, options: options, state: buffers).scan();
     final selected = options.uniqueOnly ? _withoutDuplicates(results) : results;
     return QrSuccess([...options.stopAtFirst ? selected.take(1) : selected]);
   }
@@ -47,14 +50,14 @@ class QrDecoder {
 
   /// Returns the most prominent code of [image], or `null` if the fast search does not read one.
   ///
-  /// This search binarizes the image one time, so it is fast. The strict check of the finder patterns can reject a
+  /// This search uses only one [bitmap] of the image, so it is fast. The strict check of the finder patterns can reject a
   /// code with much distortion. Then the function tries again with less strict checks.
   static QrDecodeResult? _decodeProminent(
-    QrImage image, {
-    required QrDecoderState? state,
+    QrImage image,
+    Bitmap bitmap, {
+    required QrDecoderState state,
     required QrDecodeOptions options,
   }) {
-    final bitmap = Binarizer.toBitmap(image, state: state);
     for (final strict in const [true, false]) {
       final code = Detector.detect(bitmap, strict: strict, state: state);
       if (code == null) continue;

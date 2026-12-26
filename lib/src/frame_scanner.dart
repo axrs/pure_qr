@@ -1,4 +1,5 @@
 import 'package:pure_qr/src/bent_sampler.dart';
+import 'package:pure_qr/src/binarizer.dart';
 import 'package:pure_qr/src/code_frame.dart';
 import 'package:pure_qr/src/code_reader.dart';
 import 'package:pure_qr/src/debug.dart';
@@ -25,10 +26,11 @@ typedef _Sampler<T> = Iterable<DetectedCode> Function(Variant variant, T candida
 ///
 /// The scanner reads the image in different forms, because a code can be clear in one form and not in another.
 final class FrameScanner {
-  /// Creates a scanner for one image. The scan writes to the buffers of a state.
-  FrameScanner(this._image, {required this._options, required this._state});
+  /// Creates a scanner for one image. The scan writes to the buffers of a state, which `_binarized` also uses.
+  FrameScanner(this._image, this._binarized, {required this._options, required this._state});
 
   final QrImage _image;
+  final BinarizedImage _binarized;
   final QrDecodeOptions _options;
   final QrDecoderState _state;
 
@@ -39,9 +41,21 @@ final class FrameScanner {
   ///
   /// The first pass is fast and reads most codes. The next passes are slow, so they only use the patterns that are not in
   /// a code after the first pass.
+  ///
+  /// If the caller needs only one code, all the passes on the variants with no noise are before the other variants. The
+  /// time to make those variants is much longer than the time of the passes.
   Iterable<QrDecodeResult> scan() sync* {
+    if (!_options.stopAtFirst) {
+      yield* _scanVariants(variantsOf(_binarized));
+      return;
+    }
+    yield* _scanVariants(clearVariantsOf(_binarized));
+    yield* _scanVariants(noisyVariantsOf(_binarized));
+  }
+
+  Iterable<QrDecodeResult> _scanVariants(Iterable<Variant> variants) sync* {
     final views = <_View>[];
-    for (final variant in variantsOf(_image, state: _state)) {
+    for (final variant in variants) {
       final view = _viewOf(variant);
       views.add(view);
       if (!variant.hasNoise) yield* _readAll(view.trios, variant, _sampleFlat);

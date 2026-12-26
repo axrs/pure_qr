@@ -1,3 +1,4 @@
+import 'package:pure_qr/src/binarizer.dart';
 import 'package:pure_qr/src/compact/compact_finder.dart';
 import 'package:pure_qr/src/compact/compact_reader.dart';
 import 'package:pure_qr/src/compact/compact_result.dart';
@@ -41,8 +42,7 @@ final class _Scanner {
   final List<List<ImagePoint>> _found = [];
 
   Iterable<CompactQrResult> scan(QrImage image) sync* {
-    for (final variant in variantsOf(image, state: .new())) {
-      if (variant.hasNoise) return;
+    for (final variant in clearVariantsOf(Binarizer.measure(image))) {
       final view = GrayView(variant.gray.image);
       for (final pattern in findPatterns(variant.bitmap)) {
         final center = (x: pattern.x * variant.scale, y: pattern.y * variant.scale);

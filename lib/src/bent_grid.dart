@@ -52,15 +52,15 @@ final class BentGrid {
   }
 
   BentGrid._(Perspective transform, this._shape, {required this._size, required this._bendSize})
-    : _a = transform[0][0],
-      _b = transform[0][1],
-      _c = transform[0][2],
-      _d = transform[1][0],
-      _e = transform[1][1],
-      _f = transform[1][2],
-      _g = transform[2][0],
-      _h = transform[2][1],
-      _i = transform[2][2];
+    : _a = transform.a,
+      _b = transform.b,
+      _c = transform.c,
+      _d = transform.d,
+      _e = transform.e,
+      _f = transform.f,
+      _g = transform.g,
+      _h = transform.h,
+      _i = transform.i;
 
   final int _size;
 

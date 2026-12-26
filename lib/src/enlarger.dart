@@ -16,8 +16,14 @@ const _side = BlockGrid.side ~/ kEnlargement;
 /// The smallest side of an image.
 const _minSide = 5 * BlockGrid.side;
 
-/// The brightness of an image, with a border of one pixel. The `stride` is the length of a row.
-typedef _Pixels = ({Uint8List bytes, int stride});
+/// The brightness of an image as words of 4 pixels, with a border of one word on each side.
+///
+/// The `stride` is the number of words in a row. Only the pixel of the border that is next to the image has a value.
+typedef _Pixels = ({Uint32List words, int stride});
+
+/// Two pixels in one word, with 16 bits for each. Thus the functions of this file calculate two pixels at the same time.
+const _pairMask = 0x00FF00FF;
+const _pairOnes = 0x00010001;
 
 /// Returns [image] in black and white, with two times its width and its height. `true` is a dark pixel.
 ///
@@ -46,85 +52,78 @@ Bitmap? enlarge(QrImage image) {
 ///
 /// The result has one more pixel on each side, which is a copy of the nearest pixel.
 _Pixels _sharpen(QrImage image, {required int width, required int height}) {
-  final QrImage(:data, width: sourceStride) = image;
-  final stride = width + 2;
-  final out = Uint8List(stride * (height + 2));
-  final sums = Uint16List(width);
+  final packed = packPixels(BlockGrid(width: image.width, height: image.height), image.data);
+  final count = width ~/ _side;
+  final stride = count + 2;
+  final out = Uint32List(stride * (height + 2));
   for (var y = 0; y < height; y++) {
-    final start = y * sourceStride;
-    final above = math.max(0, y - 1) * sourceStride;
-    final below = math.min(image.height - 1, y + 1) * sourceStride;
-    for (var x = 0; x < width; x++) {
-      sums[x] = data[above + x] + 2 * data[start + x] + data[below + x];
-    }
-    _sharpenRow(data, sums, start: start, out: out, position: (y + 1) * stride + 1);
+    final rows = (
+      above: math.max(0, y - 1) * packed.stride,
+      middle: y * packed.stride,
+      below: math.min(image.height - 1, y + 1) * packed.stride,
+    );
+    _sharpenRow(packed.words, rows, count: count, out: out, position: (y + 1) * stride + 1);
   }
-  _copyRow(out, from: stride, to: 0, length: stride);
-  _copyRow(out, from: height * stride, to: (height + 1) * stride, length: stride);
-  return (bytes: out, stride: stride);
+  out
+    ..setRange(0, stride, out, stride)
+    ..setRange((height + 1) * stride, (height + 2) * stride, out, height * stride);
+  return (words: out, stride: stride);
 }
 
-void _copyRow(Uint8List bytes, {required int from, required int to, required int length}) {
-  for (var i = 0; i < length; i++) {
-    bytes[to + i] = bytes[from + i];
+/// The positions of the first words of three rows.
+typedef _Rows = ({int above, int middle, int below});
+
+/// Writes one row of [count] words from [position].
+///
+/// The new pixel is the pixel, and two times its difference from the average of the 9 pixels around it. In this average,
+/// the pixel has the weight 4, its nearest neighbors have 2, and the others have 1.
+void _sharpenRow(Uint32List words, _Rows rows, {required int count, required Uint32List out, required int position}) {
+  final (:above, :middle, :below) = rows;
+  // A sum has the three pixels above each other. The `even` sums are for the pixels 0 and 2, and the `odd` for 1 and 3.
+  var even = _sumPair(words[above], words[middle], words[below]);
+  var before = even & 0xFFFF;
+  for (var i = 0; i < count; i++) {
+    final word = words[middle + i];
+    final odd = _sumPair(words[above + i] >> 8, word >> 8, words[below + i] >> 8);
+    final isLast = i == count - 1;
+    final next = isLast ? odd >> 16 : _sumPair(words[above + i + 1], words[middle + i + 1], words[below + i + 1]);
+    final aroundEven = ((odd & 0xFFFF) << 16 | before) + 2 * even + odd;
+    final aroundOdd = even + 2 * odd + ((next & 0xFFFF) << 16 | even >> 16);
+    out[position + i] = _sharpPair(word & _pairMask, aroundEven) | _sharpPair(word >> 8 & _pairMask, aroundOdd) << 8;
+    before = odd >> 16;
+    even = next;
   }
+  out[position - 1] = (out[position] & 0xFF) << 24;
+  out[position + count] = out[position + count - 1] >> 24;
 }
 
-/// Writes one row from [position]. The element `x` of [sums] has the weighted sum of the pixels above, at and below the
-/// pixel `x` of the row.
-void _sharpenRow(
-  Uint8List data,
-  Uint16List sums, {
-  required int start,
-  required Uint8List out,
-  required int position,
-}) {
-  final last = sums.length - 1;
-  for (var x = 0; x <= last; x++) {
-    final left = sums[x == 0 ? 0 : x - 1];
-    final right = sums[x == last ? last : x + 1];
-    // The pixel, and two times its difference from the average of the 9 pixels around it.
-    final value = (48 * data[start + x] - 2 * (left + 2 * sums[x] + right)) >> 4;
-    out[position + x] = value < 0
-        ? 0
-        : value > 0xFF
-        ? 0xFF
-        : value;
-  }
-  out[position - 1] = out[position];
-  out[position + last + 1] = out[position + last];
+@pragma('vm:prefer-inline')
+int _sumPair(int above, int middle, int below) => (above & _pairMask) + 2 * (middle & _pairMask) + (below & _pairMask);
+
+/// Returns `(48 * pixel - 2 * around) / 16` for each pixel of a pair, with the limits 0 and 255.
+@pragma('vm:prefer-inline')
+int _sharpPair(int pixels, int around) {
+  // The addition of 512 prevents negative values. Thus the bits 8 to 10 show if the result is out of the limits.
+  final values = (48 * pixels + 0x20002000 - 2 * around) >> 4;
+  final isPositive = (values >> 9 | values >> 10) & _pairOnes;
+  final isTooLarge = (values >> 10 | (values >> 9 & values >> 8)) & _pairOnes;
+  return (values & _pairMask | isTooLarge * 0xFF) & isPositive * 0xFF;
 }
 
-/// Measures each block of [grid]. A block has 4 x 4 of the [pixels].
+/// Measures each block of [grid]. A block has 4 x 4 of the [pixels], so each of its rows is one word.
 Uint32List _measure(BlockGrid grid, _Pixels pixels) {
   final blocks = Uint32List(grid.length);
   for (var row = 0, index = 0; row < grid.rows; row++) {
+    final start = _startOf(pixels, row: row);
     for (var column = 0; column < grid.columns; column++, index++) {
-      blocks[index] = _measureBlock(pixels, _startOf(pixels, column: column, row: row)).bits;
+      blocks[index] = measureSmallBlock(pixels.words, start + column, stride: pixels.stride).bits;
     }
   }
   return blocks;
 }
 
-/// Returns the position of the first pixel of a block.
-int _startOf(_Pixels pixels, {required int column, required int row}) =>
-    (row * _side + 1) * pixels.stride + column * _side + 1;
-
-Block _measureBlock(_Pixels pixels, int start) {
-  final (:bytes, :stride) = pixels;
-  var sum = 0;
-  var min = 0xFF;
-  var max = 0;
-  for (var y = 0, i = start; y < _side; y++, i += stride - _side) {
-    for (var x = 0; x < _side; x++, i++) {
-      final pixel = bytes[i];
-      sum += pixel;
-      if (pixel < min) min = pixel;
-      if (pixel > max) max = pixel;
-    }
-  }
-  return .of(average: sum ~/ (_side * _side), min: min, max: max);
-}
+/// Returns the position of the first word of the first block in a [row] of blocks.
+int _startOf(_Pixels pixels, {required int row}) => (row * _side + 1) * pixels.stride + 1;
 
 void _writeDarkPixels(
   BlockGrid grid,
@@ -133,68 +132,81 @@ void _writeDarkPixels(
   required Uint32List measured,
   required Bitmap out,
 }) {
-  final bits = Uint8List(BlockGrid.side);
+  final rowLength = BlockGrid.side * out.wordsPerRow;
   for (var row = 0, index = 0; row < grid.rows; row++) {
+    final start = _startOf(pixels, row: row);
     for (var column = 0; column < grid.columns; column++, index++) {
       final cut = threshold.cutOf(column: column, row: row);
       if (cut == Threshold.noDarkPixels) continue;
+      final block = (index: row * rowLength + (column >> 2), shift: (column & 3) * BlockGrid.side);
       if (cut >= Block(measured[index]).max) {
         // All the pixels are dark, so the function does not need to calculate them.
-        bits.fillRange(0, bits.length, 0xFF);
+        for (var y = 0; y < BlockGrid.side; y++) {
+          _addBits(out, block.index + y * out.wordsPerRow, 0xFF << block.shift);
+        }
       } else {
-        _enlargeBlock(
-          pixels,
-          _startOf(pixels, column: column, row: row),
-          cut: cut,
-          out: bits,
-        );
+        _enlargeBlock(pixels, start + column, cut: cut, block: block, out: out);
       }
-      _writeBlock(bits, out, column: column, row: row);
     }
   }
 }
 
-/// Writes the bits of the dark pixels in the 8 rows of a block to [out].
-void _enlargeBlock(_Pixels pixels, int start, {required int cut, required Uint8List out}) {
-  final (:bytes, :stride) = pixels;
-  for (var y = 0; y < BlockGrid.side; y++) {
-    final near = start + (y >> 1) * stride;
-    out[y] = _darkBitsOf(bytes, near, y.isEven ? near - stride : near + stride, limit: 16 * cut + 8);
-  }
+@pragma('vm:prefer-inline')
+void _addBits(Bitmap out, int index, int bits) {
+  out.valueWords[index] |= bits;
+  out.definedWords[index] |= bits;
 }
 
-/// Returns the bits of the 8 pixels between the rows [near] and [far] with a brightness below [limit].
+/// Writes the dark pixels in the 8 rows of a block to [out].
 ///
 /// A pixel of the bitmap is between 4 pixels of the image. Its brightness has 9, 3, 3 and 1 parts of them, so the limit
-/// is for a sum of 16 parts. The loop is written out, because most of the time is here.
-int _darkBitsOf(Uint8List bytes, int near, int far, {required int limit}) {
-  final before = 3 * bytes[near - 1] + bytes[far - 1];
-  final first = 3 * bytes[near] + bytes[far];
-  final second = 3 * bytes[near + 1] + bytes[far + 1];
-  final third = 3 * bytes[near + 2] + bytes[far + 2];
-  final fourth = 3 * bytes[near + 3] + bytes[far + 3];
-  final after = 3 * bytes[near + 4] + bytes[far + 4];
-  return _isBelow(3 * first + before, limit) |
-      _isBelow(3 * first + second, limit) << 1 |
-      _isBelow(3 * second + first, limit) << 2 |
-      _isBelow(3 * second + third, limit) << 3 |
-      _isBelow(3 * third + second, limit) << 4 |
-      _isBelow(3 * third + fourth, limit) << 5 |
-      _isBelow(3 * fourth + third, limit) << 6 |
-      _isBelow(3 * fourth + after, limit) << 7;
-}
-
-/// Returns 1 if [value] is less than [limit], and 0 if not. The two values have 12 bits. This is faster than a condition.
-@pragma('vm:prefer-inline')
-int _isBelow(int value, int limit) => ((value - limit) >> 13) & 1;
-
-/// Writes the 8 rows of [bits] to the block at ([column], [row]) of [out].
-void _writeBlock(Uint8List bits, Bitmap out, {required int column, required int row}) {
+/// is for a sum of 16 parts.
+void _enlargeBlock(
+  _Pixels pixels,
+  int start, {
+  required int cut,
+  required ({int index, int shift}) block,
+  required Bitmap out,
+}) {
+  final (:words, :stride) = pixels;
   final Bitmap(valueWords: values, definedWords: defined, :wordsPerRow) = out;
-  final shift = (column & 3) * BlockGrid.side;
-  var index = row * BlockGrid.side * wordsPerRow + (column >> 2);
-  for (var y = 0; y < BlockGrid.side; y++, index += wordsPerRow) {
-    values[index] |= bits[y] << shift;
-    defined[index] |= bits[y] << shift;
+  // The highest bit of each half of a difference is set if the sum is below the limit.
+  final limits = 0x80008000 + (16 * cut + 7) * _pairOnes;
+  for (var y = 0, near = start, index = block.index; y < _side; y++, near += stride, index += 2 * wordsPerRow) {
+    // Three parts of the near row are the same for the two rows of the bitmap.
+    final word = words[near];
+    final row = (
+      even: 3 * (word & _pairMask),
+      odd: 3 * (word >> 8 & _pairMask),
+      before: 3 * (words[near - 1] >> 24),
+      after: 3 * (words[near + 1] & 0xFF),
+    );
+    final upper = _darkBitsOf(words, row, near - stride, limits: limits) << block.shift;
+    final lower = _darkBitsOf(words, row, near + stride, limits: limits) << block.shift;
+    values[index] |= upper;
+    defined[index] |= upper;
+    values[index + wordsPerRow] |= lower;
+    defined[index + wordsPerRow] |= lower;
   }
 }
+
+/// Three times the brightness of a word of pixels, and of the pixels before and after it.
+typedef _NearRow = ({int even, int odd, int before, int after});
+
+/// Returns the bits of the 8 pixels between the rows [near] and [far] that are below the limit.
+@pragma('vm:prefer-inline')
+int _darkBitsOf(Uint32List words, _NearRow near, int far, {required int limits}) {
+  final word = words[far];
+  final even = near.even + (word & _pairMask);
+  final odd = near.odd + (word >> 8 & _pairMask);
+  final before = near.before + (words[far - 1] >> 24);
+  final after = near.after + (words[far + 1] & 0xFF);
+  return _highBits(limits - 3 * even - ((odd & 0xFFFF) << 16 | before)) |
+      _highBits(limits - 3 * even - odd) << 1 |
+      _highBits(limits - 3 * odd - even) << 2 |
+      _highBits(limits - 3 * odd - (after << 16 | even >> 16)) << 3;
+}
+
+/// Moves the bit 15 to the bit 0, and the bit 31 to the bit 4.
+@pragma('vm:prefer-inline')
+int _highBits(int pair) => (pair >> 15 & 1) | (pair >> 27 & 0x10);

@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:pure_qr/src/compact/gray_view.dart';
 import 'package:pure_qr/src/compact/module_map.dart';
 
@@ -20,7 +22,7 @@ const _values = 8;
 typedef ModulePair = ({double x, double y, double dx, double dy});
 
 /// The change of a map: a line of the equation for each edge, and then the distance of the edge.
-typedef _Equation = List<double>;
+typedef _Equation = Float64List;
 
 /// Moves an almost correct map until the edges between the dark and the light modules of the [pairs] are correct.
 ///
@@ -75,7 +77,7 @@ _Equation _equationOf(ModulePair pair, double distance) {
   final length = dx * dx + dy * dy;
   final (a, b) = (dx / length, dy / length);
   final scale = a * u + b * v;
-  return [a, a * u, a * v, b, b * u, b * v, scale * u, scale * v, distance];
+  return .fromList([a, a * u, a * v, b, b * u, b * v, scale * u, scale * v, distance]);
 }
 
 /// Returns the change of the position ([x], [y]) for the values of [change].
@@ -87,10 +89,7 @@ _Equation _equationOf(ModulePair pair, double distance) {
 
 /// Returns the values with the smallest sum of the squares of the errors, or `null` if the [equations] do not give them.
 List<double>? _solve(List<_Equation> equations) {
-  final rows = [
-    for (var i = 0; i < _values; i++)
-      [for (var k = 0; k <= _values; k++) equations.fold(0.0, (sum, line) => sum + line[i] * line[k])],
-  ];
+  final rows = _productsOf(equations);
   for (var i = 0; i < _values; i++) {
     // The matrix is symmetric and positive, so the elimination does not have to change the order of the rows.
     final pivot = rows[i][i];
@@ -107,4 +106,18 @@ List<double>? _solve(List<_Equation> equations) {
     }
   }
   return [for (final row in rows) row.last];
+}
+
+/// Returns the sums of the products of each two values of the [equations].
+List<Float64List> _productsOf(List<_Equation> equations) {
+  final rows = [for (var i = 0; i < _values; i++) Float64List(_values + 1)];
+  for (final line in equations) {
+    for (var i = 0; i < _values; i++) {
+      final (row, value) = (rows[i], line[i]);
+      for (var k = 0; k <= _values; k++) {
+        row[k] += value * line[k];
+      }
+    }
+  }
+  return rows;
 }

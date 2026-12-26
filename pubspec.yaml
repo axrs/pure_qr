@@ -1,6 +1,6 @@
 name: pure_qr
 description: A minimal, **zero-dependency**, pure Dart QR code generator & reader.
-version: 2.2.1
+version: 2.3.0
 repository: https://github.com/axrs/pure_qr
 topics:
   - qr

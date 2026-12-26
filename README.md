@@ -617,18 +617,19 @@ which is usually 30 frames/s. A lower, fixed rate only saves battery and heat. D
 These are the decode times of one frame, as the median of 9 decodes with AOT, on two devices:
 
 - **Desktop:** a computer with an AMD Ryzen 9 5950X.
-- **Pixel 9a:** a phone, in a release build of a Flutter app, on the main isolate.
+- **Pixel 9a:** a phone, in a release build of a Flutter app, on the main isolate. These times are from version 2.0.0,
+  before the decoder became faster.
 
 | Video | Frame | One code, `stopAtFirst`: desktop | Pixel 9a | One code, all codes: desktop | Pixel 9a | No code in view: desktop | Pixel 9a |
 |---|---|---:|---:|---:|---:|---:|---:|
-| 480p | 720×480 | 1.0 ms | 1.4 ms | 17 ms | 25 ms | 26 ms | 40 ms |
-| 720p | 1280×720 | 2.8 ms | 4.0 ms | 58 ms | 97 ms | 80 ms | 126 ms |
-| 1080p | 1920×1080 | 6.3 ms | 8.4 ms | 134 ms | 227 ms | 244 ms | 421 ms |
-| 12 MP | 4000×3000 | 37 ms | 53 ms | 1,306 ms | 2,201 ms | 1,365 ms | 2,313 ms |
+| 480p | 720×480 | 0.6 ms | 1.4 ms | 12 ms | 25 ms | 21 ms | 40 ms |
+| 720p | 1280×720 | 1.4 ms | 4.0 ms | 45 ms | 97 ms | 69 ms | 126 ms |
+| 1080p | 1920×1080 | 3.0 ms | 8.4 ms | 111 ms | 227 ms | 212 ms | 421 ms |
+| 12 MP | 4000×3000 | 18 ms | 53 ms | 1,127 ms | 2,201 ms | 1,194 ms | 2,313 ms |
 
 - **A frame with no code is the slowest**, because the decoder searches all of it before it returns an empty list.
   `stopAtFirst` makes a decode fast only when a code is in view.
-- **The Pixel 9a is about 1.3 to 1.7 times slower** than the desktop. Older and cheaper phones can be much slower.
+- **The Pixel 9a was about 1.3 to 1.7 times slower** than the desktop with the same version. Older and cheaper phones can be much slower.
   The settings of the example app have a "Measure" button, which shows the decode time and the possible frame rate for
   each resolution on your phone.
 - **The frames are generated:** a light background with a little noise, as a camera in good light, and codes that fill
@@ -928,24 +929,24 @@ difficult on purpose. The time is for one photo, with JIT (`dart run`).
 
 | Photos | Codes read | Time |
 |---|---:|---:|
-| `lots`: many codes in one photo | 420 of 420 (100%) | 888 ms |
-| `rotations` | 132 of 132 (100%) | 189 ms |
-| `brightness` | 84 of 84 (100%) | 763 ms |
-| `close` | 40 of 40 (100%) | 519 ms |
-| `noncompliant` | 26 of 26 (100%) | 133 ms |
-| `shadows` | 20 of 20 (100%) | 218 ms |
-| `monitor`: a code on a screen | 17 of 17 (100%) | 982 ms |
-| `bright_spots` | 94 of 96 (98%) | 1,097 ms |
-| `high_version`: codes with many modules | 36 of 37 (97%) | 168 ms |
-| `curved` | 58 of 60 (97%) | 370 ms |
-| `nominal` | 75 of 78 (96%) | 188 ms |
-| `glare` | 50 of 53 (94%) | 248 ms |
-| `blurred` | 55 of 63 (87%) | 645 ms |
-| `perspective` | 30 of 35 (86%) | 57 ms |
-| `pathological` | 18 of 23 (78%) | 17 ms |
-| `damaged` | 33 of 43 (77%) | 275 ms |
+| `lots`: many codes in one photo | 420 of 420 (100%) | 783 ms |
+| `rotations` | 132 of 132 (100%) | 192 ms |
+| `brightness` | 84 of 84 (100%) | 640 ms |
+| `close` | 40 of 40 (100%) | 489 ms |
+| `noncompliant` | 26 of 26 (100%) | 113 ms |
+| `shadows` | 20 of 20 (100%) | 232 ms |
+| `monitor`: a code on a screen | 17 of 17 (100%) | 968 ms |
+| `bright_spots` | 94 of 96 (98%) | 711 ms |
+| `high_version`: codes with many modules | 36 of 37 (97%) | 163 ms |
+| `curved` | 58 of 60 (97%) | 347 ms |
+| `nominal` | 75 of 78 (96%) | 178 ms |
+| `glare` | 50 of 53 (94%) | 238 ms |
+| `blurred` | 55 of 63 (87%) | 489 ms |
+| `perspective` | 30 of 35 (86%) | 50 ms |
+| `pathological` | 18 of 23 (78%) | 8 ms |
+| `damaged` | 33 of 43 (77%) | 308 ms |
 
-The average is 380 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
+The average is 331 ms for one photo. Many of the photos have 12 megapixels. The largest weakness is a code on crumpled
 paper. To measure this on your computer, run:
 
 ```bash
@@ -961,11 +962,11 @@ median of 3 reads, with AOT.
 
 | Image | Codes | Module size | Codes read | Time |
 |---|---:|---:|---:|---:|
-| 12 megapixels | 130 | 3–5 px | 130 | 294 ms |
-| 12 megapixels | 520 | 3–5 px | 520 | 544 ms |
-| 12 megapixels | 825 | 2.5–4 px | 825 | 647 ms |
-| 12 megapixels | 1,850 | 1.5–2.4 px | 1,849 | 1,683 ms |
-| 48 megapixels | 3,300 | 2.5–4 px | 3,300 | 2,575 ms |
+| 12 megapixels | 130 | 3–5 px | 130 | 243 ms |
+| 12 megapixels | 520 | 3–5 px | 520 | 472 ms |
+| 12 megapixels | 825 | 2.5–4 px | 825 | 555 ms |
+| 12 megapixels | 1,850 | 1.5–2.4 px | 1,849 | 1,663 ms |
+| 48 megapixels | 3,300 | 2.5–4 px | 3,300 | 2,338 ms |
 
 No result was wrong. The time increases in proportion to the number of codes. In a photo, give each module at least 3
 pixels, because blur and perspective make small modules hard to read. To measure this on your computer, run:

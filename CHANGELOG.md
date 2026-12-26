@@ -1,3 +1,7 @@
+## 2.3.0
+
+- feature: decode faster, and read the same codes
+
 ## 2.2.1
 
 - fix: read the brightness on the web as on the other platforms

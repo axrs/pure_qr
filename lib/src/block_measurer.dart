@@ -26,11 +26,6 @@ enum Sensitivity {
   final int maxDrop;
 }
 
-// The sum, the minimum and the maximum of each pair of bytes. With these tables, a block needs 32 reads, and not 64.
-final Uint16List _pairSums = .fromList([for (var i = 0; i < 0x10000; i++) (i & 0xFF) + (i >> 8)]);
-final Uint8List _pairMins = .fromList([for (var i = 0; i < 0x10000; i++) i & 0xFF < i >> 8 ? i & 0xFF : i >> 8]);
-final Uint8List _pairMaxs = .fromList([for (var i = 0; i < 0x10000; i++) i & 0xFF > i >> 8 ? i & 0xFF : i >> 8]);
-
 /// The values of one block in one integer, because a list of objects is slower.
 extension type const Block(int _bits) implements Object {
   /// Creates a block from its [average], its minimum [min] and its maximum [max].
@@ -63,7 +58,7 @@ void measureBlocks(BlockGrid grid, Uint8List brightness, PackedPixels packed, {r
     for (var column = 0; column < grid.columns; column++, index++) {
       final x = grid.pixelX(column);
       final measured = x & 3 == 0
-          ? _measureWords(stride, words, y * stride + (x >> 2))
+          ? _measureWords(stride, words, y * stride + (x >> 2), rows: BlockGrid.side, columns: 2)
           : _measureBytes(grid.width, brightness, y * grid.width + x);
       out[index] = Block.of(average: measured.sum >> 6, min: measured.min, max: measured.max).bits;
     }
@@ -112,31 +107,57 @@ PackedPixels packPixels(BlockGrid grid, Uint8List brightness) {
   return (words: .view(bytes.buffer), stride: stride);
 }
 
-// These are faster than `math.min` and `math.max`, which also accept a `double`.
-@pragma('vm:prefer-inline')
-int _minOf(int a, int b) => a < b ? a : b;
+// A word has 4 pixels. The functions below calculate two of them at the same time, with 16 bits for each.
+const _pairMask = 0x00FF00FF;
+const _pairHigh = 0x01000100;
 
-@pragma('vm:prefer-inline')
-int _maxOf(int a, int b) => a > b ? a : b;
+/// The smallest and the largest pixels of a block, as two pairs, and the sum of the pixels as two parts.
+extension type const _Pair(int bits) {
+  /// The sum of the two parts.
+  int get sum => (bits & 0xFFFF) + (bits >> 16);
 
-_Measured _measureWords(int stride, Uint32List words, int start) {
-  var sum = 0;
-  var min = 0xFF;
-  var max = 0;
-  var (left, right, rowSum) = (-1, -1, 0);
-  for (var row = 0, position = start; row < BlockGrid.side; row++, position += stride) {
+  int get min => bits & 0xFFFF < bits >> 16 ? bits & 0xFFFF : bits >> 16;
+
+  int get max => bits & 0xFFFF > bits >> 16 ? bits & 0xFFFF : bits >> 16;
+}
+
+/// Returns the bits in which [a] and [b] are different, for each half in which [a] is not less than [b].
+///
+/// `b ^ result` thus has the larger values, and `a ^ result` has the smaller values. This needs no conditions, which are
+/// slow for noise.
+@pragma('vm:prefer-inline')
+int _swap(int a, int b) => (a ^ b) & (((((a | _pairHigh) - b) & _pairHigh) >> 8) * 0xFF);
+
+/// Measures [rows] rows of [columns] words, from the word [start]. A row has one or two words. The next row is [stride] words later.
+@pragma('vm:prefer-inline')
+_Measured _measureWords(int stride, Uint32List words, int start, {required int rows, required int columns}) {
+  var (sums, mins, maxs) = (0, _pairMask, 0);
+  var (left, right, rowSums) = (-1, -1, 0);
+  for (var row = 0, first = start; row < rows; row++, first += stride) {
     // In a picture with large modules, many rows are equal to the row above. They change only the sum.
-    if (words[position] != left || words[position + 1] != right) {
-      left = words[position];
-      right = words[position + 1];
-      final (a, b, c, d) = (left & 0xFFFF, left >> 16, right & 0xFFFF, right >> 16);
-      rowSum = _pairSums[a] + _pairSums[b] + _pairSums[c] + _pairSums[d];
-      min = _minOf(_minOf(_minOf(_minOf(min, _pairMins[a]), _pairMins[b]), _pairMins[c]), _pairMins[d]);
-      max = _maxOf(_maxOf(_maxOf(_maxOf(max, _pairMaxs[a]), _pairMaxs[b]), _pairMaxs[c]), _pairMaxs[d]);
+    if (words[first] == left && words[first + columns - 1] == right) {
+      sums += rowSums;
+      continue;
     }
-    sum += rowSum;
+    (left, right, rowSums) = (words[first], words[first + columns - 1], 0);
+    for (var i = first; i < first + columns; i++) {
+      final word = words[i];
+      final (even, odd) = (word & _pairMask, word >> 8 & _pairMask);
+      rowSums += even + odd;
+      final swap = _swap(even, odd);
+      maxs ^= _swap(odd ^ swap, maxs);
+      mins ^= _swap(mins, even ^ swap);
+    }
+    sums += rowSums;
   }
-  return .of(sum, min, max);
+  return .of(_Pair(sums).sum, _Pair(mins).min, _Pair(maxs).max);
+}
+
+/// Returns the measurements of a block of 4 x 4 pixels. Its first row is the word at [start], and the next is [stride]
+/// words later.
+Block measureSmallBlock(Uint32List words, int start, {required int stride}) {
+  final measured = _measureWords(stride, words, start, rows: 4, columns: 1);
+  return .of(average: measured.sum >> 4, min: measured.min, max: measured.max);
 }
 
 _Measured _measureBytes(int stride, Uint8List brightness, int start) {

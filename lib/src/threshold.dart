@@ -59,17 +59,22 @@ final class Threshold {
         average +
         _adjustToBlock(average, block) +
         _adjustToColor(_traits, average, block) +
-        _adjustToVariance(average, block, sumOfSquares: _sumOfSquares(window, below)) +
+        _adjustToVariance(average, block, window: window, below: below) +
         _adjustToContrast(_traits, average, block) +
         _traits.spotBias;
-    return math.max(block.min, math.min(block.max, cut));
+    return _limit(cut, min: block.min, max: block.max);
   }
 
-  /// Returns the sum for a window, from its corners in the integral image. Returns `null` if the image does not need it.
-  double? _sumOfSquares(int window, int below) {
+  /// Uses the sum of the squares in the window, from its corners in the integral image, if the image needs it.
+  int _adjustToVariance(int average, Block block, {required int window, required int below}) {
     final squares = _squares;
-    if (squares == null) return null;
-    return squares[below + _windowSide] - squares[window + _windowSide] - squares[below] + squares[window];
+    if (squares == null || block.range < 6 || block.range > 128) return 0;
+    final sum = squares[below + _windowSide] - squares[window + _windowSide] - squares[below] + squares[window];
+    // This is much faster than `math.max`, which is slow for an `int` and a `double`.
+    final difference = sum / _windowArea - average * average;
+    final variance = difference > 0 ? difference : 0.0;
+    final gap = average - block.min;
+    return _limit((gap * (variance - 196) / ((variance + 832) * 9)).toInt(), min: -1, max: 4);
   }
 }
 
@@ -80,17 +85,10 @@ int _limit(int value, {required int min, required int max}) => value < min ? min
 int _adjustToBlock(int average, Block block) => block.average - average >= 16 ? 1 : 0;
 
 int _adjustToColor(_Traits traits, int average, Block block) {
-  if (block.range <= 6 || average <= 48 || average >= 232) return 0;
-  final boost = traits.colorSpread > 8 ? traits.colorSpread - 8 : 0;
+  if (traits.colorSpread <= 8 || block.range <= 6 || average <= 48 || average >= 232) return 0;
+  final boost = traits.colorSpread - 8;
   final middle = 128 - (average - 128).abs();
   return math.min(1, ((boost * (block.range - 6) * middle) / 2200000).toInt());
-}
-
-int _adjustToVariance(int average, Block block, {required double? sumOfSquares}) {
-  if (sumOfSquares == null || block.range < 6 || block.range > 128) return 0;
-  final variance = math.max(0, sumOfSquares / _windowArea - average * average);
-  final gap = average - block.min;
-  return _limit((gap * (variance - 196) / ((variance + 832) * 9)).toInt(), min: -1, max: 4);
 }
 
 int _adjustToContrast(_Traits traits, int average, Block block) {
@@ -102,7 +100,7 @@ int _adjustToContrast(_Traits traits, int average, Block block) {
 
 /// The properties of an image as a whole.
 final class _Traits {
-  const _Traits({required this.colorSpread, required this.flatShare, required this.contrastShare});
+  _Traits({required this.colorSpread, required this.flatShare, required this.contrastShare});
 
   factory _Traits.of(BlockGrid grid, Uint32List blocks, {required double colorSpread}) {
     var flat = 0;
@@ -126,10 +124,12 @@ final class _Traits {
 
   bool get usesVariance => flatShare < 0.62 || colorSpread > 30;
 
-  bool get isMostlyFlat => flatShare > 0.68 && flatShare < 0.86;
+  late final bool isMostlyFlat = flatShare > 0.68 && flatShare < 0.86;
 
   /// The correction for an image with a little color and almost no contrast.
-  int get spotBias {
+  late final int spotBias = _spotBias();
+
+  int _spotBias() {
     final isFlat = flatShare > 0.55 && flatShare < 0.66 && contrastShare < 0.02;
     return isFlat && colorSpread > 10 && colorSpread < 20 ? -1 : 0;
   }
