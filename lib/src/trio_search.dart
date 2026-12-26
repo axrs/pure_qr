@@ -30,6 +30,9 @@ const _maxNeighbors = 12;
 /// The longest possible arm, in modules of the corner. The other pattern can have larger modules than the corner.
 const _maxReach = _maxArmModules * (1 + _maxSizeRatio) / 2;
 
+/// The largest number of patterns with very small modules, on one row each, in a bitmap that is not noise.
+const _maxSmallPatterns = 12;
+
 /// The line from the top left pattern to another pattern of the code.
 typedef _Arm = ({Pattern pattern, double x, double y, double length});
 
@@ -45,6 +48,16 @@ final class _Trio {
 
 /// Returns the patterns in [bitmap] that can be a finder pattern.
 List<Pattern> findPatterns(Bitmap bitmap) => collectFinderCandidates(bitmap, exhaustive: true, maxStretch: _maxStretch);
+
+/// Returns the [patterns] without those that are probably noise.
+///
+/// A pattern is probably noise if only one row shows it, and if its modules are smaller than [minModuleSize]. A clear code
+/// can also have such patterns, but only some of them. Thus the function removes them only if there are many.
+List<Pattern> withoutNoise(List<Pattern> patterns, {required double minModuleSize}) {
+  bool isReal(Pattern pattern) => pattern.count > 1 || pattern.moduleSize >= minModuleSize;
+  final real = patterns.where(isReal).toList();
+  return patterns.length - real.length > _maxSmallPatterns ? real : patterns;
+}
 
 /// Returns the trios of [patterns] that can be a code, from the most probable to the least probable.
 ///

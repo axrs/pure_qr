@@ -49,4 +49,20 @@ void main() {
 
     expect(trios.map((trio) => trio.$1), contains(same(patterns.first)));
   });
+
+  group('withoutNoise', () {
+    List<Pattern> patterns(int count) => [
+      for (var i = 0; i < count; i++) Pattern(x: 20.0 * i, y: 0, moduleSize: 1.4),
+      const Pattern(x: 0, y: 90, moduleSize: 4),
+    ];
+
+    test('removes many small patterns of one row', () {
+      expect(withoutNoise(patterns(40), minModuleSize: 2).single.moduleSize, 4);
+      expect(withoutNoise(patterns(40), minModuleSize: 0), hasLength(41));
+    });
+
+    test('keeps a small number of small patterns', () {
+      expect(withoutNoise(patterns(9), minModuleSize: 2), hasLength(10));
+    });
+  });
 }

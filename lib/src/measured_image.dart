@@ -4,6 +4,7 @@ import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/block_grid.dart';
 import 'package:pure_qr/src/block_measurer.dart';
 import 'package:pure_qr/src/brightness.dart';
+import 'package:pure_qr/src/contrast_map.dart';
 import 'package:pure_qr/src/decoder_state.dart';
 import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/threshold.dart';
@@ -47,6 +48,18 @@ final class MeasuredImage {
   final PackedPixels _packed;
   final Uint32List _blocks;
   final double _colorSpread;
+
+  /// Shows the parts of the image that can have a code with very small modules.
+  ContrastMap get contrast => .of(_grid, _blocks);
+
+  /// Returns `true` if a block has contrast after a change of each pixel with [tone]. A darker pixel must stay darker.
+  bool hasContrastWith(int Function(int value) tone) {
+    for (var index = 0; index < _grid.length; index++) {
+      final block = Block(_blocks[index]);
+      if (tone(block.max) - tone(block.min) >= kMinContrast) return true;
+    }
+    return false;
+  }
 
   /// The brightness as a grayscale image.
   QrImage get gray => .new(width: _grid.width, height: _grid.height, data: _brightness, format: .grayscale);

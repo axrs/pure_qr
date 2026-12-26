@@ -12,6 +12,9 @@ final Uint8List _table = .fromList([
     (255 * math.log(1 + value / _shadowLimit) / math.log(1 + 255 / _shadowLimit)).round(),
 ]);
 
+/// Returns the new brightness of a pixel with the brightness [value].
+int brightenPixel(int value) => _table[value];
+
 /// Returns a copy of [image] with larger differences between its dark pixels.
 ///
 /// In a photo with a very bright light, a code in a shadow uses only some values near 0. The image must be grayscale,

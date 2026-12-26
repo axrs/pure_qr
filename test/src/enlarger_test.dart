@@ -5,6 +5,7 @@ import 'package:pure_qr/pure_qr.dart';
 import 'package:pure_qr/src/block_grid.dart';
 import 'package:pure_qr/src/block_measurer.dart';
 import 'package:pure_qr/src/enlarger.dart';
+import 'package:pure_qr/src/measured_image.dart';
 import 'package:pure_qr/src/threshold.dart';
 import 'package:test/test.dart';
 
@@ -28,6 +29,9 @@ _Brightness _sharpened(QrImage image, {required int width, required int height})
 
   return (x, y) => sharpAt(x.clamp(0, width - 1), y.clamp(0, height - 1));
 }
+
+/// Enlarges [image] with the contrast of its blocks.
+Bitmap? _enlarge(QrImage image) => enlarge(image, MeasuredImage.of(image, buffers: .new()).contrast);
 
 /// Does the same as [enlarge], one pixel at a time.
 Bitmap _enlargedSlowly(QrImage image) {
@@ -67,24 +71,27 @@ Block _measured(List<int> pixels) => .of(
 
 void main() {
   test('the bitmap has two times the width and the height', () {
-    final bitmap = enlarge(imageOf((x, y) => 200, width: 64, height: 48));
+    final bitmap = _enlarge(imageOf((x, y) => x == 8 && y == 8 ? 0 : 200, width: 64, height: 48));
 
     expect((bitmap?.width, bitmap?.height), (128, 96));
-    expect(bitmap?.popcnt(), 0);
+  });
+
+  test('an image with no contrast gives no bitmap', () {
+    expect(_enlarge(imageOf((x, y) => 200 + (x * y) % 8, width: 64, height: 48)), isNull);
   });
 
   test('the bitmap does not have the last pixels after a multiple of 4', () {
-    final bitmap = enlarge(imageOf((x, y) => 200, width: 67, height: 49));
+    final bitmap = _enlarge(imageOf((x, y) => x == 8 && y == 8 ? 0 : 200, width: 67, height: 49));
 
     expect((bitmap?.width, bitmap?.height), (128, 96));
   });
 
   test('an image with a side of less than 40 pixels gives no bitmap', () {
-    expect(enlarge(imageOf((x, y) => 200, width: 64, height: 39)), isNull);
+    expect(_enlarge(imageOf((x, y) => x.isOdd ? 0 : 200, width: 64, height: 39)), isNull);
   });
 
   test('a dark square is at the same place in the bitmap', () {
-    final bitmap = enlarge(
+    final bitmap = _enlarge(
       imageOf((x, y) => x >= 20 && x < 30 && y >= 12 && y < 22 ? 20 : 220, width: 64, height: 48),
     );
 
@@ -105,7 +112,7 @@ void main() {
       >= 20 && < 41 => 20,
       _ => 220,
     };
-    final bitmap = enlarge(imageOf(brightnessAt, width: 64, height: 48));
+    final bitmap = _enlarge(imageOf(brightnessAt, width: 64, height: 48));
 
     expect(
       [
@@ -113,6 +120,24 @@ void main() {
       ],
       [true, false, false, true],
     );
+  });
+
+  test('a part with contrast is the same when the other parts of the image have none', () {
+    const width = 200;
+    const height = 160;
+    final random = math.Random(2);
+    final image = imageOf(
+      (x, y) => x >= 72 && x < 120 && y >= 64 && y < 104 ? 255 * random.nextInt(2) : 200,
+      width: width,
+      height: height,
+    );
+    final (fast, slow) = (_enlarge(image), _enlargedSlowly(image));
+    // The part, and one block of 8 pixels around it.
+    for (var y = 2 * 56; y < 2 * 112; y++) {
+      for (var x = 2 * 64; x < 2 * 128; x++) {
+        if (fast?.get(x: x, y: y) != slow.get(x: x, y: y)) fail('The pixel ($x, $y) is different');
+      }
+    }
   });
 
   final random = math.Random(1);
@@ -127,7 +152,7 @@ void main() {
       test('the bitmap of $name with $width x $height pixels is the same as with one pixel at a time', () {
         final image = imageOf(brightnessAt, width: width, height: height);
 
-        expect(enlarge(image)?.valueWords, _enlargedSlowly(image).valueWords);
+        expect(_enlarge(image)?.valueWords, _enlargedSlowly(image).valueWords);
       });
     }
   }

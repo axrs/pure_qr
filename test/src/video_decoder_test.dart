@@ -72,13 +72,16 @@ void main() {
 
   test('has each pixel in a tile of each search', () {
     for (final (width, height) in [(1920, 1080), (720, 480), (100, 60), (545, 769)]) {
-      final gray = QrImage(width: width, height: height, data: Uint8List(width * height), format: .grayscale);
+      // An image with no contrast has no slow variants.
+      final data = Uint8List.fromList([for (var i = 0; i < width * height; i++) i % 3 * 100]);
+      final gray = QrImage(width: width, height: height, data: data, format: .grayscale);
       final areas = <({int x, int y, int right, int bottom})>{};
       for (var turn = 0; turn < tileCountOf(width, height); turn++) {
-        for (final (:origin, gray: (:image, scale: _), bitmap: _, scale: _, hasNoise: _) in tileVariantsOf(
-          gray,
-          turn: turn,
-        )) {
+        for (final (:origin, gray: (:image, scale: _), bitmap: _, scale: _, hasNoise: _, minModuleSize: _)
+            in tileVariantsOf(
+              gray,
+              turn: turn,
+            )) {
           areas.add((x: origin.x, y: origin.y, right: origin.x + image.width, bottom: origin.y + image.height));
         }
       }

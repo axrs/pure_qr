@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:pure_qr/src/bitmap.dart';
 import 'package:pure_qr/src/block_grid.dart';
 import 'package:pure_qr/src/block_measurer.dart';
+import 'package:pure_qr/src/contrast_map.dart';
 import 'package:pure_qr/src/image.dart';
 import 'package:pure_qr/src/threshold.dart';
 
@@ -12,6 +13,9 @@ const kEnlargement = 2;
 
 /// The side of a block in the image. In the bitmap, it has the side [BlockGrid.side].
 const _side = BlockGrid.side ~/ kEnlargement;
+
+/// The number of blocks of this file next to each other in a block of the [ContrastMap]. Each of them is one word wide.
+const _wordsPerBlock = BlockGrid.side ~/ _side;
 
 /// The smallest side of an image.
 const _minSide = 5 * BlockGrid.side;
@@ -32,37 +36,43 @@ const _pairOnes = 0x00010001;
 /// smaller area of the image.
 ///
 /// The image must be grayscale, with no padding. The bitmap does not have the last pixels of a row or a column if their
-/// number is not a multiple of 4. Returns `null` if the image is too small.
-Bitmap? enlarge(QrImage image) {
+/// number is not a multiple of 4. The parts of the image with no contrast, as [contrast] shows, are light.
+///
+/// Returns `null` if the image is too small, or if it has no contrast.
+Bitmap? enlarge(QrImage image, ContrastMap contrast) {
   final width = image.width ~/ _side * _side;
   final height = image.height ~/ _side * _side;
-  if (width < _minSide || height < _minSide) return null;
-  final pixels = _sharpen(image, width: width, height: height);
+  if (width < _minSide || height < _minSide || contrast.isFlat) return null;
+  final pixels = _sharpen(image, contrast, width: width, height: height);
   final grid = BlockGrid(width: width * kEnlargement, height: height * kEnlargement);
-  final measured = _measure(grid, pixels);
+  final measured = _measure(grid, pixels, contrast);
   final blocks = Uint32List(grid.length);
   adjustFlatBlocks(.medium, grid, measured, out: blocks);
   final threshold = Threshold(grid: grid, blocks: blocks, colorSpread: 0);
   final bitmap = Bitmap(width: grid.width, height: grid.height);
-  _writeDarkPixels(grid, threshold, pixels, measured: measured, out: bitmap);
+  _writeDarkPixels(grid, threshold, pixels, contrast: contrast, measured: measured, out: bitmap);
   return bitmap;
 }
 
 /// Returns the first [width] x [height] pixels of [image], with more difference between a pixel and its neighbors.
 ///
-/// The result has one more pixel on each side, which is a copy of the nearest pixel.
-_Pixels _sharpen(QrImage image, {required int width, required int height}) {
+/// The result has one more pixel on each side, which is a copy of the nearest pixel. The pixels that are not near a part
+/// with [contrast] have no value.
+_Pixels _sharpen(QrImage image, ContrastMap contrast, {required int width, required int height}) {
   final packed = packPixels(BlockGrid(width: image.width, height: image.height), image.data);
   final count = width ~/ _side;
   final stride = count + 2;
   final out = Uint32List(stride * (height + 2));
+  final spans = [for (var row = 0; row * BlockGrid.side < height; row++) _spansOf(contrast, row: row, count: count)];
   for (var y = 0; y < height; y++) {
     final rows = (
       above: math.max(0, y - 1) * packed.stride,
       middle: y * packed.stride,
       below: math.min(image.height - 1, y + 1) * packed.stride,
     );
-    _sharpenRow(packed.words, rows, count: count, out: out, position: (y + 1) * stride + 1);
+    for (final (:start, :end) in spans[y ~/ BlockGrid.side]) {
+      _sharpenRow(packed.words, rows, start: start, end: end, count: count, out: out, position: (y + 1) * stride + 1);
+    }
   }
   out
     ..setRange(0, stride, out, stride)
@@ -70,19 +80,51 @@ _Pixels _sharpen(QrImage image, {required int width, required int height}) {
   return (words: out, stride: stride);
 }
 
+/// The words of a row from `start` to `end`, without the word at `end`.
+typedef _Span = ({int start, int end});
+
+/// Returns the words, from 0 to [count], in the blocks of a [row] that are near a part with [contrast].
+List<_Span> _spansOf(ContrastMap contrast, {required int row, required int count}) {
+  final spans = <_Span>[];
+  int? start;
+  for (var word = 0; word <= count; word += _wordsPerBlock) {
+    final isNear = word < count && contrast.isNearCode(column: word ~/ _wordsPerBlock, row: row);
+    if (isNear) {
+      start ??= word;
+    } else if (start != null) {
+      spans.add((start: start, end: word));
+      start = null;
+    }
+  }
+  // The last block can have only one word.
+  if (start != null) spans.add((start: start, end: count));
+  return spans;
+}
+
 /// The positions of the first words of three rows.
 typedef _Rows = ({int above, int middle, int below});
 
-/// Writes one row of [count] words from [position].
+/// Writes the words from [start] to [end] of one row. The row has [count] words, and its first word is at [position].
 ///
 /// The new pixel is the pixel, and two times its difference from the average of the 9 pixels around it. In this average,
 /// the pixel has the weight 4, its nearest neighbors have 2, and the others have 1.
-void _sharpenRow(Uint32List words, _Rows rows, {required int count, required Uint32List out, required int position}) {
+void _sharpenRow(
+  Uint32List words,
+  _Rows rows, {
+  required int start,
+  required int end,
+  required int count,
+  required Uint32List out,
+  required int position,
+}) {
   final (:above, :middle, :below) = rows;
   // A sum has the three pixels above each other. The `even` sums are for the pixels 0 and 2, and the `odd` for 1 and 3.
-  var even = _sumPair(words[above], words[middle], words[below]);
-  var before = even & 0xFFFF;
-  for (var i = 0; i < count; i++) {
+  var even = _sumPair(words[above + start], words[middle + start], words[below + start]);
+  final first = start == 0 ? 0 : start - 1;
+  var before = start == 0
+      ? even & 0xFFFF
+      : _sumPair(words[above + first] >> 8, words[middle + first] >> 8, words[below + first] >> 8) >> 16;
+  for (var i = start; i < end; i++) {
     final word = words[middle + i];
     final odd = _sumPair(words[above + i] >> 8, word >> 8, words[below + i] >> 8);
     final isLast = i == count - 1;
@@ -111,12 +153,17 @@ int _sharpPair(int pixels, int around) {
 }
 
 /// Measures each block of [grid]. A block has 4 x 4 of the [pixels], so each of its rows is one word.
-Uint32List _measure(BlockGrid grid, _Pixels pixels) {
+///
+/// A block that is not near a part with [contrast] gets the measurements of the large block around it.
+Uint32List _measure(BlockGrid grid, _Pixels pixels, ContrastMap contrast) {
   final blocks = Uint32List(grid.length);
   for (var row = 0, index = 0; row < grid.rows; row++) {
     final start = _startOf(pixels, row: row);
     for (var column = 0; column < grid.columns; column++, index++) {
-      blocks[index] = measureSmallBlock(pixels.words, start + column, stride: pixels.stride).bits;
+      final (x, y) = (column ~/ _wordsPerBlock, row ~/ _wordsPerBlock);
+      blocks[index] = contrast.isNearCode(column: x, row: y)
+          ? measureSmallBlock(pixels.words, start + column, stride: pixels.stride).bits
+          : contrast.blockAt(column: x, row: y).bits;
     }
   }
   return blocks;
@@ -129,6 +176,7 @@ void _writeDarkPixels(
   BlockGrid grid,
   Threshold threshold,
   _Pixels pixels, {
+  required ContrastMap contrast,
   required Uint32List measured,
   required Bitmap out,
 }) {
@@ -136,6 +184,7 @@ void _writeDarkPixels(
   for (var row = 0, index = 0; row < grid.rows; row++) {
     final start = _startOf(pixels, row: row);
     for (var column = 0; column < grid.columns; column++, index++) {
+      if (!contrast.canHaveCode(column: column ~/ _wordsPerBlock, row: row ~/ _wordsPerBlock)) continue;
       final cut = threshold.cutOf(column: column, row: row);
       if (cut == Threshold.noDarkPixels) continue;
       final block = (index: row * rowLength + (column >> 2), shift: (column & 3) * BlockGrid.side);

@@ -124,7 +124,7 @@ final class FrameScanner {
   }
 
   _View _viewOf(Variant variant) {
-    final patterns = findPatterns(variant.bitmap);
+    final patterns = withoutNoise(findPatterns(variant.bitmap), minModuleSize: variant.minModuleSize);
     final trios = searchTrios(patterns, isFree: (pattern) => _isFree(_inImage(pattern, variant)));
     return (variant: variant, patterns: patterns, trios: trios);
   }

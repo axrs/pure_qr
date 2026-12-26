@@ -17,7 +17,7 @@ The goal is to read as many of the QR codes in a frame as possible, as a commerc
 | `lib/src/encoder.dart`, `segment.dart`, `painter.dart`, `penalty.dart` | Text to code words, code words to modules, and the score of a mask |
 | `lib/src/template.dart`, `code_layout.dart`, `masks.dart` | The function patterns, the order of the data modules, and the masks, for the encoder and the decoder |
 | `lib/src/decoder.dart`, `video_decoder.dart`, `image_decoder.dart` | `QrDecoder` for images, `QrVideoDecoder` for the frames of a video, and the outline of a decode, which they share. The next rows are its steps, in order |
-| `lib/src/frame_scanner.dart`, `variants.dart`, `pyramid.dart`, `tone.dart`, `enlarger.dart`, `trio_search.dart`, `finder_check.dart`, `timing_check.dart`, `corner_estimator.dart`, `video_tiles.dart` | The search of `decodeMulti` for all the codes, in smaller, negative and smooth forms of the image |
+| `lib/src/frame_scanner.dart`, `variants.dart`, `pyramid.dart`, `tone.dart`, `enlarger.dart`, `trio_search.dart`, `finder_check.dart`, `contrast_map.dart`, `timing_check.dart`, `corner_estimator.dart`, `video_tiles.dart` | The search of `decodeMulti` for all the codes, in smaller, negative and smooth forms of the image |
 | `lib/src/bent_sampler.dart`, `bent_grid.dart`, `grid_fitter.dart`, `equalizer.dart`, `known_modules.dart`, `pair_search.dart` | The slow passes of `decodeMulti`: codes on paper that is not flat, codes that are not sharp, and codes with only two finder patterns |
 | `lib/src/code_reader.dart` | The modules of one code to a result |
 | `lib/src/binarizer.dart`, `brightness.dart`, `measured_image.dart`, `block_grid.dart`, `block_measurer.dart`, `threshold.dart`, `despeckle.dart` | Pixels to a black and white `Bitmap` |

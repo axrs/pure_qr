@@ -139,6 +139,8 @@ bool _isCut(_Runs runs, {required int end, required int width}) => end == width 
 bool _canBeFinder(_Runs runs) {
   final (a, b, c, d, e) = runs;
   final total = a + b + c + d + e;
+  // The noise of an image has many short sequences.
+  if (total < _modules) return false;
   // The expected length of the middle run is 3/7 of the total, and the limit of its error is 3/14.
   if (14 * c < 3 * total || 14 * c > 9 * total) return false;
   return _canBeModule(a, total) && _canBeModule(b, total) && _canBeModule(d, total) && _canBeModule(e, total);
