@@ -589,12 +589,13 @@ brightness gives the same weight to red and blue.
 
 `decodeFrame` is for video, and `decode` is for single images:
 
-- **`decode`** does all the searches on each image. A 1080p frame needs approximately 16 ms with no code in view, and 30 ms with
+- **`decode`** does all the searches on each image. A 1080p frame needs approximately 15 ms with no code in view, and 27 ms with
   one code.
 - **`decodeFrame`** does the usual search on each frame, and divides the slow searches between the frames. A 1080p frame
   needs approximately 7 ms. Very small codes, pale codes, and codes in a shadow, on a bottle or with a covered corner are
   in the result of only some frames, so keep the codes of the last frames in your app. In 96 photos with the size of
-  1080p, 5 frames read 143 of the 163 codes that `decode` read.
+  1080p, 5 frames read 145 of the 163 codes that `decode` read. Half of those frames needed less than
+  13 ms, and 96% needed less than 33 ms.
 
 With no worker, for example on the web, `QrVideoDecoder` does the same. Use one decoder for one video:
 
@@ -646,10 +647,10 @@ These are the decode times of one frame, as the median of 9 decodes with AOT, on
 
 | Video | Frame | `decodeFrame`, no code: desktop | One code, `stopAtFirst`: desktop | Pixel 9a | One code, all codes: desktop | Pixel 9a | No code in view: desktop | Pixel 9a |
 |---|---|---:|---:|---:|---:|---:|---:|---:|
-| 480p | 720×480 | 1.2 ms | 0.5 ms | 1.4 ms | 4.9 ms | 25 ms | 2.9 ms | 40 ms |
-| 720p | 1280×720 | 2.8 ms | 1.3 ms | 4.0 ms | 13 ms | 97 ms | 6.6 ms | 126 ms |
-| 1080p | 1920×1080 | 6.6 ms | 3.2 ms | 8.4 ms | 30 ms | 227 ms | 16 ms | 421 ms |
-| 12 MP | 4000×3000 | 60 ms | 34 ms | 53 ms | 306 ms | 2,201 ms | 118 ms | 2,313 ms |
+| 480p | 720×480 | 1.0 ms | 0.5 ms | 1.4 ms | 4.6 ms | 25 ms | 2.8 ms | 40 ms |
+| 720p | 1280×720 | 2.5 ms | 1.3 ms | 4.0 ms | 12 ms | 97 ms | 6.3 ms | 126 ms |
+| 1080p | 1920×1080 | 5.4 ms | 2.9 ms | 8.4 ms | 27 ms | 227 ms | 15 ms | 421 ms |
+| 12 MP | 4000×3000 | 29 ms | 18 ms | 53 ms | 153 ms | 2,201 ms | 95 ms | 2,313 ms |
 
 - **The background is important for `decode`.** The slow searches skip the parts with no contrast, so a wall or a table is
   fast. A frame with much detail, for example a shelf, needs much more time, also with no code in it.
