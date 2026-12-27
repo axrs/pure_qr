@@ -3,6 +3,7 @@
 - feature: search an image with no code in less time, and read the same codes
 - feature: add QrVideoDecoder, which decodes 1080p video at up to 60 frames per second
 - feature: skip the parts of an image with no contrast in the slow searches
+- feature: stop the slow searches of a video frame when its time is over
 
 ## 2.2.0
 

@@ -20,6 +20,10 @@ const _maxSize = 69;
 /// The smallest part of the known modules that must have the correct color.
 const _minShare = 0.8;
 
+/// The same after the fitter bent the grid, before it uses all the modules. In the test photos, each code that needs this
+/// step had 0.89 or more.
+const _minShareForAll = 0.87;
+
 /// The smallest part of the color changes of a timing pattern that must be there.
 const _minTiming = 0.8;
 const _minPairTiming = 0.85;
@@ -129,6 +133,8 @@ Iterable<DetectedCode> _samplesOf(
   fitter.fitKnown();
   yield codeOf(fitter.sample(out: out));
   yield codeOf(fitter.sampleGray(gray, scale: scale, out: out));
+  // The next step is very slow.
+  if (fitter.share < _minShareForAll) return;
   fitter.fitAll();
   yield codeOf(fitter.sample(out: out));
   yield codeOf(fitter.sampleGray(gray, scale: scale, out: out));

@@ -45,6 +45,20 @@ void main() {
     }
   });
 
+  test('reads a code with a covered corner in some of the frames, also when there is no time', () {
+    final frame = _frameOf();
+    final code = encodeQR(text: 'video').valueOrNull!.toBitmap(border: 0);
+    // The finder pattern at the top right becomes light.
+    for (var y = 420; y < 420 + 8 * 5; y++) {
+      final end = y * _width + 900 + code.width * 5;
+      frame.data.fillRange(end - 8 * 5, end, 200);
+    }
+
+    final found = _decodeAll(frame, count: 24, decoder: QrVideoDecoder(frameBudget: Duration.zero));
+
+    expect(found.expand((results) => results).map((result) => result.text), contains('video'));
+  });
+
   test('reads a negative code in some of the frames', () {
     final results = _decodeAll(_frameOf(light: 40, dark: 200)).expand((results) => results);
     expect(results.map((result) => result.text), contains('video'));

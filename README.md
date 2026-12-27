@@ -594,7 +594,7 @@ brightness gives the same weight to red and blue.
 - **`decodeFrame`** does the usual search on each frame, and divides the slow searches between the frames. A 1080p frame
   needs approximately 7 ms. Very small codes, pale codes, and codes in a shadow, on a bottle or with a covered corner are
   in the result of only some frames, so keep the codes of the last frames in your app. In 96 photos with the size of
-  1080p, 5 frames read 125 of the 133 codes that `decode` read.
+  1080p, 5 frames read 143 of the 163 codes that `decode` read.
 
 With no worker, for example on the web, `QrVideoDecoder` does the same. Use one decoder for one video:
 
@@ -605,7 +605,8 @@ QrResult<List<QrDecodeResult>> readVideoFrame(QrImage frame) => video.decode(fra
 ```
 
 The `frameBudget` of `QrVideoDecoder` is the time for one frame. When it is over, the slow searches stop. The default is
-16 ms, and a frame can need a few milliseconds more.
+16 ms. The fast search always reads all of the frame, so a frame with much detail or a slow phone needs more. In one of
+three frames, the decoder can also finish the slowest step for one code.
 
 Create one worker and use it for all the frames:
 

@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pure_qr/src/bent_sampler.dart';
 import 'package:pure_qr/src/binarizer.dart';
 import 'package:pure_qr/src/code_frame.dart';
@@ -32,8 +34,14 @@ const _fastShare = 0.7;
 /// The number of candidates from the first candidate of one frame to the first candidate of the next frame.
 const _candidateStep = 13;
 
-/// The number of candidates that a slow pass always tries for each variant.
-const _minCandidates = 3;
+/// In one of this number of frames, a slow pass tries one candidate also when the time is over, and finishes it. If not, a slow
+/// phone could not read a code that needs all the steps.
+///
+/// The number is odd, so these frames start at the most probable candidate and at a different candidate in turn.
+const _finishInterval = 3;
+
+/// The part of the time for one frame that each slow pass always gets.
+const _minSlowShare = 0.15;
 
 /// A frame of a video: its number, and a function that returns the part of the time for the frame that is over.
 typedef VideoTurn = ({int index, double Function() elapsedShare});
@@ -97,30 +105,65 @@ final class FrameScanner {
       views.add(view);
       if (!variant.hasNoise) yield* _readAll(view.trios, variant, _sampleFlat);
     }
-    for (final (:variant, :trios, patterns: _) in views) {
-      yield* _readAll(_inTime(trios, share: share), variant, sampleBentTrio);
-    }
-    for (final (:variant, :patterns, trios: _) in views) {
-      final pairs = _inTime(
+    yield* _readSlowly([for (final view in views) view.trios], views, sampleBentTrio, share: share);
+    final pairs = [
+      for (final (:variant, :patterns, trios: _) in views)
         searchPairs(patterns, isFree: (pattern) => _isFree(_inImage(pattern, variant))),
-        share: share,
-      );
-      yield* _readAll(pairs, variant, samplePartialTrio);
+    ];
+    yield* _readSlowly(pairs, views, samplePartialTrio, share: share);
+  }
+
+  /// Does the same as [_readAll] for the [candidates] of each of the [views], with a slow function [sample].
+  ///
+  /// In a video, this stops after the part [share] of the time. It always gets a small part of the time.
+  Iterable<QrDecodeResult> _readSlowly<T>(
+    List<Iterable<T>> candidates,
+    List<_View> views,
+    _Sampler<T> sample, {
+    required double share,
+  }) sync* {
+    final turn = _turn;
+    if (turn == null) {
+      for (final (index, view) in views.indexed) {
+        yield* _readAll(candidates[index], view.variant, sample);
+      }
+      return;
+    }
+    final end = math.max(share, turn.elapsedShare() + _minSlowShare);
+    bool isLate() => turn.elapsedShare() >= end;
+    final canFinish = turn.index % _finishInterval == 0;
+    for (final (index, (:view, :candidate)) in _inTurn(candidates, turn.index).indexed) {
+      final isFirst = index == 0;
+      if (isLate() && !(canFinish && isFirst)) return;
+      final variant = views[view].variant;
+      final samples = sample(variant, candidate, buffers: buffersOf(_state));
+      final result = _tryRead(variant, canFinish ? samples : _until(isLate, samples));
+      if (result != null) yield result;
     }
   }
 
-  /// Returns the [candidates] of a slow pass, until there is no more time. The first candidates do not need time.
-  Iterable<T> _inTime<T>(Iterable<T> candidates, {required double share}) {
-    final turn = _turn;
-    if (turn == null) return candidates;
-    final all = candidates.toList();
-    // The time is not always sufficient for all the candidates, so the first one changes. The most probable candidates
-    // are at the start of the list, so each second frame starts with them.
-    final first = turn.index.isEven || all.isEmpty ? 0 : turn.index * _candidateStep % all.length;
-    final ordered = all.skip(first).followedBy(all.take(first));
-    return ordered
-        .take(_minCandidates)
-        .followedBy(ordered.skip(_minCandidates).takeWhile((_) => turn.elapsedShare() < share));
+  /// Returns the [samples] until [isLate] returns `true`. The function asks before each sample, because a sample is slow.
+  static Iterable<DetectedCode> _until(bool Function() isLate, Iterable<DetectedCode> samples) sync* {
+    final iterator = samples.iterator;
+    while (!isLate() && iterator.moveNext()) {
+      yield iterator.current;
+    }
+  }
+
+  /// Returns the first candidate of each view, then the second candidate of each view, and so on.
+  ///
+  /// The time is not always sufficient for all the candidates, so each frame of a video starts at a different one. The
+  /// most probable candidates are at the start of the list, so each second frame starts with them.
+  static Iterable<({int view, T candidate})> _inTurn<T>(List<Iterable<T>> candidates, int turn) {
+    final lists = [for (final some in candidates) some.toList()];
+    final longest = lists.fold(0, (length, list) => math.max(length, list.length));
+    final all = [
+      for (var i = 0; i < longest; i++)
+        for (final (view, list) in lists.indexed)
+          if (i < list.length) (view: view, candidate: list[i]),
+    ];
+    final first = turn.isEven || all.isEmpty ? 0 : turn * _candidateStep % all.length;
+    return all.skip(first).followedBy(all.take(first));
   }
 
   _View _viewOf(Variant variant) {
